@@ -1,35 +1,51 @@
 package top.m7a.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.march7th.deviceservice.protocol.Protocol
 import top.m7a.GamePreviewSource
 import top.m7a.R
 import java.io.IOException
@@ -37,8 +53,12 @@ import java.io.IOException
 @Composable
 internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
     var expanded by remember(source) { mutableStateOf(false) }
+    var fullscreen by rememberSaveable(source) { mutableStateOf(false) }
     val title = tr(R.string.home_game_preview)
     val status = tr(if (expanded) R.string.state_expanded else R.string.state_collapsed)
+    if (fullscreen) {
+        FullscreenPreview(source, displayId, gameOnVirtualScreen, onDismiss = { fullscreen = false })
+    }
     PanelCard(padding = PaddingValues(0.dp)) {
         SettingRow(
             title,
@@ -52,23 +72,96 @@ internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVi
                 )
             },
         )
-        if (expanded) {
-            GamePreviewImage(source, displayId, gameOnVirtualScreen)
+        // 全屏时卡片不再组合预览，保证同一时间只占用一条预览连接。
+        if (expanded && !fullscreen) {
+            Box {
+                GamePreviewImage(source, displayId, gameOnVirtualScreen, highQuality = false)
+                OverlayIconButton(
+                    M7Icons.Fullscreen,
+                    tr(R.string.home_game_preview_fullscreen),
+                    Modifier.align(Alignment.TopEnd).padding(8.dp),
+                    onClick = { fullscreen = true },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun GamePreviewImage(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
+private fun FullscreenPreview(
+    source: GamePreviewSource,
+    displayId: Int,
+    gameOnVirtualScreen: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val activity = LocalContext.current.findActivity()
+    var restoreOrientation by rememberSaveable { mutableStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) }
+    var orientationCaptured by rememberSaveable { mutableStateOf(false) }
+    DisposableEffect(activity) {
+        if (activity != null && !orientationCaptured) {
+            restoreOrientation = activity.requestedOrientation
+            orientationCaptured = true
+        }
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        onDispose {
+            activity?.requestedOrientation = restoreOrientation
+        }
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss)) {
+            GamePreviewImage(
+                source, displayId, gameOnVirtualScreen, highQuality = true, darkBackground = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+            OverlayIconButton(
+                M7Icons.Close,
+                tr(R.string.home_game_preview_fullscreen_hint),
+                Modifier.align(Alignment.TopEnd).padding(16.dp),
+                onClick = onDismiss,
+            )
+            Text(
+                tr(R.string.home_game_preview_fullscreen_hint),
+                Modifier.align(Alignment.BottomCenter).padding(20.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.65f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverlayIconButton(icon: ImageVector, description: String, modifier: Modifier, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.background(Color.Black.copy(alpha = 0.45f), CircleShape),
+    ) {
+        Icon(icon, description, tint = Color.White)
+    }
+}
+
+@Composable
+private fun GamePreviewImage(
+    source: GamePreviewSource,
+    displayId: Int,
+    gameOnVirtualScreen: Boolean,
+    highQuality: Boolean,
+    modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+    darkBackground: Boolean = false,
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var image by remember(source, displayId, gameOnVirtualScreen) { mutableStateOf<ImageBitmap?>(null) }
-    var failed by remember(source, displayId, gameOnVirtualScreen) { mutableStateOf(false) }
+    val width = if (highQuality) Protocol.PREVIEW_MAX_WIDTH else Protocol.PREVIEW_WIDTH
+    val height = if (highQuality) Protocol.PREVIEW_MAX_HEIGHT else Protocol.PREVIEW_HEIGHT
+    var image by remember(source, displayId, gameOnVirtualScreen, highQuality) { mutableStateOf<ImageBitmap?>(null) }
+    var failed by remember(source, displayId, gameOnVirtualScreen, highQuality) { mutableStateOf(false) }
     if (gameOnVirtualScreen) {
-        LaunchedEffect(source, displayId, lifecycle) {
+        LaunchedEffect(source, displayId, lifecycle, highQuality) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 failed = false
                 try {
-                    source.collectFrames(displayId) { frame ->
+                    source.collectFrames(displayId, width, height) { frame ->
                         withContext(Dispatchers.Main) { image = frame.asImageBitmap() }
                     }
                 } catch (_: IOException) {
@@ -80,7 +173,7 @@ private fun GamePreviewImage(source: GamePreviewSource, displayId: Int, gameOnVi
         }
     }
     Box(
-        Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier.background(if (darkBackground) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         val frame = image
@@ -90,10 +183,18 @@ private fun GamePreviewImage(source: GamePreviewSource, displayId: Int, gameOnVi
                 contentScale = ContentScale.Fit,
             )
         } else {
-            BodyText(
+            Text(
                 tr(if (failed) R.string.home_game_preview_unavailable else R.string.home_game_preview_waiting),
                 Modifier.padding(16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (darkBackground) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

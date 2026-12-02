@@ -88,6 +88,15 @@ internal fun SettingsScreen(
                 enabled = !state.busy,
             )
             RowDivider()
+            SwitchRow(
+                tr(R.string.cloud_game),
+                state.config.cloudGame,
+                { actions.updateConfig(state.config.copy(cloudGame = it)) },
+                icon = M7Icons.Game,
+                summary = tr(R.string.cloud_game_summary),
+                enabled = !state.busy,
+            )
+            RowDivider()
             SettingRow(
                 tr(R.string.status_title),
                 icon = M7Icons.Display,

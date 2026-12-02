@@ -495,8 +495,10 @@ public final class DeviceService implements Watchdog.Host {
         if (current == null || current.displayId != displayId) {
             return new Message(header);
         }
-        double scale = Math.min(1, Math.min((double) Protocol.PREVIEW_WIDTH / current.width,
-                (double) Protocol.PREVIEW_HEIGHT / current.height));
+        int maxWidth = clamp(request.optInt("width", Protocol.PREVIEW_WIDTH), 1, Protocol.PREVIEW_MAX_WIDTH);
+        int maxHeight = clamp(request.optInt("height", Protocol.PREVIEW_HEIGHT), 1, Protocol.PREVIEW_MAX_HEIGHT);
+        double scale = Math.min(1, Math.min((double) maxWidth / current.width,
+                (double) maxHeight / current.height));
         int width = Math.max(1, (int) Math.round(current.width * scale));
         int height = Math.max(1, (int) Math.round(current.height * scale));
         FrameSequencer.Frame frame;

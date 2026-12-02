@@ -34,9 +34,12 @@ FIXED_SETTINGS = {
     "ui_profile": "touch_720",
     "notification_enable": False,
     "game_optimization_enable": True,
+    # 手机端只使用云游戏免费时长，不消耗星云币。
+    "cloud_game_use_paid_time": False,
 }
 # Kotlin 的 TaskConfig.toSettings() 每轮都写全这些键，界面契约里有对照表。
 SETTING_KEYS = frozenset({
+    "adb_game_client",
     "power_enable", "power_plan", "power_plan_keep", "power_plan_continue",
     "instance_type", "instance_names", "use_reserved_trailblaze_power", "use_fuel",
     "build_target_enable", "build_target_scheme", "build_target_ornament_weekly_count",
@@ -249,7 +252,7 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
         from module.game import get_game_controller
         from module.game.adb_ready import wait_for_game
         from module.game.adb_transport import (
-            GAME_PACKAGE, AdbDevice, AdbEnvironment, AdbError, ServiceClient, check_service_hello)
+            AdbDevice, AdbEnvironment, AdbError, ServiceClient, check_service_hello)
         from module.ocr import ocr
         target = reduce(getattr, entry.split("."), importlib.import_module(module_name))
         # App 进程会连续执行多轮，培养目标读到的副本缓存在类上。每轮和电脑版一样重新读取。
@@ -288,8 +291,10 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
         else:
             log.warning("设备端服务不支持保持系统唤醒")
         # 关闭时也发一次，让设备端修复旧版本留下的静音记录。静音失败不影响任务。
+        # 云游戏模式下静音的是云 App，不是本机原生游戏。
+        game_package = controller.game_client.package
         try:
-            result = session.set_game_mute(GAME_PACKAGE, mute_game)
+            result = session.set_game_mute(game_package, mute_game)
             if mute_game:
                 log.info("已静音游戏，任务结束后恢复")
             elif result["original_mode"] == "ignore":

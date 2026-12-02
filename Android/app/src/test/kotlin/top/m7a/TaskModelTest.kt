@@ -21,6 +21,7 @@ class TaskModelTest {
     private fun items(vararg ids: String) = ids.map { CatalogItem(it, it, "说明") }
 
     private val defaultSettings = mapOf(
+        "adb_game_client" to "cn",
         "power_enable" to true,
         "power_plan" to emptyList<Any>(),
         "power_plan_keep" to false,
@@ -68,6 +69,7 @@ class TaskModelTest {
     private val custom = TaskConfig(
         panelOff = true,
         muteGame = false,
+        cloudGame = true,
         powerEnable = false,
         powerPlan = listOf(
             PlanItem(InstanceType.CRIMSON_CALYX, "支援舱段", 6),
@@ -117,13 +119,14 @@ class TaskModelTest {
         val settings = TaskConfig().toSettings(catalog)
 
         assertEquals(defaultSettings, settings)
-        assertEquals(37, settings.size)
+        assertEquals(38, settings.size)
         assertEquals("6", settings["instance_team_number"])
     }
 
     @Test
     fun customSettingsUseThePythonShapes() {
         val expected = mapOf(
+            "adb_game_client" to "cloud",
             "power_enable" to false,
             "power_plan" to listOf(listOf("拟造花萼（赤）", "支援舱段", 6), listOf("历战余响", "寒潭指月", 999)),
             "power_plan_keep" to true,

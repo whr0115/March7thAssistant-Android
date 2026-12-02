@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import top.m7a.ui.errorInfo
 import top.m7a.ui.title
 
 internal fun Context.tr(id: Int, vararg args: Any): String = getString(id, *args)
@@ -66,7 +67,28 @@ class TaskRunnerService : Service() {
     private fun finish() {
         foreground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
+        notifyCloudFailure()
         stopSelf()
+    }
+
+    /** 云游戏因免费时长或启动失败停下时，即使离开 App 也能在通知栏看到原因。 */
+    private fun notifyCloudFailure() {
+        val state = controller.state.value
+        val error = state.errorCode ?: return
+        if (state.phase != TaskPhase.FAILED || error !in CLOUD_FAILURES) return
+        val info = errorInfo(error) ?: return
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val view = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), flags)
+        val advice = tr(info.advice)
+        val notification = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_task)
+            .setContentTitle(tr(info.title))
+            .setContentText(advice)
+            .setStyle(Notification.BigTextStyle().bigText(advice))
+            .setContentIntent(view)
+            .setAutoCancel(true)
+            .build()
+        runCatching { notifications.notify(OUTCOME_NOTIFICATION_ID, notification) }
     }
 
     override fun onDestroy() {
@@ -109,6 +131,11 @@ class TaskRunnerService : Service() {
     companion object {
         private const val CHANNEL = "daily_task"
         private const val NOTIFICATION_ID = 2
+        private const val OUTCOME_NOTIFICATION_ID = 3
         private const val ACTION_STOP = BuildConfig.APPLICATION_ID + ".STOP_TASK"
+        private val CLOUD_FAILURES = setOf(
+            "cloud_game_not_installed", "cloud_time_exhausted", "cloud_paid_time_disabled", "cloud_time_unreadable",
+            "cloud_app_start_timeout", "cloud_queue_timeout", "cloud_app_input_unconfirmed",
+        )
     }
 }

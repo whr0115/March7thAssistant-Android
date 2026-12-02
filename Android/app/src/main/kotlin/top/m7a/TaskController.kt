@@ -224,7 +224,10 @@ class TaskController private constructor(private val context: Context) {
         }
         val steps = plannedSteps(snapshot.task, snapshot.config, LocalDate.now().dayOfWeek.value)
         if (steps.idle) return false
-        if (!context.hasPackage(DeviceAccess.GAME_PACKAGE)) return failToStart("game_not_installed")
+        val gamePackage = if (snapshot.config.cloudGame) DeviceAccess.CLOUD_GAME_PACKAGE else DeviceAccess.GAME_PACKAGE
+        if (!context.hasPackage(gamePackage)) {
+            return failToStart(if (snapshot.config.cloudGame) "cloud_game_not_installed" else "game_not_installed")
+        }
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
             return failToStart("keyguard_locked")
         }

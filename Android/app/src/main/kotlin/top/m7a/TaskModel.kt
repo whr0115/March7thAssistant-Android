@@ -77,6 +77,8 @@ class Catalog(val instances: Map<InstanceType, List<CatalogItem>>, val character
 data class TaskConfig(
     val panelOff: Boolean = false,
     val muteGame: Boolean = true,
+    /** 在虚拟屏里启动《云·星穹铁道》而不是本机原生客户端。 */
+    val cloudGame: Boolean = false,
     val powerEnable: Boolean = true,
     val powerPlan: List<PlanItem> = emptyList(),
     val planKeep: Boolean = false,
@@ -200,6 +202,7 @@ fun TaskConfig.withFetchedCodes(fetched: List<String>): TaskConfig {
 
 /** 写入 Python 配置的设置，键与 android_task.SETTING_KEYS 一一对应。 */
 fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> = linkedMapOf(
+    "adb_game_client" to if (cloudGame) "cloud" else "cn",
     "power_enable" to powerEnable,
     "power_plan" to powerPlan.map { listOf(it.type.typeName, it.name, it.count) },
     "power_plan_keep" to planKeep,
@@ -245,6 +248,7 @@ fun TaskConfig.encode(): String = Json.encode(
     linkedMapOf(
         "panelOff" to panelOff,
         "muteGame" to muteGame,
+        "cloudGame" to cloudGame,
         "powerEnable" to powerEnable,
         "powerPlan" to powerPlan.map { listOf(it.type.name, it.name, it.count) },
         "planKeep" to planKeep,
@@ -323,6 +327,7 @@ fun decodeTaskConfig(text: String?): TaskConfig {
     return TaskConfig(
         panelOff = flag("panelOff", default.panelOff),
         muteGame = flag("muteGame", default.muteGame),
+        cloudGame = flag("cloudGame", default.cloudGame),
         powerEnable = flag("powerEnable", default.powerEnable),
         powerPlan = plan,
         planKeep = flag("planKeep", default.planKeep),

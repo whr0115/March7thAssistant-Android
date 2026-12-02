@@ -91,6 +91,7 @@ internal class DeviceAccess(private val context: Context, trace: (String) -> Uni
             "eu.darken.porter",
         )
         const val GAME_PACKAGE = "com.miHoYo.hkrpg"
+        const val CLOUD_GAME_PACKAGE = "com.miHoYo.cloudgames.hkrpg"
         const val PERMISSION_REQUEST = 1802
     }
 }

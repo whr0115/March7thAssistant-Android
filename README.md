@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> 本仓库是 [moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant) 的**非官方二改作品**，与原作者无关。
+> 仅额外增加了安卓端「云·星穹铁道」代肝支持，以及虚拟屏预览的全屏观看和清晰度改进。
+> 原项目地址：https://github.com/moesnow/March7thAssistant
+> 二改版本不保证稳定性，使用风险自负；如需完整功能请支持原项目。
+
 <div align="center">
   <h1 align="center">
     <img src="./assets/screenshot/March7th.png" width="200">

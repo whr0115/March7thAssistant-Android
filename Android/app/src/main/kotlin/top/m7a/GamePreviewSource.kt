@@ -17,7 +17,12 @@ import java.nio.ByteBuffer
 
 /** 每轮任务的预览地址和令牌只在内存里保留。 */
 internal class GamePreviewSource(private val port: Int, private val token: String) {
-    suspend fun collectFrames(displayId: Int, onFrame: suspend (Bitmap) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun collectFrames(
+        displayId: Int,
+        width: Int,
+        height: Int,
+        onFrame: suspend (Bitmap) -> Unit,
+    ) = withContext(Dispatchers.IO) {
         Socket().use { socket ->
             socket.connect(InetSocketAddress("127.0.0.1", port), 1000)
             socket.soTimeout = 1000
@@ -31,6 +36,7 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
                 throw IOException("Game preview handshake failed")
             }
             val request = JSONObject().put("cmd", "preview_frame").put("display_id", displayId)
+                .put("width", width).put("height", height)
             var sequence = 0L
             while (currentCoroutineContext().isActive) {
                 request.put("after_seq", sequence)
@@ -42,7 +48,7 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
                     val width = reply.header.optInt("width")
                     val height = reply.header.optInt("height")
                     val received = reply.header.optLong("seq")
-                    if (width !in 1..Protocol.PREVIEW_WIDTH || height !in 1..Protocol.PREVIEW_HEIGHT ||
+                    if (width !in 1..Protocol.PREVIEW_MAX_WIDTH || height !in 1..Protocol.PREVIEW_MAX_HEIGHT ||
                         reply.payloadLength != width * height * 4 || received <= sequence
                     ) {
                         throw IOException("Invalid game preview frame")

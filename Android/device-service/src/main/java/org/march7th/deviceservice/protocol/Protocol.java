@@ -18,11 +18,13 @@ public final class Protocol {
 
     public static final int HANDSHAKE_TIMEOUT_MS = 5000;
 
-    /** APK 内只读预览的上限。原尺寸截图仍使用自己的命令和缓冲。 */
-    public static final int PREVIEW_WIDTH = 320;
-    public static final int PREVIEW_HEIGHT = 180;
+    /** APK 内只读预览的尺寸。卡片用默认值，全屏时可以请求到上限。 */
+    public static final int PREVIEW_WIDTH = 640;
+    public static final int PREVIEW_HEIGHT = 360;
+    public static final int PREVIEW_MAX_WIDTH = 1280;
+    public static final int PREVIEW_MAX_HEIGHT = 720;
     public static final int PREVIEW_INTERVAL_MS = 200;
-    public static final int PREVIEW_MAX_BYTES = PREVIEW_WIDTH * PREVIEW_HEIGHT * 4;
+    public static final int PREVIEW_MAX_BYTES = PREVIEW_MAX_WIDTH * PREVIEW_MAX_HEIGHT * 4;
 
     // 错误码
     public static final String E_BAD_REQUEST = "bad_request";

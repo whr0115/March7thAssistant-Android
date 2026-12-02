@@ -133,6 +133,8 @@
     <string name="home_game_preview">游戏画面</string>
     <string name="home_game_preview_waiting">正在等待虚拟屏画面…</string>
     <string name="home_game_preview_unavailable">暂时无法预览，收起后可重新打开。</string>
+    <string name="home_game_preview_fullscreen">全屏观看</string>
+    <string name="home_game_preview_fullscreen_hint">点按画面退出全屏</string>
     <string name="home_tip_cold_start">启动游戏需要一到两分钟。期间登录界面会把游戏画面带到屏幕上闪现几秒，随后自动移回后台，这是正常现象，这时先别碰屏幕。</string>
     <string name="home_tip_mobile_stability">手机版还在完善，运行中可能遇到异常。我们会通过后续更新逐步改善稳定性。遇到问题，欢迎从「日志」页导出日志反馈。有截图的话，也可以一并附上。</string>
 
@@ -489,6 +491,12 @@
     <string name="error_root_advice">1. 在 Root 管理应用（如 Magisk）里允许三月七小助手使用超级用户权限。\n2. 到权限引导点「检查 Root」。\n3. 没有 Root 的设备请改用 Shizuku。</string>
     <string name="error_game_title">没有找到游戏</string>
     <string name="error_game_advice">请先安装国服《崩坏：星穹铁道》，手动打开一次，完成登录和资源下载后再开始。</string>
+    <string name="error_cloud_game_title">没有找到云·星穹铁道</string>
+    <string name="error_cloud_game_advice">请先安装国服《云·星穹铁道》App，手动打开一次完成登录后再开始，或关闭「云游戏模式」改用本机游戏。</string>
+    <string name="error_cloud_time_title">云游戏可用时长不足</string>
+    <string name="error_cloud_time_advice">云游戏模式只使用免费时长，不使用星云币。免费时长已用完或无法确认，请打开《云·星穹铁道》App 检查剩余时长，次日获得免费时长后再开始。</string>
+    <string name="error_cloud_start_title">云游戏没有进入成功</string>
+    <string name="error_cloud_start_advice">1. 在手机上打开《云·星穹铁道》App，确认已登录、网络正常，没有账号密码或短信验证。\n2. 回到小助手重新开始。需要反馈时，请先在「日志」页点「导出」。</string>
     <string name="error_game_exited_title">游戏已退出</string>
     <string name="error_display_failed_title">无法创建后台虚拟屏</string>
     <string name="error_display_failed_advice">系统未能创建游戏使用的虚拟屏。请在「日志」页导出本轮日志反馈。</string>
@@ -527,6 +535,8 @@
     <string name="panel_off_summary">只关闭屏幕面板，系统保持唤醒，任务照常运行，结束后自动点亮。不要用电源键息屏。</string>
     <string name="mute_game">运行时静音游戏</string>
     <string name="mute_game_summary">只静音游戏，不影响其他应用，任务结束后自动恢复。</string>
+    <string name="cloud_game">云游戏模式</string>
+    <string name="cloud_game_summary">在后台虚拟屏里启动《云·星穹铁道》。排队时只排普通队列、只用免费时长，免费额度用完会停止任务。</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_theme">主题</string>
     <string name="theme_system">跟随系统</string>

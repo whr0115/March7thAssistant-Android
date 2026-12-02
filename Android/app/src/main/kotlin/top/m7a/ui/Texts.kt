@@ -219,6 +219,15 @@ internal fun errorInfo(
     )
     "root_unavailable" -> ErrorInfo(R.string.error_root_title, R.string.error_root_advice, ErrorFix.GUIDE)
     "game_not_installed" -> ErrorInfo(R.string.error_game_title, R.string.error_game_advice, ErrorFix.NONE)
+    "cloud_game_not_installed" -> ErrorInfo(
+        R.string.error_cloud_game_title, R.string.error_cloud_game_advice, ErrorFix.NONE
+    )
+    "cloud_time_exhausted", "cloud_paid_time_disabled", "cloud_time_unreadable" -> ErrorInfo(
+        R.string.error_cloud_time_title, R.string.error_cloud_time_advice, ErrorFix.NONE
+    )
+    "cloud_app_start_timeout", "cloud_queue_timeout", "cloud_app_input_unconfirmed" -> ErrorInfo(
+        R.string.error_cloud_start_title, R.string.error_cloud_start_advice, ErrorFix.LOGS
+    )
     "game_exited" -> ErrorInfo(R.string.error_game_exited_title, R.string.error_game_exited_advice, ErrorFix.LOGS)
     "display_failed" -> ErrorInfo(R.string.error_display_failed_title, R.string.error_display_failed_advice, ErrorFix.LOGS)
     "frame_timeout" -> ErrorInfo(R.string.error_frame_timeout_title, R.string.error_frame_timeout_advice, ErrorFix.LOGS)
@@ -243,5 +252,6 @@ internal fun errorInfo(
 /** 「常见问题」里按这个顺序列出。 */
 internal val commonErrors = listOf(
     "service_start", "inject_denied", "keyguard_locked", "device_asleep", "manual_action_required",
-    "service_busy", "interrupted", "game_not_installed", "root_unavailable", "task_failed", "runtime_error",
+    "service_busy", "interrupted", "game_not_installed", "cloud_game_not_installed", "cloud_time_exhausted",
+    "root_unavailable", "task_failed", "runtime_error",
 )
