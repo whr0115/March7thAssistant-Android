@@ -365,6 +365,22 @@ def test_long_free_queue_asks_once_and_switches_only_when_accepted(cloud_run, us
         assert run.session.taps[-1][2] == 800
 
 
+def test_leaving_queue_confirms_the_warning_dialog(cloud_run):
+    run = _long_free_queue(cloud_run)
+    run.session.add_scene("confirm", lobby() + [row("提示"), row("退出排队后再次进入将重新排队"),
+                                                row("继续排队", 300, 500), row("确认退出", 700, 500)])
+    run.session.next_scene["queue"] = "confirm"
+    run.session.next_scene["confirm"] = "queue_select"
+    run.controller.confirm_paid_queue = lambda minutes: True
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert [tap[0] for tap in run.session.taps] == [
+        "lobby", "queue_select", "queue", "confirm", "queue_select"]
+    assert run.session.taps[-2][2] == 800  # 确认退出
+    assert run.session.taps[-1][2] == 350  # 第二次选择快速通道
+
+
 @pytest.mark.parametrize("minutes,paid", [("20分钟", "120分钟"), ("45分钟", "0分钟")])
 def test_short_or_unpaid_queue_never_asks(cloud_run, minutes, paid):
     run = _long_free_queue(cloud_run, minutes=minutes, paid=paid)

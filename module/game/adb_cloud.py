@@ -205,6 +205,11 @@ class CloudAppStartup:
             if confirm:
                 self._click("paid_confirm", confirm, inputs)
             return True
+        if "退出排队后再次进入将重新排队" in text or ("确认退出" in text and "继续排队" in text):
+            confirm = _find(rows, ("确认退出",))
+            if confirm:
+                self._click("leave_queue_confirm", confirm, inputs)
+            return True
         if any(word in text for word in ("时长不足", "星云币不足", "时长已用尽", "免费时长已耗尽", "游戏时间已耗尽")):
             raise AdbError("cloud_time_exhausted", tr("云 App 可用时长不足，本次任务已中断，请在云·星穹铁道 App 中检查剩余时长"))
 
