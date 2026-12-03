@@ -334,3 +334,43 @@ def test_loading_overlay_does_not_replay_the_lobby_button(cloud_run):
     run.session.tap_delay = 8
     run.run()
     assert [tap[0] for tap in run.session.taps] == ["lobby", "click_enter"]
+
+
+def _long_free_queue(cloud_run, minutes="45分钟", paid="120分钟"):
+    run = cloud_run
+    run.session.rows["lobby"] = lobby(paid=paid)
+    run.session.add_scene("queue_select", lobby() + [row("请选择排队队列"),
+                                                     row("星云币时长快速通道队列", 250, 400),
+                                                     row("普通队列", 750, 400)])
+    run.session.add_scene("queue", lobby(paid=paid) + [row("排队中"), row("预计等待时间", 400, 400),
+                                                       row(minutes, 400, 428), row("退出排队", 700, 550)])
+    run.session.next_scene = {"lobby": "queue_select", "queue_select": "queue"}
+    return run
+
+
+@pytest.mark.parametrize("use_paid,taps", [
+    (True, ["lobby", "queue_select", "queue"]),
+    (False, ["lobby", "queue_select"]),
+])
+def test_long_free_queue_asks_once_and_switches_only_when_accepted(cloud_run, use_paid, taps):
+    run = _long_free_queue(cloud_run)
+    asked = []
+    run.controller.confirm_paid_queue = lambda minutes: asked.append(minutes) or use_paid
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert asked == [45]
+    assert [tap[0] for tap in run.session.taps] == taps
+    if use_paid:
+        assert run.session.taps[-1][2] == 800
+
+
+@pytest.mark.parametrize("minutes,paid", [("20分钟", "120分钟"), ("45分钟", "0分钟")])
+def test_short_or_unpaid_queue_never_asks(cloud_run, minutes, paid):
+    run = _long_free_queue(cloud_run, minutes=minutes, paid=paid)
+    asked = []
+    run.controller.confirm_paid_queue = lambda value: asked.append(value) or True
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert asked == []

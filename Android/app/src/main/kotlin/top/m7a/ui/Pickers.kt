@@ -137,6 +137,19 @@ internal fun ConfirmDialog(title: String, body: String, onConfirm: () -> Unit, o
     )
 }
 
+/** 免费队列等待过久时，询问是否改用星云币快速通道。 */
+@Composable
+internal fun PaidQueueDialog(minutes: Int, onUsePaid: () -> Unit, onFree: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onFree,
+        icon = { Icon(M7Icons.Warning, null, tint = LocalBrand.current.warning) },
+        confirmButton = { TextButton(onClick = onUsePaid) { Text(tr(R.string.paid_queue_use)) } },
+        dismissButton = { TextButton(onClick = onFree) { Text(tr(R.string.paid_queue_free)) } },
+        title = { Text(tr(R.string.paid_queue_title)) },
+        text = { Text(tr(R.string.paid_queue_body, minutes)) },
+    )
+}
+
 /** 多选列表，结果保持点选的先后顺序，最多选 limit 项。 */
 @Composable
 internal fun MultiChoiceDialog(

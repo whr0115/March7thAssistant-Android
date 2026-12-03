@@ -52,6 +52,34 @@ def _minutes(rows, label):
     return None
 
 
+_PAID_QUEUE_THRESHOLD_MINUTES = 30
+
+
+def _queue_wait_minutes(rows):
+    """读取排队页的预计等待分钟数；识别不到时返回 None。"""
+    pattern = re.compile(r"(\d+)\s*(?:[~～\-—至]\s*(\d+))?\s*分钟")
+
+    def parse(text):
+        match = pattern.search(text)
+        if not match:
+            return None
+        # “10~20分钟”取上限，“30分钟以上”就是 30。
+        return int(match[2] or match[1])
+
+    for title in rows:
+        if "预计等待" not in title.text and "预估排队" not in title.text:
+            continue
+        if (value := parse(title.text)) is not None:
+            return value
+        # 大厅的时长面板可能透出在排队框下方，取紧挨标题的最近一行。
+        candidates = [row for row in rows
+                      if title.bottom <= row.top < title.bottom + 45 and abs(row.left - title.left) < 200]
+        for row in sorted(candidates, key=lambda item: item.top):
+            if (value := parse(row.text)) is not None:
+                return value
+    return None
+
+
 def _has_active_pass(rows):
     # tvRemindTime 只显示“42 天”“5 小时”等剩余时间，不能依赖“已激活”之类的标签。
     return any(50 <= row.left < 400 and 400 <= row.top < 700
@@ -60,10 +88,13 @@ def _has_active_pass(rows):
 
 
 class CloudAppStartup:
-    def __init__(self, config, timeout, deadline):
+    def __init__(self, config, timeout, deadline, confirm_paid=None):
         self.config = config
         self.timeout = timeout
         self.deadline = deadline
+        self.confirm_paid = confirm_paid
+        self.force_paid = False
+        self.paid_prompted = False
         self.queue_deadline = None
         self.queue_finished = False
         self.next_read = 0.0
@@ -119,6 +150,32 @@ class CloudAppStartup:
             if streaming:
                 self.game_frame_seen()
 
+    def _maybe_ask_paid(self, rows, inputs):
+        """免费队列预计等待过久时询问一次是否改用星云币快速通道。"""
+        if self.paid_prompted or self.force_paid or self.confirm_paid is None:
+            return
+        if not (self.paid_time or 0) > 0:
+            return
+        minutes = _queue_wait_minutes(rows)
+        if minutes is None or minutes < _PAID_QUEUE_THRESHOLD_MINUTES:
+            return
+        self.paid_prompted = True
+        try:
+            use_paid = bool(self.confirm_paid(minutes))
+        except Exception as error:
+            log.warning(f"未能询问是否使用星云币时长：{error}")
+            return
+        if not use_paid:
+            log.info(f"免费队列预计等待 {minutes} 分钟，继续免费排队")
+            return
+        leave = _find(rows, ("退出排队", "取消排队"))
+        if leave is None:
+            log.warning("用户选择使用星云币时长，但未找到退出排队按钮，继续免费排队")
+            return
+        log.info(f"免费队列预计等待 {minutes} 分钟，改用星云币时长快速通道")
+        self.force_paid = True
+        self._click("leave_queue", leave, inputs)
+
     def handle(self, image, inputs):
         if time.monotonic() < self.next_read:
             return True
@@ -172,7 +229,7 @@ class CloudAppStartup:
         priority = _find(rows, ("星云币时长快速通道队列", "畅玩卡快速通道队列"), (160, 120, 1120, 690))
         if "请选择排队队列" in text or (normal and priority):
             # 快速通道只消耗星云币，不能使用免费时长；余额不足时仍走普通队列。
-            prior = self.pass_active or (self.use_paid and (self.paid_time or 0) > 0)
+            prior = self.force_paid or self.pass_active or (self.use_paid and (self.paid_time or 0) > 0)
             queue = priority if prior else normal
             if queue:
                 self._click("select_queue", queue, inputs)
@@ -189,6 +246,7 @@ class CloudAppStartup:
                 self.queue_deadline = time.monotonic() + seconds
                 self.deadline = self.queue_deadline
             self._state("queue", "ADB 云 App 正在排队，等待进入游戏")
+            self._maybe_ask_paid(rows, inputs)
             return True
 
         if any(word in text for word in ("网络连接失败", "网络错误", "连接已断开", "连接超时")):

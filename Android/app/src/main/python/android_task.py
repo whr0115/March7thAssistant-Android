@@ -279,6 +279,8 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
         environment = AdbEnvironment(None, AdbDevice("android", "device", model), sdk, version,
                                      "physical", (0, 0), True, is_emulator)
         controller = get_game_controller("adb")
+        # 排队过久时由 Kotlin 弹窗询问是否使用星云币；没有桥接时保持只排免费队列。
+        controller.confirm_paid_queue = lambda minutes: bool(bridge.confirmPaidQueue(int(minutes)))
         controller.attach_virtual_session(environment, session, on_event=session.record_event)
         display_id = controller.prepare_display()
         bridge.displayReady(display_id)

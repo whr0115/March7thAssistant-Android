@@ -536,7 +536,11 @@
     <string name="mute_game">运行时静音游戏</string>
     <string name="mute_game_summary">只静音游戏，不影响其他应用，任务结束后自动恢复。</string>
     <string name="cloud_game">云游戏模式</string>
-    <string name="cloud_game_summary">在后台虚拟屏里启动《云·星穹铁道》。排队时只排普通队列、只用免费时长，免费额度用完会停止任务。</string>
+    <string name="cloud_game_summary">在后台虚拟屏里启动《云·星穹铁道》。默认排普通队列、只用免费时长；免费队列预计等待 30 分钟以上时会询问是否改用星云币，免费额度用完会停止任务。</string>
+    <string name="paid_queue_title">排队时间较长</string>
+    <string name="paid_queue_body">免费队列预计等待 %1$d 分钟，是否使用星云币时长走快速通道？</string>
+    <string name="paid_queue_use">使用星云币</string>
+    <string name="paid_queue_free">继续免费排队</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_theme">主题</string>
     <string name="theme_system">跟随系统</string>

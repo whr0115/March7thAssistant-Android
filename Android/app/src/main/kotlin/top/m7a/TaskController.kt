@@ -23,7 +23,9 @@ import rikka.shizuku.Shizuku
 import java.io.File
 import java.io.OutputStream
 import java.time.LocalDate
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipInputStream
 
@@ -107,11 +109,16 @@ class TaskController private constructor(private val context: Context) {
         runCatching { logFile.readRunLog(LOG_LINES).map { it.forDisplay(tracebackFallback) } }.getOrDefault(emptyList())
     )
     private val previewData = MutableStateFlow<GamePreviewSource?>(null)
+    private val paidQueueData = MutableStateFlow<Int?>(null)
+    private var paidQueueFuture: CompletableFuture<Boolean>? = null
     private var active: TaskRun? = null
 
     val state: StateFlow<TaskState> = stateData.asStateFlow()
     val logs: StateFlow<List<LogEntry>> = logData.asStateFlow()
     internal val preview: StateFlow<GamePreviewSource?> = previewData.asStateFlow()
+
+    /** 非空时表示正在等待用户决定是否用星云币，值是免费队列预计等待的分钟数。 */
+    internal val paidQueue: StateFlow<Int?> = paidQueueData.asStateFlow()
 
     /** 首次读取时从 project.zip 解析，和任务实际使用的数据是同一份。 */
     val catalog: Catalog by lazy {
@@ -245,11 +252,32 @@ class TaskController private constructor(private val context: Context) {
     }
 
     fun stop() {
+        paidQueueFuture?.complete(false)
         val run = active ?: return
         if (!run.cancelled.compareAndSet(false, true)) return
         if (state.value.phase != TaskPhase.CLEANING) stateData.update { it.copy(phase = TaskPhase.STOPPING) }
         // Python 和 native OCR 无法安全地从别的线程终止。超时结束整个宿主，租约随宿主一起关闭。
         main.postDelayed(run.stopTimeout, 60_000)
+    }
+
+    /** 界面按钮回传；没有等待中的询问时忽略。 */
+    internal fun answerPaidQueue(usePaid: Boolean) {
+        paidQueueFuture?.complete(usePaid)
+    }
+
+    /** 阻塞 Python 工作线程等待界面回答；60 秒无应答按继续免费处理。 */
+    private fun askPaidQueue(minutes: Int): Boolean {
+        val future = CompletableFuture<Boolean>()
+        paidQueueFuture = future
+        paidQueueData.value = minutes
+        return try {
+            future.get(60, TimeUnit.SECONDS)
+        } catch (_: Exception) {
+            false
+        } finally {
+            paidQueueData.value = null
+            if (paidQueueFuture === future) paidQueueFuture = null
+        }
     }
 
     /** 在 I/O 线程调用，复制当前一轮的 UTF-8 日志。流由调用者关闭。 */
@@ -445,6 +473,9 @@ class TaskController private constructor(private val context: Context) {
 
         // 以下方法由同一工作线程上的 Python 调用。
         fun isCancelled(): Boolean = cancelled.get()
+
+        /** 云 App 免费队列等待过久时调用，返回是否改用星云币快速通道。 */
+        fun confirmPaidQueue(minutes: Int): Boolean = askPaidQueue(minutes)
 
         private fun observeStage(stage: UsageStage) {
             usageStage = stage
