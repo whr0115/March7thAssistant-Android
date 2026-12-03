@@ -6,7 +6,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,10 +34,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -44,11 +48,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.march7th.deviceservice.protocol.Protocol
 import top.m7a.GamePreviewSource
 import top.m7a.R
 import java.io.IOException
+import kotlin.math.min
 
 @Composable
 internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
@@ -111,7 +117,26 @@ private fun FullscreenPreview(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onDismiss)) {
+        val scope = rememberCoroutineScope()
+        var layout by remember { mutableStateOf(IntSize.Zero) }
+        Box(
+            Modifier.fillMaxSize().background(Color.Black)
+                .onSizeChanged { layout = it }
+                .pointerInput(source, displayId, layout) {
+                    val box = layout
+                    if (box.width == 0 || box.height == 0) return@pointerInput
+                    val scale = min(box.width / 1280f, box.height / 720f)
+                    val left = (box.width - 1280f * scale) / 2
+                    val top = (box.height - 720f * scale) / 2
+                    detectTapGestures { position ->
+                        val x = (position.x - left) / scale
+                        val y = (position.y - top) / scale
+                        if (x in 0f..1280f && y in 0f..720f) {
+                            scope.launch { runCatching { source.tap(displayId, x, y) } }
+                        }
+                    }
+                },
+        ) {
             GamePreviewImage(
                 source, displayId, gameOnVirtualScreen, highQuality = true, darkBackground = true,
                 modifier = Modifier.fillMaxSize(),

@@ -64,4 +64,27 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
             }
         }
     }
+
+    /** 把全屏预览里的一次点按注入虚拟屏；单独连接，避免和截图循环抢同一条流。 */
+    suspend fun tap(displayId: Int, x: Float, y: Float) = withContext(Dispatchers.IO) {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", port), 1000)
+            socket.soTimeout = 2000
+            socket.tcpNoDelay = true
+            val input = socket.getInputStream().buffered()
+            val output = socket.getOutputStream()
+            val hello = JSONObject()
+                .put("cmd", "hello").put("protocol", Protocol.VERSION).put("token", token)
+            MessageCodec.write(output, Message(hello))
+            if (MessageCodec.read(input, Protocol.MAX_HANDSHAKE_HEADER_BYTES, 0)?.header?.optBoolean("ok") != true) {
+                throw IOException("Game input handshake failed")
+            }
+            val request = JSONObject().put("cmd", "tap").put("display_id", displayId)
+                .put("x", x.toDouble()).put("y", y.toDouble())
+            MessageCodec.write(output, Message(request))
+            val reply = MessageCodec.read(input, Protocol.MAX_HANDSHAKE_HEADER_BYTES, 0)
+                ?: throw IOException("Game input disconnected")
+            if (!reply.header.optBoolean("ok")) throw IOException("Game input rejected")
+        }
+    }
 }

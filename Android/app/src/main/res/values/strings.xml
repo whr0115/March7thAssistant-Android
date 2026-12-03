@@ -134,7 +134,7 @@
     <string name="home_game_preview_waiting">正在等待虚拟屏画面…</string>
     <string name="home_game_preview_unavailable">暂时无法预览，收起后可重新打开。</string>
     <string name="home_game_preview_fullscreen">全屏观看</string>
-    <string name="home_game_preview_fullscreen_hint">点按画面退出全屏</string>
+    <string name="home_game_preview_fullscreen_hint">点按画面即可直接操作游戏，右上角关闭</string>
     <string name="home_tip_cold_start">启动游戏需要一到两分钟。期间登录界面会把游戏画面带到屏幕上闪现几秒，随后自动移回后台，这是正常现象，这时先别碰屏幕。</string>
     <string name="home_tip_mobile_stability">手机版还在完善，运行中可能遇到异常。我们会通过后续更新逐步改善稳定性。遇到问题，欢迎从「日志」页导出日志反馈。有截图的话，也可以一并附上。</string>
 
