@@ -3,6 +3,32 @@ from datetime import datetime
 
 from utils import paths
 
+# 错误截图单张约 0.5~1 MB，反复失败时可能在一次长跑内堆积上百张，占满低端机存储。
+# 每次保存后即时裁剪到最近若干张，不等进程重启时的统一清理。
+_MAX_ERROR_SCREENSHOTS = 20
+
+
+def _prune_error_screenshots(keep=_MAX_ERROR_SCREENSHOTS):
+    try:
+        directory = paths.error_screenshots_dir()
+        if not os.path.isdir(directory):
+            return
+        base = os.path.abspath(directory)
+        files = []
+        for name in os.listdir(directory):
+            path = os.path.join(directory, name)
+            if os.path.abspath(path).startswith(base) and os.path.isfile(path):
+                files.append(path)
+        if len(files) > keep:
+            files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+            for path in files[keep:]:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
 
 def save_error_screenshot(logger, *, propagate_errors=()):
     """
@@ -46,6 +72,7 @@ def save_error_screenshot(logger, *, propagate_errors=()):
             auto.take_screenshot()
         if auto.screenshot is not None:
             auto.screenshot.save(filepath)
+            _prune_error_screenshots()
             logger.info(f"错误截图已保存: {filepath}")
             logger.info(f"当前软件版本: {cfg.version}")
             logger.info("反馈问题时请附上此截图以协助诊断")

@@ -336,6 +336,29 @@ def test_loading_overlay_does_not_replay_the_lobby_button(cloud_run):
     assert [tap[0] for tap in run.session.taps] == ["lobby", "click_enter"]
 
 
+def test_loading_overlay_over_queue_does_not_repeat_the_queue_tap(cloud_run):
+    """选完队列后云 App 起流，会在排队对话框上叠加“加载中”，但 OCR 仍能读到背景的
+    “请选择排队队列”。修复前 handle() 会重复点 select_queue 耗尽 3 次重试，游戏实际
+    已进入却误报 cloud_app_input_unconfirmed；修复后加载遮罩先于队列分支拦截，只等待。"""
+    run = cloud_run
+    run.session.rows["lobby"] = lobby(paid="120分钟")
+    run.session.add_scene("queue_select", lobby(paid="120分钟") + [
+        row("请选择排队队列"), row("星云币时长快速通道队列", 250, 400), row("普通队列", 750, 400)])
+    run.session.next_scene = {"lobby": "queue_select"}
+
+    # 点一次付费队列后，起流加载遮罩叠加到排队框上（背景文字仍被 OCR 读到）。
+    def overlay_loading_after_first_queue_tap():
+        if any(tap[0] == "queue_select" for tap in run.session.taps):
+            run.session.rows["queue_select"].append(row("加载中...", 500, 300))
+            run.session.on_ocr = None
+
+    run.session.on_ocr = overlay_loading_after_first_queue_tap
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_app_start_timeout"
+    assert [tap[0] for tap in run.session.taps] == ["lobby", "queue_select"]
+
+
 def _long_free_queue(cloud_run, minutes="45分钟", paid="120分钟"):
     run = cloud_run
     run.session.rows["lobby"] = lobby(paid=paid)

@@ -230,6 +230,14 @@ class CloudAppStartup:
                 self._click("disconnect_exit", leave, inputs)
             return True
 
+        # 加载遮罩会叠加在排队/大厅等对话框上（云 App 起流、切队列时显示“加载中”），
+        # 此时仍可能 OCR 到“请选择排队队列”等背景文字。必须先于所有可点击分支拦截，
+        # 否则会重复点按同一按钮耗尽重试；低端机 OCR 慢（单次数秒）会放大这个窗口，
+        # 导致游戏实际已进入却误报 cloud_app_input_unconfirmed。加载期间只等待，由
+        # check_queue_exit 轮询 is_cloud_streaming 确认游戏是否已起流。
+        if any(row.text.startswith("游戏加载中") or row.text in ("加载中", "加载中...", "加载中…") for row in rows):
+            return True
+
         normal = _find(rows, ("普通队列",), (160, 120, 1120, 690))
         priority = _find(rows, ("星云币时长快速通道队列", "畅玩卡快速通道队列"), (160, 120, 1120, 690))
         if "请选择排队队列" in text or (normal and priority):
@@ -266,9 +274,6 @@ class CloudAppStartup:
         reward_close = _find(rows, ("点击空白区域关闭",), (0, 400, 1280, 720))
         if reward_close and "免费时长" in text:
             self._click("reward_close", reward_close, inputs)
-            return True
-        # 加载遮罩、排队框会透出大厅按钮，先处理前景，避免再次点按背景的开始游戏。
-        if any(row.text.startswith("游戏加载中") or row.text in ("加载中", "加载中...", "加载中…") for row in rows):
             return True
         if "计费提示" in text:
             return True

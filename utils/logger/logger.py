@@ -115,8 +115,47 @@ class Logger(metaclass=SingletonMeta):
                     except Exception:
                         # 静默处理删除失败的情况
                         pass
+
+            # 错误截图、网页转储等不按 .log 后缀匹配，单独按保留天数清理，
+            # 防止低端机存储被反复失败产生的诊断文件占满。
+            self._prune_old_files(paths.error_screenshots_dir(), cutoff_time)
+            self._prune_old_files(paths.webdump_dir(), cutoff_time)
+            # 错误截图单张约 0.5~1 MB，即使在保留期内也可能因频繁失败占满存储，
+            # 额外按数量只保留最近的若干张。
+            self._prune_old_files(paths.error_screenshots_dir(), cutoff_time, max_count=20)
         except Exception:
             # 静默处理清理过程中的任何错误，不影响程序正常运行
+            pass
+
+    def _prune_old_files(self, directory, cutoff_time, max_count=None):
+        """删除 directory 下早于 cutoff_time 的文件；指定 max_count 时只保留最近 N 个。
+
+        仅处理 directory 顶层文件（不递归），并校验路径仍位于目录内，防止目录遍历。
+        """
+        try:
+            if not os.path.isdir(directory):
+                return
+            base = os.path.abspath(directory)
+            kept = []
+            for filename in os.listdir(directory):
+                file_path = os.path.join(directory, filename)
+                if not os.path.abspath(file_path).startswith(base) or not os.path.isfile(file_path):
+                    continue
+                try:
+                    if datetime.fromtimestamp(os.path.getmtime(file_path)) < cutoff_time:
+                        os.remove(file_path)
+                        continue
+                except Exception:
+                    pass
+                kept.append(file_path)
+            if max_count is not None and len(kept) > max_count:
+                kept.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+                for file_path in kept[max_count:]:
+                    try:
+                        os.remove(file_path)
+                    except Exception:
+                        pass
+        except Exception:
             pass
 
     def info(self, message):
