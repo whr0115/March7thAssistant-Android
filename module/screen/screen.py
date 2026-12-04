@@ -64,6 +64,7 @@ class Screen(metaclass=SingletonMeta):
                     "image_crop": config.get("image_crop"),
                     "actions": config["actions"],
                     "text_fallback": config.get("text_fallback"),
+                    "threshold": config.get("threshold"),
                 }
                 for config in configs
             }
@@ -180,7 +181,7 @@ class Screen(metaclass=SingletonMeta):
                 result = self._find_screen_image(
                     screen,
                     "image_threshold",
-                    self.SCREEN_MATCH_THRESHOLD,
+                    screen.get("threshold") or self.SCREEN_MATCH_THRESHOLD,
                     take_screenshot=False,
                 )
                 if result and not found_event.is_set():
@@ -196,10 +197,11 @@ class Screen(metaclass=SingletonMeta):
                 self.logger.debug(f"识别界面出错：{e}")
             return None
 
+        _cached_def = screen_map[self.current_screen]
         if self.current_screen is not None and self._find_screen_image(
-            screen_map[self.current_screen],
+            _cached_def,
             "image_threshold",
-            self.SCREEN_MATCH_THRESHOLD,
+            _cached_def.get("threshold") or self.SCREEN_MATCH_THRESHOLD,
         ):
             return True
 
@@ -329,10 +331,11 @@ class Screen(metaclass=SingletonMeta):
         :return: 如果当前界面是目标界面，则返回True；否则返回False。
         """
         definition = self.screen_map[target_screen]
+        threshold = definition.get("threshold") or self.SCREEN_MATCH_THRESHOLD
         if take_screenshot and definition.get("text_fallback"):
             auto.take_screenshot()
             take_screenshot = False
-        if (self._find_screen_image(definition, "image", self.SCREEN_MATCH_THRESHOLD,
+        if (self._find_screen_image(definition, "image", threshold,
                              take_screenshot=take_screenshot)
                 or self._matches_text_fallback(definition)):
             self.current_screen = target_screen
