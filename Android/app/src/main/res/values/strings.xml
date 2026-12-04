@@ -61,6 +61,9 @@
 
     <!-- 任务阶段。通知栏也用这一组。 -->
     <string name="notification_channel">任务进度</string>
+    <string name="notification_paid_queue_channel">排队提示</string>
+    <string name="notification_paid_queue_title">排队时间较长</string>
+    <string name="notification_paid_queue_text">免费队列预计等待 %1$d 分钟，打开 App 可选择使用星云币时长</string>
     <string name="phase_idle">等待启动</string>
     <string name="phase_preparing">正在准备运行环境</string>
     <string name="phase_waiting">等待游戏进入虚拟屏</string>

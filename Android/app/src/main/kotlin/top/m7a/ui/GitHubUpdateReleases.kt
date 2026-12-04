@@ -1,14 +1,18 @@
 package top.m7a.ui
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URI
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import javax.net.ssl.HttpsURLConnection
 
-internal const val ANDROID_ASSET = "March7thAssistant_full_android.apk"
+internal const val ANDROID_ASSET = "March7thAssistant_android.apk"
 private const val PAGE_SIZE = 30
 
 internal data class AndroidRelease(
@@ -39,7 +43,15 @@ internal object GitHubUpdateReleases {
         return result.release
     }
 
+    /** 同时查询 Gitee 和 GitHub 两个自建仓库，取版本较新的一个；单个源失败不影响另一个。 */
     private suspend fun findLatest(channel: UpdateChannel): UpdateRelease? {
+        val gitee = runCatching { GiteeUpdateReleases.latest(channel) }.getOrNull()
+        val github = runCatching { githubLatest(channel) }.getOrNull()
+        if (gitee == null && github == null) throw IOException("无法读取发布信息")
+        return listOfNotNull(gitee, github).maxWithOrNull(compareBy { UpdateVersion.parse(it.version) })
+    }
+
+    private suspend fun githubLatest(channel: UpdateChannel): UpdateRelease? {
         // 同一发布列表可同时包含只发桌面包的版本，按页寻找包含指定 APK 的发布。
         val candidates = mutableListOf<AndroidRelease>()
         var page = 1
@@ -77,6 +89,65 @@ internal object GitHubUpdateReleases {
         return AndroidRelease(
             details, draft = entry.optBoolean("draft"), prerelease = entry.optBoolean("prerelease"),
         )
+    }
+}
+
+internal object GiteeUpdateReleases {
+    suspend fun latest(channel: UpdateChannel): UpdateRelease? {
+        val candidates = mutableListOf<AndroidRelease>()
+        var page = 1
+        while (true) {
+            val entries = JSONArray(GiteeUpdateApi.getReleases(page))
+            val releases = (0 until entries.length()).map { androidRelease(entries.getJSONObject(it)) }
+            candidates.addAll(releases)
+            val stable = selectAndroidRelease(candidates, UpdateChannel.STABLE)
+            if (stable != null || entries.length() < PAGE_SIZE) {
+                return if (channel.includesPrerelease) selectAndroidRelease(candidates, channel) else stable
+            }
+            page++
+        }
+    }
+
+    private fun androidRelease(entry: JSONObject): AndroidRelease {
+        val version = entry.optString("tag_name")
+        val assets = entry.optJSONArray("assets") ?: JSONArray()
+        val apk = (0 until assets.length()).asSequence().mapNotNull(assets::optJSONObject)
+            .firstOrNull { it.optString("name") == ANDROID_ASSET }
+        val details = apk?.let {
+            val publishedOn = entry.optString("created_at").takeIf(String::isNotBlank)?.let { created ->
+                runCatching {
+                    OffsetDateTime.parse(created).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate()
+                }.getOrNull()
+            }
+            UpdateRelease(version, publishedOn, entry.optString("body", ""), null)
+        }
+        return AndroidRelease(
+            details, draft = entry.optBoolean("draft"), prerelease = entry.optBoolean("prerelease"),
+        )
+    }
+}
+
+/** Gitee 的公开 Release 接口，不带鉴权，只用于发现新版本。 */
+internal object GiteeUpdateApi {
+    private const val REPOSITORY = "/repos/wwhhrr0115/March7thAssistant-Android/releases"
+    private const val MAX_BYTES = 2 * 1024 * 1024
+
+    suspend fun getReleases(page: Int): String = withContext(Dispatchers.IO) {
+        val connection = URI("https://gitee.com/api/v5$REPOSITORY?per_page=$PAGE_SIZE&page=$page")
+            .toURL().openConnection() as HttpsURLConnection
+        try {
+            connection.connectTimeout = 2_000
+            connection.readTimeout = 3_000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("Accept", "application/json")
+            connection.setRequestProperty("User-Agent", "March7thAssistant-Android")
+            if (connection.responseCode != 200) throw IOException("Gitee 发布接口 HTTP ${connection.responseCode}")
+            val body = connection.inputStream.use { it.readBytes() }
+            require(body.size <= MAX_BYTES) { "Gitee 发布响应过大" }
+            body.decodeToString(throwOnInvalidSequence = true)
+        } finally {
+            connection.disconnect()
+        }
     }
 }
 
