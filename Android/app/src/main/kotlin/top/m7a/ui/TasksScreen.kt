@@ -93,7 +93,7 @@ internal fun TasksScreen(state: TaskState, catalog: () -> Catalog, actions: AppA
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle(tr(R.string.tasks_title), subtitle = tr(R.string.tasks_subtitle))
+        ScreenTitle(tr(R.string.tasks_title), Modifier.fillMaxWidth().evernightBackground(), subtitle = tr(R.string.tasks_subtitle))
         if (!enabled) {
             Notice(tr(R.string.tasks_locked), tone = Tone.WARNING)
         }
@@ -623,7 +623,7 @@ private fun PowerOptions(state: TaskState, catalog: Catalog, enabled: Boolean, a
             )
             SwitchRow(
                 tr(R.string.option_teleport), config.teleportFirst, { update(config.copy(teleportFirst = it)) },
-                summary = tr(R.string.option_teleport_summary), enabled = enabled,
+                summary = tr(R.string.option_teleport_summary), enabled = false,
             )
             SwitchRow(
                 tr(R.string.option_relic_cleanup), config.relicCleanup,

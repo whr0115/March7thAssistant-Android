@@ -53,7 +53,7 @@ internal suspend fun transferApk(
     openConnection: (URI) -> HttpsURLConnection = ::openApkConnection,
     progress: suspend (Long, Long) -> Unit,
 ) {
-    val resumable = source == UpdateSource.GITHUB || source == UpdateSource.GITEE
+    val resumable = source == UpdateSource.GITHUB
     try {
         if (!resumable || part.length() > candidate.size) part.delete()
         if (resumable && part.length() == candidate.size) return

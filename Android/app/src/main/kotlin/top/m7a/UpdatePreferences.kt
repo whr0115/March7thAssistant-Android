@@ -27,7 +27,7 @@ internal class UpdatePreferences(context: Context) {
     var source: UpdateSource
         get() {
             val saved = prefs.getString("source", null)
-            return UpdateSource.entries.firstOrNull { it.name == saved } ?: UpdateSource.GITEE
+            return UpdateSource.entries.firstOrNull { it.name == saved } ?: UpdateSource.GITHUB
         }
         set(value) {
             prefs.edit().putString("source", value.name).apply()

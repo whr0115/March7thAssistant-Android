@@ -1,9 +1,3 @@
-> [!IMPORTANT]
-> 本仓库是 [moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant) 的**非官方二改作品**，与原作者无关。
-> 仅额外增加了安卓端「云·星穹铁道」代肝支持，以及虚拟屏预览的全屏观看和清晰度改进。
-> 原项目地址：https://github.com/moesnow/March7thAssistant
-> 二改版本不保证稳定性，使用风险自负；如需完整功能请支持原项目。
-
 <div align="center">
   <h1 align="center">
     <img src="./assets/screenshot/March7th.png" width="200">
@@ -12,6 +6,13 @@
   </h1>
   <a href="https://trendshift.io/repositories/3892" target="_blank"><img src="https://trendshift.io/api/badge/repositories/3892" alt="moesnow%2FMarch7thAssistant | Trendshift" style="width: 200px; height: 46px;" width="250" height="46"/></a>
 </div>
+
+
+> [!IMPORTANT]
+> 本仓库是 moesnow/March7thAssistant 的非官方安卓二改，与原作者无关。
+> 基于上游 v2026.12.6 安卓实现，针对旧手机做了预览降帧与云游戏排队防误点处理；
+> 仓库仅保留安卓端，桌面端与官网源码已移除。二改版本不保证稳定性，风险自负；如需完整功能请支持原项目。
+> 原项目地址：https://github.com/moesnow/March7thAssistant
 
 <br/>
 
@@ -55,6 +56,8 @@
 ## 界面展示
 
 ![README](assets/screenshot/README.png)
+
+![安卓版](assets/screenshot/README_Android.png)
 
 ## 注意事项
 

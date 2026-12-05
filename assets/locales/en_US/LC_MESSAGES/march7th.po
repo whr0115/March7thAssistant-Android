@@ -13800,8 +13800,8 @@ msgid "还没领完"
 msgstr "Not claimed yet"
 
 #: module/special_catalog.py:53
-msgid "1 号位放远程普攻角色"
-msgstr "Put a character with a ranged basic attack in slot 1"
+msgid "推荐1号位放少女体型远程普攻角色"
+msgstr "We recommend placing a character with a young female body type and ranged basic attacks in slot 1"
 
 #: app/content/special_model.py:17
 msgid "上次完成"
@@ -14090,8 +14090,256 @@ msgstr ""
 "The Cloud app startup timed out. This task has stopped. Please check login, "
 "network, or cloud gaming messages on the device"
 
-#: module/game/adb_transport.py:86
-msgid "adb_game_client 必须为 cn（国服原生 App）或 cloud（国服云·星穹铁道 App）"
+#: module/game/adb_transport.py:56
+msgid ""
+"adb_game_client 必须为 cn（国服原生 App）、bilibili（B 服原生 App）或 cloud（国服云·星穹铁道 App）"
 msgstr ""
-"adb_game_client must be cn (Chinese native app) or cloud (Chinese Cloud Star"
-" Rail app)"
+"adb_game_client must be cn (Chinese native app), bilibili (Bilibili native "
+"app), or cloud (Chinese Cloud Star Rail app)"
+
+#: app/card/adb_setting_cards.py:461
+msgid "选设备上安装的那一个。云·星穹铁道不用下载游戏，但可能要排队，会用掉云游戏时长"
+msgstr ""
+"Choose the one installed on the device. Cloud StarRail doesn't need the game"
+" downloaded, but it may have a queue and uses cloud gaming time"
+
+#: app/card/adb_setting_cards.py:464
+msgid "{name}（暂不支持）"
+msgstr "{name} (not supported yet)"
+
+#: app/content/settings/run_mode.py:155
+msgid "允许使用移动数据"
+msgstr "Allow mobile data"
+
+#: app/content/settings/run_mode.py:156
+msgid "设备没连 Wi-Fi 时，云·星穹铁道会提示正在用流量。关闭时小助手会停止本次任务，打开后继续用流量玩"
+msgstr ""
+"When the device isn't on Wi-Fi, Cloud StarRail warns that it is using mobile"
+" data. When this is off, the assistant stops the current run; when on, it "
+"keeps playing over mobile data"
+
+#: app/setup/steps.py:407
+msgid "请先在设备上安装上面选的游戏，并手动登录一次"
+msgstr ""
+"Install the game selected above on the device and sign in once manually."
+
+#: app/tools/adb_service.py:254
+msgid "在设备上安装{game}，并先手动登录一次账号。"
+msgstr "Install {game} on the device and sign in once manually."
+
+#: app/tools/adb_service.py:285
+msgid "请在“游戏客户端”里重新选择设备上安装的游戏。"
+msgstr "Under \"Game client\", choose the game that is installed on the device."
+
+#: app/tools/adb_service.py:286
+msgid "云·星穹铁道的可用时长不够了。等有新的免费时长后再运行；有星云币时长又想用的话，在本页“云·星穹铁道”里打开“使用付费时长”。"
+msgstr ""
+"Cloud StarRail has run out of playtime. Run again once new free playtime is "
+"available. If you have Nebula Coin playtime and want to use it, turn on "
+"\"Use Paid Time\" under \"Cloud StarRail\" on this page."
+
+#: app/tools/adb_service.py:288
+msgid "云·星穹铁道要求用星云币时长才能进入游戏。确定要用的话，在本页“云·星穹铁道”里打开“使用付费时长”。"
+msgstr ""
+"Cloud StarRail requires Nebula Coin playtime to enter the game. If you want "
+"to use it, turn on \"Use Paid Time\" under \"Cloud StarRail\" on this page."
+
+#: app/tools/adb_service.py:290
+msgid "在设备上打开云·星穹铁道，确认大厅能正常显示免费时长，然后重新运行。"
+msgstr ""
+"Open Cloud StarRail on the device, make sure the lobby shows your free "
+"playtime, then run again."
+
+#: app/tools/adb_service.py:291
+msgid "排队超过了“最大排队等待时间”。可以错开高峰再运行，或在本页“云·星穹铁道”里调大这个时间。"
+msgstr ""
+"The queue took longer than \"Max Queue Wait Time\". Run again outside peak "
+"hours, or raise this time under \"Cloud StarRail\" on this page."
+
+#: app/tools/adb_service.py:292
+msgid "在本页“云·星穹铁道”里重新设置“最大排队等待时间”。"
+msgstr "Set \"Max Queue Wait Time\" again under \"Cloud StarRail\" on this page."
+
+#: app/tools/adb_service.py:293
+msgid "在设备上打开云·星穹铁道，看看是否需要登录、网络是否正常、有没有弹窗挡住，然后重新运行。"
+msgstr ""
+"Open Cloud StarRail on the device and check whether you need to sign in, "
+"whether the network works, and whether a pop-up is in the way, then run "
+"again."
+
+#: app/tools/adb_service.py:294
+msgid "云·星穹铁道的页面一直没有响应点按。在设备上打开它，关掉弹窗后重新运行。"
+msgstr ""
+"Cloud StarRail kept ignoring taps. Open it on the device, close any pop-ups,"
+" then run again."
+
+#: app/tools/adb_service.py:295
+msgid "让设备连上 Wi-Fi 后重新运行。确定要用流量的话，在本页“云·星穹铁道”里打开“允许使用移动数据”。"
+msgstr ""
+"Connect the device to Wi-Fi and run again. If you do want to use mobile "
+"data, turn on \"Allow mobile data\" under \"Cloud StarRail\" on this page."
+
+#: app/tools/adb_service.py:445
+msgid "已安装{game}"
+msgstr "{game} is installed"
+
+#: app/tools/adb_service.py:448
+msgid "设备上装的是{game}，可以在上方“游戏客户端”里改选。"
+msgstr ""
+"The device has {game} installed. You can switch to it under \"Game client\" "
+"above."
+
+#: app/tools/adb_service.py:450
+msgid "设备上没有安装{game}"
+msgstr "{game} is not installed on the device"
+
+#: module/game/adb_cloud.py:191
+msgid "云 App 提示正在使用移动数据，当前设置不允许用流量玩云游戏，本次任务已中断。连上 Wi-Fi 后重试，或在设置里打开「允许使用移动数据」"
+msgstr ""
+"The Cloud app says the device is on mobile data, and the current settings "
+"don't allow cloud gaming over mobile data, so this task has stopped. Connect"
+" to Wi-Fi and try again, or turn on \"Allow mobile data\" in Settings"
+
+#: module/game/adb_cloud.py:261
+msgid "云 App 的免费时长已用完。要用星云币时长继续，请在设置里打开「使用付费时长」"
+msgstr ""
+"The Cloud app's free playtime has run out. To continue with Nebula Coin "
+"playtime, turn on \"Use Paid Time\" in Settings"
+
+#: module/game/adb_cloud.py:270
+msgid "云 App 排队超时，本次任务已中断"
+msgstr "The Cloud app queue timed out. This task has stopped"
+
+#: module/search/setting_text.py:195
+msgid "B 服"
+msgstr "Mainland China (Bilibili)"
+
+#: module/game_clients.py:42
+msgid "《云·星穹铁道》"
+msgstr "Cloud StarRail"
+
+#: module/game_clients.py:46
+msgid "《崩坏：星穹铁道》B 服"
+msgstr "Honkai: Star Rail (mainland China, Bilibili)"
+
+#: module/game_clients.py:47
+msgid "《崩坏：星穹铁道》国际服"
+msgstr "Honkai: Star Rail (Global)"
+
+#: module/game_clients.py:40
+msgid "《崩坏：星穹铁道》官服"
+msgstr "Honkai: Star Rail (mainland China, official)"
+
+#: module/search/setting_text.py:195
+msgid "官服"
+msgstr "Mainland China (official)"
+
+#: module/notification/results.py:12
+msgid "Windows 通知身份注册失败，请检查安装文件及开始菜单的访问权限"
+msgstr ""
+"Failed to register the Windows notification identity. Check the installation"
+" files and access to the Start menu."
+#: module/notification/results.py:12
+msgid "此应用的 Windows 通知已关闭，请在系统通知设置中打开「三月七小助手」"
+msgstr ""
+"Windows notifications for this app are turned off. Enable “三月七小助手” in "
+"Windows notification settings."
+#: module/notification/results.py:12
+msgid "Windows 通知已关闭，请在系统通知设置中打开通知"
+msgstr ""
+"Windows notifications are turned off. Enable notifications in Windows "
+"settings."
+#: module/notification/results.py:12
+msgid "Windows 通知被系统策略禁用，请联系系统管理员"
+msgstr ""
+"Windows notifications are disabled by system policy. Contact your system "
+"administrator."
+#: module/notification/results.py:12
+msgid "Windows 未识别小助手的通知身份，请重新启动小助手后重试"
+msgstr ""
+"Windows did not recognize the app's notification identity. Restart "
+"March7thAssistant and try again."
+#: module/notification/results.py:12
+msgid "当前系统不支持 Windows 原生通知"
+msgstr "Windows native notifications are not supported on this system."
+#: module/notification/results.py:12
+msgid "Windows 未能发送通知，请重启小助手后重试"
+msgstr ""
+"Windows could not send the notification. Restart March7thAssistant and try "
+"again."
+
+#: module/notification/results.py:25
+msgid "Windows 阻止了此通知，请检查系统通知设置中的通知开关"
+msgstr ""
+"Windows blocked this notification. Check the notification switches in "
+"Windows notification settings."
+
+#: app/tools/adb_service.py:296
+msgid "运行过程中触发了云·星穹铁道的悬浮球，弹出的菜单遮挡了游戏界面。请先在设备上手动打开云·星穹铁道，将悬浮球移动到不遮挡任何按钮位置的区域后再重新运行。"
+msgstr ""
+"The Cloud StarRail floating button was triggered during the run and its menu "
+"blocked the game screen. Open Cloud StarRail on the device, manually move the "
+"floating button to an area that does not cover any game buttons, and run again."
+
+#: module/game/adb_cloud.py:41
+msgid "检测到云·星穹铁道悬浮球被触发并遮挡游戏界面，本次任务已中断。请先在云·星穹铁道中手动将悬浮球移动到不遮挡任何按钮的位置后再重试"
+msgstr ""
+"The Cloud StarRail floating button was triggered and blocked the game screen, "
+"so this run was stopped. Open Cloud StarRail and manually move the floating "
+"button to an area that does not cover any buttons, then try again."
+
+#: app/tools/adb_service.py:305
+msgid "系统拒绝了触摸注入。小米、红米手机请在开发者选项里打开“USB 调试（安全设置）”，OPPO、一加、真我手机请打开“禁止权限监控”（新版 ColorOS 可能叫“禁用系统优化”），其他品牌请打开名称相近的开关，然后重新插拔数据线。"
+msgstr ""
+"The system rejected touch injection. On Xiaomi / Redmi devices, enable "
+"\"USB debugging (Security settings)\" in Developer options; on OPPO / OnePlus / "
+"realme devices, enable \"Disable permission monitoring\" (may be named "
+"\"Disable system optimization\" on newer ColorOS); on other brands, enable "
+"the equivalent toggle, then reconnect the USB cable."
+
+#: app/tools/adb_service.py:308
+msgid "多次点按标题界面仍无响应。请先确认游戏里没有弹窗挡住画面；若画面正常却点不动，请在开发者选项里打开对应品牌的模拟点击/权限开关（如 OPPO、一加、真我的“禁止权限监控”或“禁用系统优化”，小米、红米的“USB 调试（安全设置）”），再重新连接重试。"
+msgstr ""
+"Repeated taps on the title screen had no effect. First check whether a dialog "
+"is blocking the game screen; if the screen looks normal, enable your brand's "
+"simulated touch / permission toggle in Developer options (such as \"Disable "
+"permission monitoring\" or \"Disable system optimization\" on OPPO / OnePlus / "
+"realme, or \"USB debugging (Security settings)\" on Xiaomi / Redmi), then "
+"reconnect and retry."
+
+#: module/game/adb.py:347
+msgid "Android 拒绝触摸注入，请检查开发者选项中的「USB 调试（安全设置）」「禁止权限监控」等模拟点击相关开关是否开启"
+msgstr ""
+"Android rejected touch injection. Check that simulated touch toggles in "
+"Developer options (such as \"USB debugging (Security settings)\" or \"Disable "
+"permission monitoring\") are enabled."
+
+#: module/game/adb.py:628
+msgid "设备反复熄屏，自动唤醒已熔断，请点亮屏幕并检查息屏设置后重试"
+msgstr ""
+"The device turned off its screen repeatedly and automatic wake was halted. "
+"Wake the screen and check sleep settings before retrying."
+
+#: module/game/adb.py:632
+msgid "设备已息屏，自动唤醒超出操作时限"
+msgstr "The device screen is off and automatic wake exceeded the operation time limit."
+
+#: module/game/adb.py:640
+msgid "设备已息屏且自动唤醒失败，请点亮屏幕后重试"
+msgstr "The device screen is off and automatic wake failed. Wake the screen and retry."
+
+#: module/game/adb.py:655
+msgid "设备已点亮但仍处于锁屏界面，请解锁后重试"
+msgstr "The device screen is awake but still on the lock screen. Unlock it and retry."
+
+#: module/game/adb_ready.py:161
+msgid "已连续多次点按标题界面仍无响应，请检查游戏是否有弹窗挡住画面，或检查设备是否拦截了模拟点按（如 OPPO / 一加 / 真我「禁止权限监控」、小米「USB 调试（安全设置）」）"
+msgstr ""
+"Repeated taps on the title screen produced no response. Check whether a popup "
+"is blocking the game, or whether the device is blocking simulated touches "
+"(such as \"Disable permission monitoring\" on OPPO / OnePlus / realme or "
+"\"USB debugging (Security settings)\" on Xiaomi)."
+
+#: app/content/special_model.py:30
+msgid "要先在游戏里解锁「谁人的陵寝」"
+msgstr "Unlock Someone's Mausoleum in the game first"

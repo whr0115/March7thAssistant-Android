@@ -5,12 +5,102 @@ import math
 import re
 import time
 
-from module.automation.input_base import observe_input_dispatch
+from module.automation.input_base import input_deadline, observe_input_dispatch
+from module.config.platform import get_control_backend, get_ui_profile
+from module.game.adb_cloud_progress import CloudQueueProgress
 from module.game.adb_transport import AdbError
 from module.localization import tr
 from module.logger import log
 from module.ocr import ocr
 from utils.pause import RunStopRequested, pause_ctl
+
+
+CLOUD_FLOATING_BALL_ERROR_CODE = "cloud_floating_ball"
+_CLOUD_FLOATING_BALL_EXCLUSIONS = (
+    "开始游戏", "云星穹铁道", "云·星穹铁道", "计费提示", "是否使用星云币时长",
+    "正在排队", "排队中", "退出排队", "请选择排队队列", "确认退出游戏",
+)
+_CLOUD_FLOATING_BALL_STRONG_WORDS = ("返回登录页面", "时长消耗中", "畅玩卡生效中", "畅玩卡无限畅玩中")
+_CLOUD_FLOATING_BALL_BILLING_WORDS = ("畅玩卡", "星云币时长", "免费时长")
+_CLOUD_SESSION_DURATION = re.compile(r"本次游戏[:：]?\d+(?:小时|分钟)")
+_CLOUD_NODE_LABEL = re.compile(r"节点\d+")
+_TRANSIENT_FRAME_ERRORS = frozenset({"frame_timeout", "frame_clock_unavailable"})
+
+
+def is_adb_cloud_mode(config):
+    """仅在 ADB / 安卓云·星穹铁道模式下返回 True。"""
+    try:
+        return get_control_backend(config) == "adb" and getattr(config, "adb_game_client", None) == "cloud"
+    except ValueError:
+        return False
+
+
+def cloud_floating_ball_error():
+    return AdbError(
+        CLOUD_FLOATING_BALL_ERROR_CODE,
+        tr("检测到云·星穹铁道悬浮球被触发并遮挡游戏界面，本次任务已中断。"
+           "请先在云·星穹铁道中手动将悬浮球移动到不遮挡任何按钮的位置后再重试"),
+    )
+
+
+def has_cloud_floating_ball_panel(rows):
+    """根据整屏 OCR 文本判断是否展开了云·星穹铁道悬浮球侧边栏。"""
+    if not rows:
+        return False
+    text = "\n".join(row.text if hasattr(row, "text") else re.sub(r"\s+", "", str(row)) for row in rows)
+    if not text or any(word in text for word in _CLOUD_FLOATING_BALL_EXCLUSIONS):
+        return False
+    if _CLOUD_SESSION_DURATION.search(text) or any(word in text for word in _CLOUD_FLOATING_BALL_STRONG_WORDS):
+        return True
+    billing_hits = sum(word in text for word in _CLOUD_FLOATING_BALL_BILLING_WORDS)
+    if billing_hits >= 2:
+        return True
+    return bool(_CLOUD_NODE_LABEL.search(text) and (billing_hits >= 1 or "通行证ID" in text))
+
+
+def is_cloud_floating_ball_open(image):
+    return has_cloud_floating_ball_panel(_read_text(image))
+
+
+def raise_if_cloud_floating_ball(config, auto_instance, *, logger=None, take_screenshot=False):
+    """在 ADB / 安卓云·星穹铁道模式下，若检测到悬浮球面板展开则记日志并立即中断。"""
+    if not is_adb_cloud_mode(config) or auto_instance is None:
+        return
+    pause_ctl.check_stop()
+    resolution = get_ui_profile(config).resolution
+    frame = getattr(auto_instance, "screenshot", None)
+    need_capture = take_screenshot or frame is None or getattr(frame, "size", None) != resolution
+    if need_capture:
+        deadline = input_deadline.get()
+        if deadline is None or time.monotonic() < deadline:
+            try:
+                captured = auto_instance.take_screenshot()
+            except RunStopRequested:
+                raise
+            except AdbError as error:
+                if not error.frame_only and error.code not in _TRANSIENT_FRAME_ERRORS:
+                    raise
+                log.debug(f"ADB 云悬浮球检测取帧失败：{error}")
+                captured = False
+            except Exception as error:
+                log.debug(f"ADB 云悬浮球检测取帧失败：{error}")
+                captured = False
+            if captured:
+                frame = getattr(auto_instance, "screenshot", None)
+    if frame is None or getattr(frame, "size", None) != resolution:
+        return
+    try:
+        detected = is_cloud_floating_ball_open(frame)
+    except RunStopRequested:
+        raise
+    except Exception as error:
+        log.debug(f"ADB 云悬浮球检测识别失败：{error}")
+        return
+    if not detected:
+        return
+    error = cloud_floating_ball_error()
+    (logger or log).error(str(error))
+    raise error
 
 
 @dataclass(frozen=True)
@@ -52,34 +142,6 @@ def _minutes(rows, label):
     return None
 
 
-_PAID_QUEUE_THRESHOLD_MINUTES = 30
-
-
-def _queue_wait_minutes(rows):
-    """读取排队页的预计等待分钟数；识别不到时返回 None。"""
-    pattern = re.compile(r"(\d+)\s*(?:[~～\-—至]\s*(\d+))?\s*分钟")
-
-    def parse(text):
-        match = pattern.search(text)
-        if not match:
-            return None
-        # “10~20分钟”取上限，“30分钟以上”就是 30。
-        return int(match[2] or match[1])
-
-    for title in rows:
-        if "预计等待" not in title.text and "预估排队" not in title.text:
-            continue
-        if (value := parse(title.text)) is not None:
-            return value
-        # 大厅的时长面板可能透出在排队框下方，取紧挨标题的最近一行。
-        candidates = [row for row in rows
-                      if title.bottom <= row.top < title.bottom + 45 and abs(row.left - title.left) < 200]
-        for row in sorted(candidates, key=lambda item: item.top):
-            if (value := parse(row.text)) is not None:
-                return value
-    return None
-
-
 def _has_active_pass(rows):
     # tvRemindTime 只显示“42 天”“5 小时”等剩余时间，不能依赖“已激活”之类的标签。
     return any(50 <= row.left < 400 and 400 <= row.top < 700
@@ -88,13 +150,12 @@ def _has_active_pass(rows):
 
 
 class CloudAppStartup:
-    def __init__(self, config, timeout, deadline, confirm_paid=None):
+    def __init__(self, config, timeout, deadline, notify=None):
         self.config = config
+        # notify(state, progress)：大厅、排队、进入游戏时通知控制器，安卓 App 首页据此显示进度。
+        self.notify = notify
         self.timeout = timeout
         self.deadline = deadline
-        self.confirm_paid = confirm_paid
-        self.force_paid = False
-        self.paid_prompted = False
         self.queue_deadline = None
         self.queue_finished = False
         self.next_read = 0.0
@@ -105,15 +166,31 @@ class CloudAppStartup:
         self.paid_time = None
         self.pass_active = False
         self.state = None
+        self.progress = CloudQueueProgress(on_progress=lambda progress: self._notify("queue", progress))
 
     @property
     def use_paid(self):
         return getattr(self.config, "cloud_game_use_paid_time", False) is True
 
+    @property
+    def use_mobile_data(self):
+        return getattr(self.config, "cloud_game_use_mobile_data", False) is True
+
     def _state(self, state, message):
         if self.state != state:
             log.info(message)
             self.state = state
+            self._notify(state)
+
+    def _notify(self, state, progress=None):
+        if self.notify is None:
+            return
+        try:
+            self.notify(state, progress)
+        except RunStopRequested:
+            raise
+        except Exception as error:
+            log.debug(f"ADB 云 App 状态未能交给界面：{error}")
 
     def _click(self, action, row, inputs):
         pause_ctl.check_stop()
@@ -139,6 +216,7 @@ class CloudAppStartup:
 
     def check_queue_exit(self, controller):
         if self.queue_deadline is not None and not self.queue_finished and time.monotonic() >= self.next_queue_check:
+            self.progress.heartbeat()
             self.next_queue_check = time.monotonic() + 1
             try:
                 streaming = controller.is_cloud_streaming(self.deadline)
@@ -149,32 +227,6 @@ class CloudAppStartup:
                 return
             if streaming:
                 self.game_frame_seen()
-
-    def _maybe_ask_paid(self, rows, inputs):
-        """免费队列预计等待过久时询问一次是否改用星云币快速通道。"""
-        if self.paid_prompted or self.force_paid or self.confirm_paid is None:
-            return
-        if not (self.paid_time or 0) > 0:
-            return
-        minutes = _queue_wait_minutes(rows)
-        if minutes is None or minutes < _PAID_QUEUE_THRESHOLD_MINUTES:
-            return
-        self.paid_prompted = True
-        try:
-            use_paid = bool(self.confirm_paid(minutes))
-        except Exception as error:
-            log.warning(f"未能询问是否使用星云币时长：{error}")
-            return
-        if not use_paid:
-            log.info(f"免费队列预计等待 {minutes} 分钟，继续免费排队")
-            return
-        leave = _find(rows, ("退出排队", "取消排队"))
-        if leave is None:
-            log.warning("用户选择使用星云币时长，但未找到退出排队按钮，继续免费排队")
-            return
-        log.info(f"免费队列预计等待 {minutes} 分钟，改用星云币时长快速通道")
-        self.force_paid = True
-        self._click("leave_queue", leave, inputs)
 
     def handle(self, image, inputs):
         if time.monotonic() < self.next_read:
@@ -192,6 +244,12 @@ class CloudAppStartup:
             return True
         text = "\n".join(row.text for row in rows)
 
+        # 加载遮罩会叠加在排队/大厅等对话框上（云 App 起流、切队列时显示“加载中”），
+        # 此时 OCR 仍可能读到背景的“请选择排队队列”等文字。必须先于所有可点击分支拦截，
+        # 否则会重复点按同一按钮耗尽重试；旧手机 OCR 慢（单次数秒）会放大这个窗口。
+        if any(row.text.startswith("游戏加载中") or row.text in ("加载中", "加载中...", "加载中…") for row in rows):
+            return True
+
         if any(word in text for word in ("账号密码", "短信验证码", "安全验证")):
             raise AdbError("manual_action_required", tr("云 App 需要登录或安全验证，本次任务已中断，请先在设备上完成登录"))
         if "是否使用星云币时长进入游戏" in text:
@@ -205,11 +263,6 @@ class CloudAppStartup:
             if confirm:
                 self._click("paid_confirm", confirm, inputs)
             return True
-        if "退出排队后再次进入将重新排队" in text or ("确认退出" in text and "继续排队" in text):
-            confirm = _find(rows, ("确认退出",))
-            if confirm:
-                self._click("leave_queue_confirm", confirm, inputs)
-            return True
         if any(word in text for word in ("时长不足", "星云币不足", "时长已用尽", "免费时长已耗尽", "游戏时间已耗尽")):
             raise AdbError("cloud_time_exhausted", tr("云 App 可用时长不足，本次任务已中断，请在云·星穹铁道 App 中检查剩余时长"))
 
@@ -219,10 +272,20 @@ class CloudAppStartup:
             if enter:
                 self._click("pass_confirm", enter, inputs)
             return True
-        if "网络提示" in text:
-            proceed = _find(rows, ("使用流量进行游戏",), (160, 180, 1120, 680))
-            if proceed:
-                self._click("mobile_network", proceed, inputs)
+        if "网络提示" in text or "移动网络" in text:
+            # 启动前的提示按钮是「使用流量开始游戏」「返回主界面」，游戏中是「使用流量进行游戏」「退出游戏」。
+            proceed = _find(rows, ("使用流量进行游戏", "使用流量开始游戏"), (160, 180, 1120, 680))
+            leave = _find(rows, ("退出游戏", "返回主界面"), (160, 180, 1120, 680))
+            if self.use_mobile_data:
+                if proceed:
+                    self._click("mobile_network", proceed, inputs)
+                return True
+            if proceed or leave:
+                if leave:
+                    self._click("mobile_network_leave", leave, inputs)
+                raise AdbError("cloud_mobile_data_disabled", tr(
+                    "云 App 提示正在使用移动数据，当前设置不允许用流量玩云游戏，本次任务已中断。"
+                    "连上 Wi-Fi 后重试，或在设置里打开「允许使用移动数据」"))
             return True
         if "连接中断" in text:
             leave = _find(rows, ("退出游戏",), (160, 180, 1120, 680))
@@ -230,19 +293,11 @@ class CloudAppStartup:
                 self._click("disconnect_exit", leave, inputs)
             return True
 
-        # 加载遮罩会叠加在排队/大厅等对话框上（云 App 起流、切队列时显示“加载中”），
-        # 此时仍可能 OCR 到“请选择排队队列”等背景文字。必须先于所有可点击分支拦截，
-        # 否则会重复点按同一按钮耗尽重试；低端机 OCR 慢（单次数秒）会放大这个窗口，
-        # 导致游戏实际已进入却误报 cloud_app_input_unconfirmed。加载期间只等待，由
-        # check_queue_exit 轮询 is_cloud_streaming 确认游戏是否已起流。
-        if any(row.text.startswith("游戏加载中") or row.text in ("加载中", "加载中...", "加载中…") for row in rows):
-            return True
-
         normal = _find(rows, ("普通队列",), (160, 120, 1120, 690))
         priority = _find(rows, ("星云币时长快速通道队列", "畅玩卡快速通道队列"), (160, 120, 1120, 690))
         if "请选择排队队列" in text or (normal and priority):
             # 快速通道只消耗星云币，不能使用免费时长；余额不足时仍走普通队列。
-            prior = self.force_paid or self.pass_active or (self.use_paid and (self.paid_time or 0) > 0)
+            prior = self.pass_active or (self.use_paid and (self.paid_time or 0) > 0)
             queue = priority if prior else normal
             if queue:
                 self._click("select_queue", queue, inputs)
@@ -258,8 +313,12 @@ class CloudAppStartup:
                     raise AdbError("cloud_queue_time_config", tr("cloud_game_max_queue_time 必须是有限的非负分钟数")) from error
                 self.queue_deadline = time.monotonic() + seconds
                 self.deadline = self.queue_deadline
-            self._state("queue", "ADB 云 App 正在排队，等待进入游戏")
-            self._maybe_ask_paid(rows, inputs)
+            if not self.queue_finished:
+                # 已进入排队，之前的点击已生效；重回大厅后使用新的重试额度，排队总时限沿用。
+                self.attempts.clear()
+                self.retry_at.clear()
+                self._state("queue", "ADB 云 App 正在排队，等待进入游戏")
+                self.progress.observe(rows)
             return True
 
         if any(word in text for word in ("网络连接失败", "网络错误", "连接已断开", "连接超时")):
@@ -294,7 +353,7 @@ class CloudAppStartup:
                 return True
             if not self.pass_active and free == 0:
                 if not self.use_paid:
-                    raise AdbError("cloud_time_exhausted", tr("云 App 的免费时长已用完；允许使用星云币时长时，请设置 cloud_game_use_paid_time: true"))
+                    raise AdbError("cloud_time_exhausted", tr("云 App 的免费时长已用完。要用星云币时长继续，请在设置里打开「使用付费时长」"))
                 if paid == 0:
                     raise AdbError("cloud_time_exhausted", tr("云 App 的免费时长和星云币时长均已用完，本次任务已中断"))
             self._click("start", start, inputs)
@@ -303,5 +362,52 @@ class CloudAppStartup:
 
     def timeout_error(self):
         if self.queue_deadline is not None and not self.queue_finished:
-            return AdbError("cloud_queue_timeout", tr("云 App 排队超时，本次任务已中断，已保留当前排队现场"))
+            return AdbError("cloud_queue_timeout", tr("云 App 排队超时，本次任务已中断"))
         return AdbError("cloud_app_start_timeout", tr("云 App 启动超时，本次任务已中断，请在设备上检查登录、网络或云游戏提示"))
+
+
+_LEAVE_STATUS_SECONDS = 4
+_LEAVE_PROMPT_SECONDS = 5
+_LEAVE_LOBBY_SECONDS = 10
+
+
+def leave_cloud_game(controller):
+    """任务结束时在串流页按返回键并确认「退出游戏」，让云端会话正常结束。
+
+    只在确认正在串流时操作。任何一步没有成功都只记日志，由调用方接着强行停止 App。
+    返回是否已确认回到大厅。
+    """
+    try:
+        if not controller.is_cloud_streaming(time.monotonic() + _LEAVE_STATUS_SECONDS):
+            return False
+        if not controller.send_input("key", keycode="BACK"):
+            log.info("ADB 云 App 暂时无法发送返回键，改为直接关闭云 App")
+            return False
+        inputs = controller.get_input_handler()
+        deadline = time.monotonic() + _LEAVE_PROMPT_SECONDS
+        confirmed = False
+        while not confirmed and time.monotonic() < deadline:
+            frame = controller.capture_frame(fresh=True)
+            if frame:
+                rows = _read_text(frame[0])
+                if any("确认退出游戏" in row.text for row in rows):
+                    # 弹窗左边是「继续游戏」，只点右边的「退出游戏」。
+                    button = _find(rows, ("退出游戏",), (620, 360, 1000, 480))
+                    confirmed = button is not None and inputs.mouse_click(*button.point)
+            if not confirmed:
+                time.sleep(0.3)
+        if not confirmed:
+            log.info("ADB 云 App 没有出现退出确认，改为直接关闭云 App")
+            return False
+        deadline = time.monotonic() + _LEAVE_LOBBY_SECONDS
+        while time.monotonic() < deadline:
+            if not controller.is_cloud_streaming(deadline):
+                log.info("ADB 云 App 已退出云游戏")
+                return True
+            time.sleep(0.5)
+        log.info("ADB 云 App 退出后没有回到大厅，改为直接关闭云 App")
+    except RunStopRequested:
+        log.info("收到停止指令，直接关闭云 App")
+    except Exception as error:
+        log.info(f"ADB 云 App 没能正常退出云游戏，改为直接关闭云 App：{error}")
+    return False

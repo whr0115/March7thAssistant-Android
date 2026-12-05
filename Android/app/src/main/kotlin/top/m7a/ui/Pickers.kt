@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import top.m7a.CatalogItem
 import top.m7a.R
 
+/** 暂不支持、不能选的选项按 Material 的停用样式变淡。 */
+private const val DISABLED_ALPHA = 0.38f
+
 @Composable
 private fun ChoiceText(choice: CatalogItem) {
     Column(Modifier.padding(vertical = 8.dp)) {
@@ -79,11 +82,14 @@ internal fun ChoiceDialog(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .selectable(selected = choice.id == selected, role = Role.RadioButton) { onSelect(choice.id) }
-                                .heightIn(min = 56.dp),
+                                .selectable(selected = choice.id == selected, enabled = choice.enabled, role = Role.RadioButton) {
+                                    onSelect(choice.id)
+                                }
+                                .heightIn(min = 56.dp)
+                                .alpha(if (choice.enabled) 1f else DISABLED_ALPHA),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            RadioButton(choice.id == selected, null, Modifier.padding(end = 16.dp))
+                            RadioButton(choice.id == selected, null, Modifier.padding(end = 16.dp), enabled = choice.enabled)
                             ChoiceText(choice)
                         }
                     }
@@ -134,19 +140,6 @@ internal fun ConfirmDialog(title: String, body: String, onConfirm: () -> Unit, o
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr(R.string.cancel)) } },
         title = { Text(title) },
         text = { Text(body) },
-    )
-}
-
-/** 免费队列等待过久时，询问是否改用星云币快速通道。 */
-@Composable
-internal fun PaidQueueDialog(minutes: Int, onUsePaid: () -> Unit, onFree: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onFree,
-        icon = { Icon(M7Icons.Warning, null, tint = LocalBrand.current.warning) },
-        confirmButton = { TextButton(onClick = onUsePaid) { Text(tr(R.string.paid_queue_use)) } },
-        dismissButton = { TextButton(onClick = onFree) { Text(tr(R.string.paid_queue_free)) } },
-        title = { Text(tr(R.string.paid_queue_title)) },
-        text = { Text(tr(R.string.paid_queue_body, minutes)) },
     )
 }
 
