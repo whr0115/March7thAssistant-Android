@@ -87,7 +87,6 @@ import top.m7a.R
 import top.m7a.ServiceState
 import top.m7a.StepResult
 import top.m7a.StepStatus
-import top.m7a.StepStatus
 import top.m7a.TaskPhase
 import top.m7a.TaskState
 import top.m7a.idle
