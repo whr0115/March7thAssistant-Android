@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -55,6 +56,7 @@ import top.m7a.ui.GitHubUpdateReleases
 import top.m7a.ui.M7ATheme
 import top.m7a.ui.PaidQueueDialog
 import top.m7a.ui.ThemeMode
+import top.m7a.ui.UnofficialDisclaimerDialog
 import top.m7a.ui.UpdateCheckController
 import top.m7a.ui.UpdateApkStore
 import top.m7a.ui.apkInstallIntent
@@ -153,6 +155,13 @@ class MainActivity : ComponentActivity() {
                 setTaskDescription(ActivityManager.TaskDescription(name, BitmapFactory.decodeResource(resources, icon)))
             }
             M7ATheme(dark, appearance) {
+                // 非官方二改免责提示：每次冷启动先确认，确认前不渲染主界面。
+                // 演示/截图模式跳过，避免挡住已有的预览流程。
+                var disclaimerAccepted by rememberSaveable { mutableStateOf(demo != null) }
+                if (!disclaimerAccepted) {
+                    UnofficialDisclaimerDialog { disclaimerAccepted = true }
+                    return@M7ATheme
+                }
                 val paidMinutes by controller.paidQueue.collectAsStateWithLifecycle()
                 paidMinutes?.let { minutes ->
                     PaidQueueDialog(

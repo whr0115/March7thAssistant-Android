@@ -3,6 +3,11 @@
 <resources>
     <string name="app_name">三月七小助手</string>
 
+    <!-- 非官方二改免责提示：每次冷启动进入主界面前确认。 -->
+    <string name="disclaimer_title">非官方二改版本</string>
+    <string name="disclaimer_body">这是非官方二改软件，可能存在 bug。与上游 March7thAssistant 项目无关，使用前请自行确认风险。</string>
+    <string name="disclaimer_accept">我知道了，继续</string>
+
     <!-- 任务和步骤。步骤名里的「领取奖励」对应 Python 的「日常领奖」，「读取培养目标」对应「培养目标」。 -->
     <string name="routine">日常</string>
     <string name="daily">每日实训</string>
