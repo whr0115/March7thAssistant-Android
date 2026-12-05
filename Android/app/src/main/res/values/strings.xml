@@ -182,7 +182,7 @@
     <string name="redeem_codes">要兑换的兑换码</string>
     <string name="redeem_codes_none">未填写</string>
     <string name="redeem_codes_count">%1$d 个</string>
-    <string name="redeem_codes_summary">自己填写，或者点上面的「获取最新兑换码」</string>
+    <string name="redeem_codes_summary">自己填写，或点上面的「获取最新兑换码」；填过一次就记住，已用过的自动跳过</string>
     <string name="redeem_codes_placeholder">一行一个，也可以用空格或逗号隔开</string>
     <string name="redeem_codes_found">识别到 %1$d 个，最多 %2$d 个</string>
     <string name="redeem_note">兑换时会覆盖剪贴板内容。兑换成功后会领取邮件里的奖励。</string>

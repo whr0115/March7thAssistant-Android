@@ -198,13 +198,11 @@ private fun taskBrief(task: TaskId, config: TaskConfig, catalog: () -> Catalog, 
         )
     )
     TaskId.POWER -> Brief(powerBrief(config, catalog()))
-    TaskId.REDEEM -> Brief(
-        if (config.redemptionCodes.isEmpty()) {
-            tr(R.string.task_redeem_empty)
-        } else {
-            tr(R.string.task_redeem_codes, config.redemptionCodes.size)
-        }
-    )
+    TaskId.REDEEM -> {
+        // 已用过的码仍留在列表里，只统计这次真正会兑换的。
+        val pending = config.redemptionCodes.count { it !in config.usedCodes }
+        Brief(if (pending == 0) tr(R.string.task_redeem_empty) else tr(R.string.task_redeem_codes, pending))
+    }
 }
 
 private enum class CodesDialog { EDIT, USED, CLEAR }

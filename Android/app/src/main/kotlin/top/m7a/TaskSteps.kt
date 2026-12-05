@@ -31,7 +31,7 @@ fun plannedSteps(task: TaskId, config: TaskConfig, today: Int): List<StepResult>
         // 单独运行清体力不受「启用清体力」影响。
         TaskId.POWER -> listOf(step(StepId.POWER, true))
         // 和电脑版工具箱一样只看填写的兑换码，不受领取奖励的开关影响。
-        TaskId.REDEEM -> listOf(step(StepId.REDEMPTION, config.redemptionCodes.isNotEmpty()))
+        TaskId.REDEEM -> listOf(step(StepId.REDEMPTION, config.redemptionCodes.any { it !in config.usedCodes }))
     }
 }
 
@@ -113,11 +113,12 @@ fun parseProgress(json: String): TaskProgress? {
     )
 }
 
-/** 把进度并入设置：体力计划换成剩下的；已使用的兑换码以 Python 为准，并移出待兑换列表。 */
+/** 把进度并入设置：体力计划换成剩下的；已使用的兑换码以 Python 为准。
+ * 用户填过的码保留在待兑换列表里，下次运行自动跳过，不用重新填写。 */
 fun TaskConfig.withProgress(progress: TaskProgress): TaskConfig {
     val planned = progress.plan?.let { copy(powerPlan = it) } ?: this
     val used = progress.usedCodes ?: return planned
-    return planned.copy(usedCodes = used, redemptionCodes = planned.redemptionCodes - used.toSet())
+    return planned.copy(usedCodes = used)
 }
 
 /** Python 用秒记时间戳，0 表示没有记录。 */

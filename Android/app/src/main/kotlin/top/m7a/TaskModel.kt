@@ -211,7 +211,9 @@ fun TaskConfig.withFetchedCodes(fetched: List<String>): TaskConfig {
 }
 
 /** 写入 Python 配置的设置，键与 android_task.SETTING_KEYS 一一对应。 */
-fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> = linkedMapOf(
+fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> {
+    val used = usedCodes.toSet()
+    return linkedMapOf(
     "power_enable" to powerEnable,
     "power_plan" to powerPlan.map { listOf(it.type.typeName, it.name, it.count) },
     "power_plan_keep" to planKeep,
@@ -246,7 +248,7 @@ fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> = linkedMapOf(
     "reward_srpass_enable" to srpass,
     "reward_redemption_code_enable" to redemption,
     "reward_message_enable" to message,
-    "redemption_code" to redemptionCodes,
+    "redemption_code" to redemptionCodes.filterNot { it in used },
     "already_used_codes" to usedCodes,
     "daily_enable" to dailyEnable,
     "daily_material_enable" to synthesis,
@@ -254,7 +256,8 @@ fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> = linkedMapOf(
     "cloud_game_use_paid_time" to cloudPaidTime,
     "cloud_game_max_queue_time" to cloudQueueMinutes,
     "cloud_game_use_mobile_data" to cloudMobileData,
-)
+    )
+}
 
 /** 保存到偏好的写法。枚举存名称，读取见 [decodeTaskConfig]。 */
 fun TaskConfig.encode(): String = Json.encode(

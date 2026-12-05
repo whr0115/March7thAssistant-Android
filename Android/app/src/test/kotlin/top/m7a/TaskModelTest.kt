@@ -289,6 +289,12 @@ class TaskModelTest {
     }
 
     @Test
+    fun usedCodesAreFilteredBeforeSendingToPython() {
+        val config = TaskConfig(redemptionCodes = listOf("A", "B", "C"), usedCodes = listOf("A", "C"))
+        assertEquals(listOf("B"), config.toSettings(catalog)["redemption_code"])
+    }
+
+    @Test
     fun redemptionCodesKeepTheWindowsCharactersAndSplitOnSeparators() {
         assertEquals(
             listOf("ABC123", "DEF456", "永远不会抛弃你", "ghi789"),

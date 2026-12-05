@@ -92,6 +92,8 @@ class TaskStepsTest {
         assertEquals(listOf(disabled(StepId.REDEMPTION)), plannedSteps(TaskId.REDEEM, TaskConfig(), monday))
         val codes = TaskConfig(redemptionCodes = listOf("ABC123"), rewardEnable = false, redemption = false)
         assertEquals(listOf(pending(StepId.REDEMPTION)), plannedSteps(TaskId.REDEEM, codes, monday))
+        val allUsed = codes.copy(usedCodes = listOf("ABC123"))
+        assertEquals(listOf(disabled(StepId.REDEMPTION)), plannedSteps(TaskId.REDEEM, allUsed, monday))
     }
 
     @Test
@@ -214,7 +216,8 @@ class TaskStepsTest {
         )
         val updated = config.withProgress(TaskProgress(null, null, null, listOf("OLD1", "ABC123")))
 
-        assertEquals(listOf("DEF456"), updated.redemptionCodes)
+        // 填过的码一直保留，下次运行靠已用列表跳过。
+        assertEquals(listOf("ABC123", "DEF456"), updated.redemptionCodes)
         assertEquals(listOf("OLD1", "ABC123"), updated.usedCodes)
         assertEquals(config.powerPlan, updated.powerPlan)
         // 没交回兑换码时只换体力计划。
