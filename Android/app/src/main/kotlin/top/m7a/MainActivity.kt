@@ -240,7 +240,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         // 系统文件选择器会给 text/plain 补 .txt，直接用 .txt 结尾免得出现双扩展名。
         private const val LOG_NAME = "march7th-android-log.txt"
-        private const val PROJECT_PAGE = "https://github.com/moesnow/March7thAssistant"
+        private const val PROJECT_PAGE = "https://gitee.com/wwhhrr0115/March7thAssistant-Android"
         private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
         private var askedForNotifications = false
     }

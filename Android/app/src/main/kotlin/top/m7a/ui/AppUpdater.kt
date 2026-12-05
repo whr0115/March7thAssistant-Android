@@ -7,6 +7,10 @@ import java.time.Instant
 import java.time.LocalDate
 
 internal enum class UpdateSource(val title: Int, val openLabel: Int, val pageUrl: String) {
+    GITEE(
+        R.string.update_gitee, R.string.update_open_gitee,
+        "https://gitee.com/wwhhrr0115/March7thAssistant-Android/releases",
+    ),
     GITHUB(
         R.string.update_github, R.string.update_open_github,
         "https://github.com/whr0115/March7thAssistant-Android/releases",

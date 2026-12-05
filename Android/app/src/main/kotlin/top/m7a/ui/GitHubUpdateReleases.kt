@@ -48,7 +48,12 @@ internal object GitHubUpdateReleases {
         val gitee = runCatching { GiteeUpdateReleases.latest(channel) }.getOrNull()
         val github = runCatching { githubLatest(channel) }.getOrNull()
         if (gitee == null && github == null) throw IOException("无法读取发布信息")
-        return listOfNotNull(gitee, github).maxWithOrNull(compareBy { UpdateVersion.parse(it.version) })
+        // 下载地址按用户选择的源单独构造，但校验所需的 size / sha256 只有 GitHub 资产带，
+        // 因此同一版本在两边都存在时优先采用 GitHub 的元数据；Gitee 仅提供下载直链。
+        return listOfNotNull(gitee, github).maxWithOrNull(
+            compareBy<UpdateRelease> { UpdateVersion.parse(it.version) }
+                .thenBy { it.sizeBytes != null },
+        )
     }
 
     private suspend fun githubLatest(channel: UpdateChannel): UpdateRelease? {
@@ -155,6 +160,15 @@ internal fun githubApkDownload(release: UpdateRelease): ApkDownload {
     val version = URI(null, null, "/${release.version}", null).rawPath.substring(1)
     return apkDownload(
         "${UpdateSource.GITHUB.pageUrl}/download/$version/$ANDROID_ASSET",
+        release.sizeBytes ?: 0L, release.sha256.orEmpty(),
+    )
+}
+
+/** Gitee release 资产不带 size / digest，下载所需的元数据来自 findLatest 合并的 GitHub 信息。 */
+internal fun giteeApkDownload(release: UpdateRelease): ApkDownload {
+    val version = URI(null, null, "/${release.version}", null).rawPath.substring(1)
+    return apkDownload(
+        "${UpdateSource.GITEE.pageUrl}/download/$version/$ANDROID_ASSET",
         release.sizeBytes ?: 0L, release.sha256.orEmpty(),
     )
 }

@@ -156,8 +156,8 @@ internal fun UpdateScreen(
     fun download() {
         if (cdkBusy || packageState.busy) return
         val failed = packageState as? UpdatePackageState.DownloadFailed
-        if (source == UpdateSource.GITHUB) {
-            updater.download(UpdateSource.GITHUB, null)
+        if (source == UpdateSource.GITHUB || source == UpdateSource.GITEE) {
+            updater.download(source, null)
             return
         }
         if (!hasCdk || (failed?.source == UpdateSource.MIRROR && failed.problem.needsNewCdk)) {
@@ -249,27 +249,30 @@ internal fun UpdateScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val githubUrl = (release?.version ?: update.detectedVersion)?.let(::releasePageUrl) ?: UpdateSource.GITHUB.pageUrl
+            val targetVersion = release?.version ?: update.detectedVersion
+            val githubUrl = targetVersion?.let(::releasePageUrl) ?: UpdateSource.GITHUB.pageUrl
+            val giteeUrl = targetVersion?.let { "${UpdateSource.GITEE.pageUrl}/tag/${encodeVersion(it)}" }
+                ?: UpdateSource.GITEE.pageUrl
             val mirrorUrl = "${UpdateSource.MIRROR.pageUrl}&channel=${update.channel.mirrorQuery}"
-            val selectedUrl = if (source == UpdateSource.GITHUB) githubUrl else mirrorUrl
+            val selectedUrl = when (source) {
+                UpdateSource.GITEE -> giteeUrl
+                UpdateSource.GITHUB -> githubUrl
+                UpdateSource.MIRROR -> mirrorUrl
+            }
             val context = LocalContext.current
             if (available != null) {
                 PackageAction(
                     available, source, taskBusy, cdkBusy, updater::cancelDownload,
                     install = { updater.install(context) }, download = ::download,
                 )
-                TextButton(onClick = { openUrl(githubUrl) }) { Text(tr(R.string.update_open_github)) }
+                TextButton(onClick = { openUrl(selectedUrl) }) { Text(tr(source.openLabel)) }
             } else {
                 val checking = state == UpdateState.Checking
                 BigActionButton(
                     tr(if (checking) R.string.update_checking else R.string.update_check),
                     { updater.check() }, enabled = !checking, loading = checking,
                 )
-                if (source == UpdateSource.GITHUB || update.detectedVersion != null) {
-                    TextButton(onClick = { openUrl(githubUrl) }) { Text(tr(R.string.update_open_github)) }
-                } else {
-                    TextButton(onClick = { openUrl(selectedUrl) }) { Text(tr(source.openLabel)) }
-                }
+                TextButton(onClick = { openUrl(selectedUrl) }) { Text(tr(source.openLabel)) }
             }
         }
     }
@@ -355,10 +358,24 @@ private fun UpdateSourcePicker(
         )
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                tr(if (mirror) R.string.update_mirror_benefit else R.string.update_github_benefit),
+                tr(
+                    when (source) {
+                        UpdateSource.MIRROR -> R.string.update_mirror_benefit
+                        UpdateSource.GITEE -> R.string.update_gitee_benefit
+                        UpdateSource.GITHUB -> R.string.update_github_benefit
+                    },
+                ),
                 style = MaterialTheme.typography.titleMedium,
             )
-            BodyText(tr(if (mirror) R.string.update_mirror_detail else R.string.update_github_detail))
+            BodyText(
+                tr(
+                    when (source) {
+                        UpdateSource.MIRROR -> R.string.update_mirror_detail
+                        UpdateSource.GITEE -> R.string.update_gitee_detail
+                        UpdateSource.GITHUB -> R.string.update_github_detail
+                    },
+                ),
+            )
         }
         if (mirror && !transferring) {
             HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
