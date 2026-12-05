@@ -67,6 +67,7 @@ class TaskModelTest {
         "cloud_game_use_paid_time" to false,
         "cloud_game_max_queue_time" to 60,
         "cloud_game_use_mobile_data" to false,
+        "cloud_game_paid_queue_prompt_minutes" to 30,
     )
 
     private val custom = TaskConfig(
@@ -125,7 +126,7 @@ class TaskModelTest {
         val settings = TaskConfig().toSettings(catalog)
 
         assertEquals(defaultSettings, settings)
-        assertEquals(41, settings.size)
+        assertEquals(42, settings.size)
         assertEquals("6", settings["instance_team_number"])
     }
 
@@ -179,6 +180,7 @@ class TaskModelTest {
             "cloud_game_use_paid_time" to true,
             "cloud_game_max_queue_time" to 90,
             "cloud_game_use_mobile_data" to true,
+            "cloud_game_paid_queue_prompt_minutes" to 30,
         )
 
         assertEquals(expected, custom.toSettings(catalog))

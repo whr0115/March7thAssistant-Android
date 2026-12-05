@@ -87,6 +87,7 @@ import top.m7a.R
 import top.m7a.ServiceState
 import top.m7a.StepResult
 import top.m7a.StepStatus
+import top.m7a.StepStatus
 import top.m7a.TaskPhase
 import top.m7a.TaskState
 import top.m7a.idle
@@ -643,6 +644,9 @@ private fun Tile(
 private fun ResultCard(steps: List<StepResult>, navigator: Navigator, reportable: Boolean) {
     PanelCard(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)) {
         Text(tr(R.string.result_title), style = MaterialTheme.typography.titleMedium)
+        val done = steps.count { it.status == StepStatus.DONE }
+        val total = steps.count { it.status != StepStatus.DISABLED }
+        Text(tr(R.string.result_counts, done, total), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(6.dp))
         for (step in steps.sortedBy { it.status == StepStatus.DISABLED }) {
             StepResultRow(step)

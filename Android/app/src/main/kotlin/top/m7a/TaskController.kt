@@ -15,6 +15,7 @@ import android.util.Log
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -134,6 +135,8 @@ class TaskController private constructor(private val context: Context) {
     )
     private val previewData = MutableStateFlow<GamePreviewSource?>(null)
     private val paidQueueData = MutableStateFlow<Int?>(null)
+    /** 在线兑换码列表里新出现、还没加入待兑换列表的码。 */
+    private val newCodesData = MutableStateFlow<List<String>?>(null)
     private var paidQueueFuture: CompletableFuture<Boolean>? = null
     // Python 收尾时把遮挡过 UID 的出错画面写在这里，下一轮开始时和日志一起清空。
     private val framesDir = File(context.filesDir, "run-frames")
@@ -150,6 +153,7 @@ class TaskController private constructor(private val context: Context) {
     internal val preview: StateFlow<GamePreviewSource?> = previewData.asStateFlow()
     /** 非空时表示正在等待用户决定是否用星云币，值是免费队列预计等待的分钟数。 */
     internal val paidQueue: StateFlow<Int?> = paidQueueData.asStateFlow()
+    internal val newCodes: StateFlow<List<String>?> = newCodesData.asStateFlow()
 
     /** 首次读取时从 project.zip 解析，和任务实际使用的数据是同一份。 */
     val catalog: Catalog by lazy {
@@ -160,6 +164,12 @@ class TaskController private constructor(private val context: Context) {
     }
 
     init {
+        // 首次安装直接预填内置的 5 个长期国服码，用户填过一次后永远保留。
+        if (!prefs.contains(KEY_CONFIG)) {
+            val prefilled = state.value.config.copy(redemptionCodes = BUILTIN_REDEMPTION_CODES)
+            prefs.edit().putString(KEY_CONFIG, prefilled.encode()).apply()
+            stateData.value = stateData.value.copy(config = prefilled)
+        }
         worker.execute(usage::recoverInterrupted)
         refreshPermission()
         if (marker.baseFile.exists()) {
@@ -328,6 +338,34 @@ class TaskController private constructor(private val context: Context) {
     /** 界面按钮回传；没有等待中的询问时忽略。 */
     internal fun answerPaidQueue(usePaid: Boolean) {
         paidQueueFuture?.complete(usePaid)
+    }
+
+    /** 冷启动检查在线兑换码列表；6 小时内不重复请求，联网全失败时不提示。 */
+    fun checkNewCodes() {
+        if (!state.value.config.newCodesAutoCheck) return
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(KEY_NEW_CODES_CHECKED, 0) < NEW_CODES_INTERVAL_MS) return
+        worker.execute {
+            val seen = prefs.getStringSet(KEY_SEEN_CODES, null)?.toSet().orEmpty()
+            val latest = runCatching { runBlocking { RedemptionCodeList.latest(context) } }.getOrNull() ?: return@execute
+            prefs.edit().putLong(KEY_NEW_CODES_CHECKED, System.currentTimeMillis())
+                .putStringSet(KEY_SEEN_CODES, (seen + latest.codes).toSet()).apply()
+            if (latest.bundled) return@execute
+            val used = state.value.config.usedCodes.toSet()
+            val fresh = latest.codes.filterNot { it in seen || it in used }
+            if (fresh.isNotEmpty()) newCodesData.value = fresh
+        }
+    }
+
+    fun dismissNewCodes() {
+        newCodesData.value = null
+    }
+
+    /** 把弹窗里列出的新码并入待兑换列表；已用过的由 withFetchedCodes 过滤。 */
+    fun acceptNewCodes() {
+        val fresh = newCodesData.value ?: return
+        updateConfig(state.value.config.withFetchedCodes(fresh))
+        newCodesData.value = null
     }
 
     /** 阻塞 Python 工作线程等待界面回答；60 秒无应答按继续免费处理。 */
@@ -971,6 +1009,12 @@ class TaskController private constructor(private val context: Context) {
         private const val KEY_ROOT_VERIFIED = "root-probe-verified"
         private const val KEY_DAILY_DONE = "last-daily-done"
         private const val KEY_ECHO_DONE = "last-echo-done"
+        private const val KEY_SEEN_CODES = "seen-redemption-codes"
+        private const val KEY_NEW_CODES_CHECKED = "new-codes-checked-at"
+        private const val NEW_CODES_INTERVAL_MS = 6 * 60 * 60 * 1000L
+        private val BUILTIN_REDEMPTION_CODES = listOf(
+            "SR8888", "IFYOUAREREADINGTHIS", "farewell", "creationnymph", "omega",
+        )
         private const val KEY_HONOR_SMART_RESOLUTION_CONFIRMED = "honor-smart-resolution-confirmed"
         private const val KEY_OPLUS_PERMISSION_MONITORING_CONFIRMED = "oplus-permission-monitoring-confirmed"
         private const val LOG_LINES = 200

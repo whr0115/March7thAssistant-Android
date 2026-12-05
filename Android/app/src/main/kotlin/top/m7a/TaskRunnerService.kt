@@ -52,7 +52,10 @@ class TaskRunnerService : Service() {
         notifications.createNotificationChannel(
             NotificationChannel(
                 PAID_QUEUE_CHANNEL, tr(R.string.notification_paid_queue_channel), NotificationManager.IMPORTANCE_DEFAULT
-            )
+            ).apply {
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 150, 120, 150)
+            }
         )
         startForeground(NOTIFICATION_ID, notification(controller.state.value))
         foreground = true

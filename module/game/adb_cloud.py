@@ -266,7 +266,8 @@ class CloudAppStartup:
         if not (self.paid_time or 0) > 0:
             return
         minutes = _queue_wait_minutes(rows)
-        if minutes is None or minutes < _PAID_QUEUE_THRESHOLD_MINUTES:
+        threshold = getattr(self.config, "cloud_game_paid_queue_prompt_minutes", _PAID_QUEUE_THRESHOLD_MINUTES)
+        if minutes is None or minutes < threshold:
             return
         self.paid_prompted = True
         try:

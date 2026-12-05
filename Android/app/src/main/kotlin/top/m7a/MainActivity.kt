@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -57,6 +59,7 @@ import top.m7a.ui.M7ATheme
 import top.m7a.ui.PaidQueueDialog
 import top.m7a.ui.ThemeMode
 import top.m7a.ui.UnofficialDisclaimerDialog
+import top.m7a.ui.NewCodesDialog
 import top.m7a.ui.UpdateCheckController
 import top.m7a.ui.UpdateApkStore
 import top.m7a.ui.apkInstallIntent
@@ -107,6 +110,8 @@ class MainActivity : ComponentActivity() {
             updates.updater
         }
         val actions = actions()
+        val disclaimerDismissed = getSharedPreferences("task-options", MODE_PRIVATE)
+            .getBoolean("disclaimer-dismissed", false)
         setContent {
             val dark = when (appearance.mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -119,6 +124,13 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             val state by controller.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) {
+                if (!state.config.wifiOnlyUpdate || onWifi()) liveUpdater.check(automatic = true)
+            }
+            var disclaimerAccepted by rememberSaveable { mutableStateOf(demo != null || disclaimerDismissed) }
+            LaunchedEffect(disclaimerAccepted) {
+                if (disclaimerAccepted) controller.checkNewCodes()
+            }
             val keepScreenOn = shouldKeepScreenOn(state, demo != null)
             DisposableEffect(keepScreenOn) {
                 if (keepScreenOn) {
@@ -156,19 +168,37 @@ class MainActivity : ComponentActivity() {
             }
             M7ATheme(dark, appearance) {
                 // 非官方二改免责提示：每次冷启动先确认，确认前不渲染主界面。
-                // 演示/截图模式跳过，避免挡住已有的预览流程。
-                var disclaimerAccepted by rememberSaveable { mutableStateOf(demo != null) }
+                // 演示/截图模式、或点过「不再提示」后跳过。
                 if (!disclaimerAccepted) {
-                    UnofficialDisclaimerDialog { disclaimerAccepted = true }
+                    UnofficialDisclaimerDialog(
+                        onAccept = { disclaimerAccepted = true },
+                        onNever = {
+                            getSharedPreferences("task-options", MODE_PRIVATE).edit()
+                                .putBoolean("disclaimer-dismissed", true).apply()
+                            disclaimerAccepted = true
+                        },
+                    )
                     return@M7ATheme
+                }
+                val newCodes by controller.newCodes.collectAsStateWithLifecycle()
+                newCodes?.let { fresh ->
+                    NewCodesDialog(
+                        count = fresh.size,
+                        onAccept = { controller.acceptNewCodes() },
+                        onLater = { controller.dismissNewCodes() },
+                    )
                 }
                 val paidMinutes by controller.paidQueue.collectAsStateWithLifecycle()
                 paidMinutes?.let { minutes ->
-                    PaidQueueDialog(
-                        minutes = minutes,
-                        onUsePaid = { controller.answerPaidQueue(true) },
-                        onFree = { controller.answerPaidQueue(false) },
-                    )
+                    if (state.config.paidQueuePrompt) {
+                        PaidQueueDialog(
+                            minutes = minutes,
+                            onUsePaid = { controller.answerPaidQueue(true) },
+                            onFree = { controller.answerPaidQueue(false) },
+                        )
+                    } else {
+                        LaunchedEffect(minutes) { controller.answerPaidQueue(false) }
+                    }
                 }
                 Box(Modifier.fillMaxSize()) {
                     if (demo != null) {
@@ -187,12 +217,16 @@ class MainActivity : ComponentActivity() {
                         val gamePreview by controller.preview.collectAsStateWithLifecycle()
                         App(
                             state, logs, controller::catalog, device, appearance, actions, updatePreferences,
-                            updater = liveUpdater, gamePreview = gamePreview, telemetryEnabled = telemetryEnabled,
+                            updater = liveUpdater,
+                            gamePreview = gamePreview.takeIf { state.config.performanceMode != PerformanceMode.POWER_SAVER },
+                            telemetryEnabled = telemetryEnabled,
                             lastRun = lastRun, feedbackFrames = controller::feedbackFrames, packingFeedback = packingFeedback,
                             report = report, reportHistory = reportHistory,
                         )
                     }
-                    if (appearance.intro != null) EvernightIntro(appearance)
+                    if (appearance.intro != null && state.config.performanceMode != PerformanceMode.POWER_SAVER) {
+                        EvernightIntro(appearance)
+                    }
                 }
             }
         }
@@ -428,6 +462,13 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(intent) }.onFailure { toast(R.string.no_app_to_open) }
     }
 
+    /** 自动检查更新时判断当前是否 Wi-Fi，移动数据下省一次流量。 */
+    private fun onWifi(): Boolean {
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return true
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
     private fun toast(message: Int) = Toast.makeText(this, tr(message), Toast.LENGTH_SHORT).show()
 
     companion object {
@@ -487,7 +528,5 @@ internal class AndroidUpdateViewModel(application: Application) : AndroidViewMod
     )
     val updater = AndroidAppUpdater(viewModelScope, checker, packages)
 
-    init {
-        updater.check(automatic = true)
-    }
+    // 自动检查改由 MainActivity 在 Wi-Fi 条件下触发，手动检查不受影响。
 }

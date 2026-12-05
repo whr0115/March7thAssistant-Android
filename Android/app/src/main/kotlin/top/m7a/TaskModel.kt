@@ -3,6 +3,9 @@ package top.m7a
 /** 与 Windows 的入口一一对应：日常、每日实训、清体力和兑换码。 */
 enum class TaskId { ROUTINE, DAILY, POWER, REDEEM }
 
+/** 旧手机负载档位：省电档不请求预览流、不放彩蛋；均衡档保持原有 1fps 预览。 */
+enum class PerformanceMode { POWER_SAVER, BALANCED }
+
 /**
  * typeName 对应共享配置的副本类型，声明顺序与 Windows 的副本清单相同。
  * cost 是每次挑战的开拓力，maxBatch 是一次连续挑战的上限，都取自 tasks/power/policy.py。
@@ -118,6 +121,16 @@ data class TaskConfig(
     val assist: Boolean = true,
     val quest: Boolean = true,
     val srpass: Boolean = true,
+    /** 省电档不拉预览流、跳过彩蛋动画，旧手机默认开启。 */
+    val performanceMode: PerformanceMode = PerformanceMode.POWER_SAVER,
+    /** 免费队列等待过久时是否弹窗询问改用星云币。 */
+    val paidQueuePrompt: Boolean = true,
+    /** 弹窗触发阈值（分钟），与电脑版默认 30 一致。 */
+    val paidQueuePromptMinutes: Int = 30,
+    /** 只在 Wi-Fi 下自动检查更新，省移动流量。 */
+    val wifiOnlyUpdate: Boolean = false,
+    /** 冷启动检查在线兑换码列表，出现新码时弹窗提示。 */
+    val newCodesAutoCheck: Boolean = true,
     val redemption: Boolean = true,
     /** 「兑换码」任务要兑换的码，按 [parseRedemptionCodes] 整理过。 */
     val redemptionCodes: List<String> = emptyList(),
@@ -135,6 +148,7 @@ data class TaskConfig(
             powerPlan.all { it.count in 1..MAX_PLAN_COUNT && it.name.isNotBlank() } &&
             instanceType != InstanceType.ECHO &&
             instanceNames.values.all { it.isNotBlank() } &&
+            paidQueuePromptMinutes in 5..120 &&
             ornamentDays in 0..MAX_ORNAMENT_DAYS &&
             redemptionCodes == parseRedemptionCodes(redemptionCodes.joinToString("\n")) &&
             usedCodes == parseUsedCodes(usedCodes) &&
@@ -256,6 +270,7 @@ fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> {
     "cloud_game_use_paid_time" to cloudPaidTime,
     "cloud_game_max_queue_time" to cloudQueueMinutes,
     "cloud_game_use_mobile_data" to cloudMobileData,
+    "cloud_game_paid_queue_prompt_minutes" to paidQueuePromptMinutes,
     )
 }
 
@@ -268,6 +283,11 @@ fun TaskConfig.encode(): String = Json.encode(
         "cloudPaidTime" to cloudPaidTime,
         "cloudQueueMinutes" to cloudQueueMinutes,
         "cloudMobileData" to cloudMobileData,
+        "performanceMode" to performanceMode.name,
+        "paidQueuePrompt" to paidQueuePrompt,
+        "paidQueuePromptMinutes" to paidQueuePromptMinutes,
+        "wifiOnlyUpdate" to wifiOnlyUpdate,
+        "newCodesAutoCheck" to newCodesAutoCheck,
         "powerEnable" to powerEnable,
         "powerPlan" to powerPlan.map { listOf(it.type.name, it.name, it.count) },
         "planKeep" to planKeep,
@@ -350,6 +370,12 @@ fun decodeTaskConfig(text: String?): TaskConfig {
         cloudPaidTime = flag("cloudPaidTime", default.cloudPaidTime),
         cloudQueueMinutes = number("cloudQueueMinutes", 1..TaskConfig.MAX_QUEUE_MINUTES, default.cloudQueueMinutes),
         cloudMobileData = flag("cloudMobileData", default.cloudMobileData),
+        performanceMode = PerformanceMode.entries.firstOrNull { it.name == root["performanceMode"] }
+            ?: default.performanceMode,
+        paidQueuePrompt = flag("paidQueuePrompt", default.paidQueuePrompt),
+        paidQueuePromptMinutes = number("paidQueuePromptMinutes", 5..120, default.paidQueuePromptMinutes),
+        wifiOnlyUpdate = flag("wifiOnlyUpdate", default.wifiOnlyUpdate),
+        newCodesAutoCheck = flag("newCodesAutoCheck", default.newCodesAutoCheck),
         powerEnable = flag("powerEnable", default.powerEnable),
         powerPlan = plan,
         planKeep = flag("planKeep", default.planKeep),

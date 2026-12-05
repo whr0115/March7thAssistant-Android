@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import top.m7a.CatalogItem
 import top.m7a.GameClient
 import top.m7a.PermissionState
+import top.m7a.PerformanceMode
 import top.m7a.R
 import top.m7a.TaskState
 
@@ -95,6 +96,8 @@ internal fun SettingsScreen(
     var clientPicker by rememberSaveable { mutableStateOf(false) }
     var queuePicker by rememberSaveable { mutableStateOf(false) }
     var paidConfirm by rememberSaveable { mutableStateOf(false) }
+    var performancePicker by rememberSaveable { mutableStateOf(false) }
+    var thresholdPicker by rememberSaveable { mutableStateOf(false) }
     val config = state.config
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -180,6 +183,54 @@ internal fun SettingsScreen(
                 summary = tr(R.string.mute_game_summary),
                 enabled = !state.busy,
             )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_performance),
+                icon = M7Icons.Bolt,
+                value = tr(if (state.config.performanceMode == PerformanceMode.POWER_SAVER)
+                    R.string.performance_power_saver else R.string.performance_balanced),
+                summary = tr(R.string.settings_performance_summary),
+                enabled = !state.busy,
+                onClick = { performancePicker = true },
+            )
+            RowDivider()
+            SwitchRow(
+                tr(R.string.settings_wifi_only_update),
+                state.config.wifiOnlyUpdate,
+                { actions.updateConfig(state.config.copy(wifiOnlyUpdate = it)) },
+                icon = M7Icons.Download,
+                summary = tr(R.string.settings_wifi_only_update_summary),
+                enabled = !state.busy,
+            )
+            RowDivider()
+            SwitchRow(
+                tr(R.string.settings_new_codes_auto),
+                state.config.newCodesAutoCheck,
+                { actions.updateConfig(state.config.copy(newCodesAutoCheck = it)) },
+                icon = M7Icons.Ticket,
+                summary = tr(R.string.settings_new_codes_auto_summary),
+                enabled = !state.busy,
+            )
+            if (state.config.gameClient.cloud) {
+                RowDivider()
+                SwitchRow(
+                    tr(R.string.settings_paid_queue_prompt),
+                    state.config.paidQueuePrompt,
+                    { actions.updateConfig(state.config.copy(paidQueuePrompt = it)) },
+                    icon = M7Icons.Hourglass,
+                    summary = tr(R.string.settings_paid_queue_prompt_summary),
+                    enabled = !state.busy,
+                )
+                RowDivider()
+                SettingRow(
+                    tr(R.string.settings_paid_queue_threshold),
+                    icon = M7Icons.Hourglass,
+                    value = tr(R.string.minutes_value, state.config.paidQueuePromptMinutes),
+                    summary = tr(R.string.settings_paid_queue_threshold_summary),
+                    enabled = !state.busy,
+                    onClick = { thresholdPicker = true },
+                )
+            }
             RowDivider()
             SettingRow(
                 tr(R.string.status_title),
@@ -315,6 +366,34 @@ internal fun SettingsScreen(
                 queuePicker = false
             },
             onDismiss = { queuePicker = false },
+        )
+    }
+    if (performancePicker) {
+        ChoiceDialog(
+            tr(R.string.settings_performance),
+            PerformanceMode.entries.map {
+                CatalogItem(it.name, tr(if (it == PerformanceMode.POWER_SAVER)
+                    R.string.performance_power_saver else R.string.performance_balanced))
+            },
+            state.config.performanceMode.name,
+            onSelect = { name ->
+                PerformanceMode.entries.firstOrNull { it.name == name }
+                    ?.let { actions.updateConfig(state.config.copy(performanceMode = it)) }
+                performancePicker = false
+            },
+            onDismiss = { performancePicker = false },
+        )
+    }
+    if (thresholdPicker) {
+        ChoiceDialog(
+            tr(R.string.settings_paid_queue_threshold),
+            listOf(15, 30, 45, 60, 90).map { CatalogItem(it.toString(), tr(R.string.minutes_value, it)) },
+            state.config.paidQueuePromptMinutes.toString(),
+            onSelect = { value ->
+                value.toIntOrNull()?.let { actions.updateConfig(state.config.copy(paidQueuePromptMinutes = it)) }
+                thresholdPicker = false
+            },
+            onDismiss = { thresholdPicker = false },
         )
     }
     if (paidConfirm) {

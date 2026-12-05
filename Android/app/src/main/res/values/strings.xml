@@ -2,11 +2,29 @@
 <!-- 默认语言：简体中文。其他语言在 values-<语言>/strings.xml 里放同名条目，缺的条目回落到这里。 -->
 <resources>
     <string name="app_name">三月七小助手</string>
+    <string name="settings_performance">运行档位</string>
+    <string name="settings_performance_summary">省电档不请求游戏预览流、跳过彩蛋动画；均衡档保留 1fps 预览。</string>
+    <string name="performance_power_saver">省电（旧手机推荐）</string>
+    <string name="performance_balanced">均衡</string>
+    <string name="settings_paid_queue_prompt">排队过久时弹窗询问</string>
+    <string name="settings_paid_queue_prompt_summary">免费队列预计等待超过阈值时，问是否临时改用星云币时长；关闭后自动继续免费排队。</string>
+    <string name="settings_paid_queue_threshold">询问阈值（分钟）</string>
+    <string name="settings_paid_queue_threshold_summary">达到这个预计等待分钟数才弹窗，默认 30 分钟。</string>
+    <string name="settings_wifi_only_update">仅 Wi-Fi 检查更新</string>
+    <string name="settings_wifi_only_update_summary">开着移动数据时跳过启动自动检查，手动检查不受影响。</string>
+    <string name="settings_new_codes_auto">自动检查新兑换码</string>
+    <string name="settings_new_codes_auto_summary">冷启动拉取在线兑换码列表，出现新码时弹窗提示；每 6 小时最多检查一次。</string>
+    <string name="result_counts">完成 %1$d / %2$d 步</string>
 
     <!-- 非官方二改免责提示：每次冷启动进入主界面前确认。 -->
     <string name="disclaimer_title">非官方二改版本</string>
     <string name="disclaimer_body">这是非官方二改软件，可能存在 bug。与上游 March7thAssistant 项目无关，使用前请自行确认风险。</string>
     <string name="disclaimer_accept">我知道了，继续</string>
+    <string name="disclaimer_never">不再提示</string>
+    <string name="new_codes_title">发现新的兑换码</string>
+    <string name="new_codes_body">在线兑换码列表更新了 %1$d 个新码（通常来自版本前瞻直播）。要现在加入待兑换列表吗？加入后跑「日常」或单独兑换即可，已用过的会自动跳过。</string>
+    <string name="new_codes_accept">加入并稍后兑换</string>
+    <string name="new_codes_later">以后再说</string>
 
     <!-- 任务和步骤。步骤名里的「领取奖励」对应 Python 的「日常领奖」，「读取培养目标」对应「培养目标」。 -->
     <string name="routine">日常</string>
@@ -67,7 +85,7 @@
     <string name="notification_channel">任务进度</string>
     <string name="notification_paid_queue_channel">排队提示</string>
     <string name="notification_paid_queue_title">排队时间较长</string>
-    <string name="notification_paid_queue_text">免费队列预计等待 %1$d 分钟，打开 App 可选择使用星云币时长</string>
+    <string name="notification_paid_queue_text">免费队列预计等待 %1$d 分钟，点开可选择改用星云币时长，或继续免费排队。</string>
     <string name="phase_idle">等待启动</string>
     <string name="phase_preparing">正在准备运行环境</string>
     <string name="phase_waiting">等待游戏进入虚拟屏</string>
@@ -662,7 +680,7 @@
     <string name="client_installed">已安装</string>
     <string name="client_not_installed">手机上没有找到</string>
     <string name="cloud_paid_time">使用付费时长</string>
-    <string name="cloud_paid_time_summary">排队时用星云币时长走快速通道；免费时长用完时也会继续用星云币时长。关闭时，免费队列预计等待超过 30 分钟会弹窗询问是否临时改用星云币。</string>
+    <string name="cloud_paid_time_summary">排队时用星云币时长走快速通道；免费时长用完时也会继续用星云币时长。关闭时，免费队列预计等待超过设定阈值会弹窗询问是否临时改用星云币。</string>
     <string name="paid_queue_title">排队时间较长</string>
     <string name="paid_queue_body">免费队列预计等待 %1$d 分钟，是否使用星云币时长走快速通道？</string>
     <string name="paid_queue_use">使用星云币</string>
@@ -737,7 +755,7 @@
     <string name="update_open_mirror">打开 Mirror酱</string>
     <string name="update_check">检查更新</string>
     <string name="update_checking">正在检查更新…</string>
-    <string name="update_check_failed">检查更新失败，请重试。</string>
+    <string name="update_check_failed">Gitee 与 GitHub 两个源都没连上，暂时查不到新版本；已装版本不受影响，可稍后重试或切到其他网络。</string>
     <string name="update_check_failed_cached">检查更新失败。上次检测到新版本 %1$s。</string>
     <string name="update_no_android_release">此渠道暂无安卓发布包。</string>
     <string name="update_download_failed">下载失败，可重试或切换下载来源。</string>
