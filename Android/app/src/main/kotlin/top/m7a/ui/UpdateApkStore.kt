@@ -72,6 +72,7 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
             validate(part, release, candidate.sha256)
             if (!part.renameTo(target)) throw UpdateException(UpdateProblem.SPACE)
             partFile(release, candidate.sha256, UpdateSource.GITHUB).delete()
+            partFile(release, candidate.sha256, UpdateSource.GITEE).delete()
         } catch (error: Exception) {
             if (source == UpdateSource.MIRROR || (error is UpdateException && error.problem == UpdateProblem.PACKAGE)) {
                 part.delete()
@@ -101,6 +102,7 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
     private fun prune(release: UpdateRelease, digest: String) {
         val keepPartial = setOf(
             partFile(release, digest, UpdateSource.GITHUB).name,
+            partFile(release, digest, UpdateSource.GITEE).name,
             partFile(release, digest, UpdateSource.MIRROR).name,
         )
         directory.listFiles()?.filter { it.isFile && it.name !in keepPartial }?.forEach(File::delete)

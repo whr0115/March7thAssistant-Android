@@ -129,7 +129,8 @@ internal class AndroidAppUpdater(
 
 private suspend fun resolveUpdateApk(
     channel: UpdateChannel, release: UpdateRelease, source: UpdateSource, cdk: String?,
-): ApkDownload {
-    val expected = githubApkDownload(release)
-    return if (source == UpdateSource.GITHUB) expected else mirrorApkDownload(channel, release, cdk.orEmpty())
+): ApkDownload = when (source) {
+    UpdateSource.GITEE -> giteeApkDownload(release)
+    UpdateSource.GITHUB -> githubApkDownload(release)
+    UpdateSource.MIRROR -> mirrorApkDownload(channel, release, cdk.orEmpty())
 }

@@ -60,6 +60,9 @@
 
     <!-- 任务阶段。通知栏也用这一组。 -->
     <string name="notification_channel">任务进度</string>
+    <string name="notification_paid_queue_channel">排队提示</string>
+    <string name="notification_paid_queue_title">排队时间较长</string>
+    <string name="notification_paid_queue_text">免费队列预计等待 %1$d 分钟，打开 App 可选择使用星云币时长</string>
     <string name="phase_idle">等待启动</string>
     <string name="phase_preparing">正在准备运行环境</string>
     <string name="phase_waiting">等待游戏进入虚拟屏</string>
@@ -654,7 +657,11 @@
     <string name="client_installed">已安装</string>
     <string name="client_not_installed">手机上没有找到</string>
     <string name="cloud_paid_time">使用付费时长</string>
-    <string name="cloud_paid_time_summary">排队时用星云币时长走快速通道；免费时长用完时也会继续用星云币时长。</string>
+    <string name="cloud_paid_time_summary">排队时用星云币时长走快速通道；免费时长用完时也会继续用星云币时长。关闭时，免费队列预计等待超过 30 分钟会弹窗询问是否临时改用星云币。</string>
+    <string name="paid_queue_title">排队时间较长</string>
+    <string name="paid_queue_body">免费队列预计等待 %1$d 分钟，是否使用星云币时长走快速通道？</string>
+    <string name="paid_queue_use">使用星云币</string>
+    <string name="paid_queue_free">继续免费排队</string>
     <string name="cloud_paid_confirm_title">使用星云币时长？</string>
     <string name="cloud_paid_confirm_body">打开后，排队会优先走星云币时长的快速通道，免费时长用完时也会继续消耗星云币时长。用掉的时长无法恢复。</string>
     <string name="cloud_queue_minutes">最长排队时间</string>
@@ -683,7 +690,7 @@
     <string name="settings_about">关于</string>
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_project">项目主页</string>
-    <string name="settings_project_summary">github.com/moesnow/March7thAssistant</string>
+    <string name="settings_project_summary">gitee.com/wwhhrr0115/March7thAssistant-Android</string>
     <string name="settings_manual_summary">按手机品牌讲解配对、启动和排错</string>
     <string name="settings_telemetry">匿名使用数据收集</string>
     <string name="settings_telemetry_details">查看说明</string>
@@ -709,14 +716,18 @@
     <string name="update_channel_beta">公测版</string>
     <string name="update_channel_beta_detail">同时接收正式版和公测版更新。</string>
     <string name="update_source">下载来源</string>
+    <string name="update_gitee">Gitee</string>
     <string name="update_github">GitHub</string>
     <string name="update_mirror">Mirror酱</string>
-    <string name="update_same_package">小助手免费开源，两个渠道提供同一份安装包。</string>
+    <string name="update_same_package">小助手免费开源，各渠道提供同一份安装包。</string>
+    <string name="update_gitee_benefit">官方免费下载</string>
+    <string name="update_gitee_detail">国内访问速度快，推荐使用。</string>
     <string name="update_github_benefit">官方免费下载</string>
     <string name="update_github_detail">中国大陆访问可能较慢。</string>
     <string name="update_mirror_benefit">国内高速 CDN，大文件下载更快</string>
     <string name="update_mirror_detail">第三方付费加速服务，需有效 CDK。</string>
     <string name="update_mirror_support">收入与开发者分成，直接支持三月七小助手的持续开发。</string>
+    <string name="update_open_gitee">打开 Gitee 发布页</string>
     <string name="update_open_github">打开 GitHub 发布页</string>
     <string name="update_open_mirror">打开 Mirror酱</string>
     <string name="update_check">检查更新</string>

@@ -615,3 +615,43 @@ def test_main_icon_matches_when_a_bright_scene_replaces_the_template_background(
     assert screen.check_screen("main", take_screenshot=False)
     auto.screenshot = Image.new("RGB", (1280, 720), (250, 250, 250))
     assert not screen.check_screen("main", take_screenshot=False)
+
+
+@pytest.mark.parametrize("use_paid,expected_taps", [
+    (True, ["lobby", "queue_select", "queue"]),
+    (False, ["lobby", "queue_select"]),
+])
+def test_long_free_queue_asks_once_and_switches_only_when_accepted(cloud_run, use_paid, expected_taps):
+    run = cloud_run
+    run.session.rows["lobby"] = lobby(paid="120分钟")
+    run.session.add_scene("queue_select", lobby() + [row("请选择排队队列"),
+                                                     row("星云币时长快速通道队列", 250, 400),
+                                                     row("普通队列", 750, 400)])
+    run.session.add_scene("queue", lobby(paid="120分钟") + [row("排队中"), row("预计等待时间", 400, 400),
+                                                           row("45分钟", 400, 428), row("退出排队", 700, 550)])
+    run.session.next_scene = {"lobby": "queue_select", "queue_select": "queue"}
+    asked = []
+    run.controller.confirm_paid_queue = lambda minutes: asked.append(minutes) or use_paid
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert asked == [45]
+    assert [tap[0] for tap in run.session.taps] == expected_taps
+
+
+@pytest.mark.parametrize("minutes,paid", [("20分钟", "120分钟"), ("45分钟", "0分钟")])
+def test_short_or_unpaid_queue_never_asks(cloud_run, minutes, paid):
+    run = cloud_run
+    run.session.rows["lobby"] = lobby(paid=paid)
+    run.session.add_scene("queue_select", lobby() + [row("请选择排队队列"),
+                                                     row("星云币时长快速通道队列", 250, 400),
+                                                     row("普通队列", 750, 400)])
+    run.session.add_scene("queue", lobby(paid=paid) + [row("排队中"), row("预计等待时间", 400, 400),
+                                                       row(minutes, 400, 428), row("退出排队", 700, 550)])
+    run.session.next_scene = {"lobby": "queue_select", "queue_select": "queue"}
+    asked = []
+    run.controller.confirm_paid_queue = lambda value: asked.append(value) or True
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert asked == []

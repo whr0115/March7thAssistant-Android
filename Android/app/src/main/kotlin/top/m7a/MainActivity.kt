@@ -53,6 +53,7 @@ import top.m7a.ui.EvernightIntro
 import top.m7a.ui.DeviceInfo
 import top.m7a.ui.GitHubUpdateReleases
 import top.m7a.ui.M7ATheme
+import top.m7a.ui.PaidQueueDialog
 import top.m7a.ui.ThemeMode
 import top.m7a.ui.UpdateCheckController
 import top.m7a.ui.UpdateApkStore
@@ -152,6 +153,14 @@ class MainActivity : ComponentActivity() {
                 setTaskDescription(ActivityManager.TaskDescription(name, BitmapFactory.decodeResource(resources, icon)))
             }
             M7ATheme(dark, appearance) {
+                val paidMinutes by controller.paidQueue.collectAsStateWithLifecycle()
+                paidMinutes?.let { minutes ->
+                    PaidQueueDialog(
+                        minutes = minutes,
+                        onUsePaid = { controller.answerPaidQueue(true) },
+                        onFree = { controller.answerPaidQueue(false) },
+                    )
+                }
                 Box(Modifier.fillMaxSize()) {
                     if (demo != null) {
                         val preview = rememberDemoUpdater(intent, updatePreferences)

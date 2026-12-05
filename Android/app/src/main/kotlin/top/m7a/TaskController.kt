@@ -24,7 +24,9 @@ import java.io.File
 import java.io.OutputStream
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipInputStream
 import top.m7a.ui.errorInfo
@@ -131,6 +133,8 @@ class TaskController private constructor(private val context: Context) {
         runCatching { logFile.readRunLog(LOG_LINES).map { it.forDisplay(tracebackFallback) } }.getOrDefault(emptyList())
     )
     private val previewData = MutableStateFlow<GamePreviewSource?>(null)
+    private val paidQueueData = MutableStateFlow<Int?>(null)
+    private var paidQueueFuture: CompletableFuture<Boolean>? = null
     // Python 收尾时把遮挡过 UID 的出错画面写在这里，下一轮开始时和日志一起清空。
     private val framesDir = File(context.filesDir, "run-frames")
     private val recordFile = AtomicFile(File(context.filesDir, "last-run.json"))
@@ -144,6 +148,8 @@ class TaskController private constructor(private val context: Context) {
     /** 最近一轮的概况，没有跑过任务时为空。 */
     internal val lastRun: StateFlow<RunRecord?> = recordData.asStateFlow()
     internal val preview: StateFlow<GamePreviewSource?> = previewData.asStateFlow()
+    /** 非空时表示正在等待用户决定是否用星云币，值是免费队列预计等待的分钟数。 */
+    internal val paidQueue: StateFlow<Int?> = paidQueueData.asStateFlow()
 
     /** 首次读取时从 project.zip 解析，和任务实际使用的数据是同一份。 */
     val catalog: Catalog by lazy {
@@ -310,12 +316,33 @@ class TaskController private constructor(private val context: Context) {
     }
 
     fun stop() {
+        paidQueueFuture?.complete(false)
         val run = active ?: return
         if (!run.cancelled.compareAndSet(false, true)) return
         run.stoppedAt = SystemClock.elapsedRealtime()
         if (state.value.phase != TaskPhase.CLEANING) stateData.update { it.copy(phase = TaskPhase.STOPPING) }
         // Python 和 native OCR 无法安全地从别的线程终止。超时结束整个宿主，租约随宿主一起关闭。
         main.postDelayed(run.stopTimeout, 60_000)
+    }
+
+    /** 界面按钮回传；没有等待中的询问时忽略。 */
+    internal fun answerPaidQueue(usePaid: Boolean) {
+        paidQueueFuture?.complete(usePaid)
+    }
+
+    /** 阻塞 Python 工作线程等待界面回答；60 秒无应答按继续免费处理。 */
+    private fun askPaidQueue(minutes: Int): Boolean {
+        val future = CompletableFuture<Boolean>()
+        paidQueueFuture = future
+        paidQueueData.value = minutes
+        return try {
+            future.get(60, TimeUnit.SECONDS)
+        } catch (_: Exception) {
+            false
+        } finally {
+            paidQueueData.value = null
+            if (paidQueueFuture === future) paidQueueFuture = null
+        }
     }
 
     /** 关闭本次荣耀「智能分辨率」提示弹窗；仅用户明确确认已关闭时持久化，以后不再弹出。 */
@@ -680,6 +707,9 @@ class TaskController private constructor(private val context: Context) {
 
         // 以下方法由同一工作线程上的 Python 调用。
         fun isCancelled(): Boolean = cancelled.get()
+
+        /** 云 App 免费队列等待过久时调用，返回是否改用星云币快速通道。 */
+        fun confirmPaidQueue(minutes: Int): Boolean = askPaidQueue(minutes)
 
         private fun observeStage(stage: UsageStage) {
             usageStage = stage

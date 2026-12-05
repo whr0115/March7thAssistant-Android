@@ -49,6 +49,11 @@ class TaskRunnerService : Service() {
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL, tr(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
         )
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                PAID_QUEUE_CHANNEL, tr(R.string.notification_paid_queue_channel), NotificationManager.IMPORTANCE_DEFAULT
+            )
+        )
         startForeground(NOTIFICATION_ID, notification(controller.state.value))
         foreground = true
         if (!controller.begin(::finish)) {
@@ -60,13 +65,39 @@ class TaskRunnerService : Service() {
                 if (foreground && it.busy) notifications.notify(NOTIFICATION_ID, notification(it))
             }
         }
+        scope.launch {
+            controller.paidQueue.collect { minutes ->
+                if (!foreground) return@collect
+                if (minutes == null) {
+                    notifications.cancel(PAID_QUEUE_NOTIFICATION_ID)
+                } else {
+                    notifications.notify(PAID_QUEUE_NOTIFICATION_ID, paidQueueNotification(minutes))
+                }
+            }
+        }
         return START_NOT_STICKY
     }
 
     private fun finish() {
         foreground = false
         stopForeground(STOP_FOREGROUND_REMOVE)
+        runCatching { notifications.cancel(PAID_QUEUE_NOTIFICATION_ID) }
         stopSelf()
+    }
+
+    /** 排队时间过长时，除了 App 内弹窗，再发一条通知，方便用户离开 App 后看到。 */
+    private fun paidQueueNotification(minutes: Int): Notification {
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val view = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), flags)
+        val text = tr(R.string.notification_paid_queue_text, minutes)
+        return Notification.Builder(this, PAID_QUEUE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_task)
+            .setContentTitle(tr(R.string.notification_paid_queue_title))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(view)
+            .setAutoCancel(true)
+            .build()
     }
 
     override fun onDestroy() {
@@ -108,7 +139,9 @@ class TaskRunnerService : Service() {
 
     companion object {
         private const val CHANNEL = "daily_task"
+        private const val PAID_QUEUE_CHANNEL = "paid_queue"
         private const val NOTIFICATION_ID = 2
+        private const val PAID_QUEUE_NOTIFICATION_ID = 4
         private const val ACTION_STOP = BuildConfig.APPLICATION_ID + ".STOP_TASK"
     }
 }
