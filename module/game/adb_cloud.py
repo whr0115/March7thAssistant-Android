@@ -194,6 +194,7 @@ class CloudAppStartup:
         self.attempts = defaultdict(int)
         self.retry_at = defaultdict(float)
         self.wallet_misses = 0
+        self.wallet_unknown_logged = False
         self.paid_time = None
         self.pass_active = False
         self.state = None
@@ -410,11 +411,15 @@ class CloudAppStartup:
             free, paid = _minutes(rows, "免费时长"), _minutes(rows, "星云币时长")
             self.paid_time = paid
             self.pass_active = _has_active_pass(rows)
+            # 云·星穹铁道 4.7.x 的大厅把「免费时长」做成灰色占位，OCR 只能读到标签、
+            # 读不到分钟数；这是正常 UI，不是故障。旧逻辑读不到三次就抛
+            # cloud_time_unreadable 中断本轮，把能正常开始的游戏挡在门外。
+            # 画面有「开始游戏」且没有「时长不足/已用尽」字样时，照常点击开始，
+            # 由云 App 自己判定可用时长；真不足时上面的分支仍会正确报时长不足。
             if not self.pass_active and not self.use_paid and free is None:
-                self.wallet_misses += 1
-                if self.wallet_misses >= 3:
-                    raise AdbError("cloud_time_unreadable", tr("暂时无法确认云 App 的免费时长，本次启动已中断，请检查云游戏大厅"))
-                return True
+                if not self.wallet_unknown_logged:
+                    self.wallet_unknown_logged = True
+                    log.info("云 App 大厅未显示免费时长数值（新版占位样式），照常点击「开始游戏」，由云 App 判定可用时长")
             if not self.pass_active and free == 0:
                 if not self.use_paid:
                     raise AdbError("cloud_time_exhausted", tr("云 App 的免费时长已用完。要用星云币时长继续，请在设置里打开「使用付费时长」"))

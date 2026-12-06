@@ -422,6 +422,17 @@ def test_cloud_time_configuration_allows_free_paid_or_active_pass(cloud_run, fre
         assert not run.session.taps
 
 
+def test_lobby_without_visible_free_time_still_starts_game(cloud_run):
+    """4.7.x 大厅把「免费时长」做成灰色占位、不显示分钟数时，照常点「开始游戏」。"""
+    run = cloud_run
+    run.session.rows["lobby"] = [
+        row("免费时长", 415, 605), row("星云币时长", 415, 435),
+        row("开始游戏", 1020, 635, 100),
+    ]
+    run.run()
+    assert run.session.scene == "main"
+
+
 @pytest.mark.parametrize("allow", [False, True])
 def test_paid_time_popup_obeys_configuration(cloud_run, allow):
     run = cloud_run

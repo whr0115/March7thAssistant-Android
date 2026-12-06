@@ -1,6 +1,10 @@
 package top.m7a
 
 import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -464,6 +468,40 @@ class TaskController private constructor(private val context: Context) {
         recordData.value = record
     }
 
+    /** 一轮任务全部成功后发通知，问玩家是重新打开游戏自己玩，还是保持关停。 */
+    private fun notifyRunCompleted(client: GameClient) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                RunCompleteReceiver.CHANNEL,
+                context.getString(R.string.notification_done_channel),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            )
+        )
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val dismiss = PendingIntent.getBroadcast(
+            context, 2,
+            Intent(context, RunCompleteReceiver::class.java).setAction(RunCompleteReceiver.ACTION_DISMISS),
+            flags,
+        )
+        // 通知动作由系统在用户点击时执行，直接启动游戏 Activity 不受后台启动限制。
+        val launch = client.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) }
+        val keep = if (launch == null) dismiss else PendingIntent.getActivity(context, 1, launch, flags)
+        val text = context.getString(R.string.notification_done_text)
+        val builder = Notification.Builder(context, RunCompleteReceiver.CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_task)
+            .setContentTitle(context.getString(R.string.notification_done_title))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setContentIntent(dismiss)
+            .setAutoCancel(true)
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.notification_done_keep), keep).build())
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.notification_done_dismiss), dismiss).build())
+        if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(5 * 60 * 1000L)
+        runCatching { manager.notify(RunCompleteReceiver.NOTIFICATION_ID, builder.build()) }
+            .onFailure { Log.w("M7ATask", "Cannot post run-complete notification", it) }
+    }
+
     internal fun begin(onFinished: () -> Unit): Boolean {
         val run = active ?: return false
         if (run.started) return true
@@ -525,6 +563,9 @@ class TaskController private constructor(private val context: Context) {
                         summary = run.summary, steps = state.value.steps,
                     )
                     worker.execute { saveRecord(finished) }
+                }
+                if (result == "success" && state.value.config.runCompletePrompt) {
+                    notifyRunCompleted(state.value.config.gameClient)
                 }
                 onFinished()
             }

@@ -14,6 +14,8 @@
     <string name="settings_wifi_only_update_summary">开着移动数据时跳过启动自动检查，手动检查不受影响。</string>
     <string name="settings_new_codes_auto">自动检查新兑换码</string>
     <string name="settings_new_codes_auto_summary">冷启动拉取在线兑换码列表，出现新码时弹窗提示；每 6 小时最多检查一次。</string>
+    <string name="settings_run_complete_prompt">任务完成后询问是否接着玩</string>
+    <string name="settings_run_complete_prompt_summary">一轮任务全部跑完后，通知栏问你是重新打开游戏自己玩，还是保持关停。不常驻、不额外耗电。</string>
     <string name="result_counts">完成 %1$d / %2$d 步</string>
 
     <!-- 非官方二改免责提示：每次冷启动进入主界面前确认。 -->
@@ -86,6 +88,11 @@
     <string name="notification_paid_queue_channel">排队提示</string>
     <string name="notification_paid_queue_title">排队时间较长</string>
     <string name="notification_paid_queue_text">免费队列预计等待 %1$d 分钟，点开可选择改用星云币时长，或继续免费排队。</string>
+    <string name="notification_done_channel">任务完成</string>
+    <string name="notification_done_title">本轮任务已完成</string>
+    <string name="notification_done_text">云游戏已退出、虚拟屏已释放。要重新打开游戏自己玩，还是保持关停？</string>
+    <string name="notification_done_keep">我接着玩</string>
+    <string name="notification_done_dismiss">不用，关停</string>
     <string name="phase_idle">等待启动</string>
     <string name="phase_preparing">正在准备运行环境</string>
     <string name="phase_waiting">等待游戏进入虚拟屏</string>

@@ -131,6 +131,8 @@ data class TaskConfig(
     val wifiOnlyUpdate: Boolean = false,
     /** 冷启动检查在线兑换码列表，出现新码时弹窗提示。 */
     val newCodesAutoCheck: Boolean = true,
+    /** 一轮任务全部成功后，通知栏询问「自己接着玩 / 关停」。 */
+    val runCompletePrompt: Boolean = true,
     val redemption: Boolean = true,
     /** 「兑换码」任务要兑换的码，按 [parseRedemptionCodes] 整理过。 */
     val redemptionCodes: List<String> = emptyList(),
@@ -288,6 +290,7 @@ fun TaskConfig.encode(): String = Json.encode(
         "paidQueuePromptMinutes" to paidQueuePromptMinutes,
         "wifiOnlyUpdate" to wifiOnlyUpdate,
         "newCodesAutoCheck" to newCodesAutoCheck,
+        "runCompletePrompt" to runCompletePrompt,
         "powerEnable" to powerEnable,
         "powerPlan" to powerPlan.map { listOf(it.type.name, it.name, it.count) },
         "planKeep" to planKeep,
@@ -376,6 +379,7 @@ fun decodeTaskConfig(text: String?): TaskConfig {
         paidQueuePromptMinutes = number("paidQueuePromptMinutes", 5..120, default.paidQueuePromptMinutes),
         wifiOnlyUpdate = flag("wifiOnlyUpdate", default.wifiOnlyUpdate),
         newCodesAutoCheck = flag("newCodesAutoCheck", default.newCodesAutoCheck),
+        runCompletePrompt = flag("runCompletePrompt", default.runCompletePrompt),
         powerEnable = flag("powerEnable", default.powerEnable),
         powerPlan = plan,
         planKeep = flag("planKeep", default.planKeep),

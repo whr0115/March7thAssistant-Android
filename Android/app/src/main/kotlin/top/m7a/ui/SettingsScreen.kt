@@ -211,6 +211,15 @@ internal fun SettingsScreen(
                 summary = tr(R.string.settings_new_codes_auto_summary),
                 enabled = !state.busy,
             )
+            RowDivider()
+            SwitchRow(
+                tr(R.string.settings_run_complete_prompt),
+                state.config.runCompletePrompt,
+                { actions.updateConfig(state.config.copy(runCompletePrompt = it)) },
+                icon = M7Icons.Notifications,
+                summary = tr(R.string.settings_run_complete_prompt_summary),
+                enabled = !state.busy,
+            )
             if (state.config.gameClient.cloud) {
                 RowDivider()
                 SwitchRow(

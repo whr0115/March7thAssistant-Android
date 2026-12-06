@@ -191,8 +191,14 @@ class _TaskLog(logging.Handler):
             if cached and reason is not None:
                 stamp = datetime.fromtimestamp(self.screen_time / 1000).strftime("%Y-%m-%d %H:%M:%S")
                 age = max(0, time_ms - self.screen_time) / 1000
-                self.bridge.log(time_ms, "WARNING", "TASK",
-                                f"报错时获取新整屏截图失败，使用 {stamp} 的缓存画面（距报错 {age:.1f} 秒）：{reason}", False)
+                # 云游戏大厅是静止画面时设备端不产生新帧，「未取得可用的整屏画面」
+                # 是预期内的降级：出错画面仍可用缓存帧保存，不该按故障告警。
+                if reason == "未取得可用的整屏画面":
+                    self.bridge.log(time_ms, "INFO", "TASK",
+                                    f"报错时画面为静止帧、无新整屏截图；使用 {stamp} 的缓存画面（距报错 {age:.1f} 秒），遮挡 UID 后照常保存", False)
+                else:
+                    self.bridge.log(time_ms, "WARNING", "TASK",
+                                    f"报错时获取新整屏截图失败，使用 {stamp} 的缓存画面（距报错 {age:.1f} 秒）：{reason}", False)
         finally:
             self._capturing_error = False
 
