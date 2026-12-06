@@ -32,11 +32,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.m7a.GamePreviewSource
 import top.m7a.R
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import java.io.IOException
 
 @Composable
 internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
     var expanded by remember(source) { mutableStateOf(false) }
+    var fullscreen by remember(source) { mutableStateOf(false) }
     val title = tr(R.string.home_game_preview)
     val status = tr(if (expanded) R.string.state_expanded else R.string.state_collapsed)
     PanelCard(padding = PaddingValues(0.dp)) {
@@ -46,14 +52,43 @@ internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVi
             icon = M7Icons.Game,
             onClick = { expanded = !expanded },
             trailing = {
-                Icon(
-                    M7Icons.ExpandMore, null, Modifier.rotate(if (expanded) 180f else 0f),
-                    tint = MaterialTheme.colorScheme.outline,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { fullscreen = true }) {
+                        Icon(
+                            M7Icons.Fullscreen,
+                            tr(R.string.home_game_preview_fullscreen),
+                            tint = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    Icon(
+                        M7Icons.ExpandMore, null, Modifier.rotate(if (expanded) 180f else 0f),
+                        tint = MaterialTheme.colorScheme.outline,
+                    )
+                }
             },
         )
-        if (expanded) {
+        // 全屏时由弹窗独占取帧连接，卡片不再重复拉一路预览。
+        if (expanded && !fullscreen) {
             GamePreviewImage(source, displayId, gameOnVirtualScreen)
+        }
+    }
+    if (fullscreen) {
+        Dialog(
+            onDismissRequest = { fullscreen = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black),
+                contentAlignment = Alignment.Center,
+            ) {
+                GamePreviewImage(source, displayId, gameOnVirtualScreen)
+                IconButton(
+                    onClick = { fullscreen = false },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+                ) {
+                    Icon(M7Icons.Close, tr(R.string.home_game_preview_close), tint = Color.White)
+                }
+            }
         }
     }
 }

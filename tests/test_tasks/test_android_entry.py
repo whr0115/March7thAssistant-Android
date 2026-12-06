@@ -180,6 +180,13 @@ class Bridge:
     def cleaning(self):
         self.calls.append(("cleaning",))
 
+    def askTakeOver(self):
+        # 单测里默认不接管，避免自动走移交分支。
+        return False
+
+    def takeOverDone(self):
+        pass
+
     def __getattr__(self, name):
         # displayReady、gameEvent、gameReady、panelChanged 只记调用。
         return lambda *args: self.calls.append((name, *args))

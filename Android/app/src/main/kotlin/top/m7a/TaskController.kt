@@ -331,6 +331,7 @@ class TaskController private constructor(private val context: Context) {
 
     fun stop() {
         paidQueueFuture?.complete(false)
+        takeoverFuture?.complete(false)
         val run = active ?: return
         if (!run.cancelled.compareAndSet(false, true)) return
         run.stoppedAt = SystemClock.elapsedRealtime()
@@ -468,9 +469,21 @@ class TaskController private constructor(private val context: Context) {
         recordData.value = record
     }
 
-    /** 一轮任务全部成功后发通知，问玩家是重新打开游戏自己玩，还是保持关停。 */
-    private fun notifyRunCompleted(client: GameClient) {
-        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    @Volatile internal var exitAfterRun = false
+    @Volatile private var takeoverFuture: CompletableFuture<Boolean>? = null
+
+    /** 通知栏「我接管 / 不用，关停」的回执，由 RunCompleteReceiver 调用。 */
+    fun resolveTakeOver(takeOver: Boolean) {
+        takeoverFuture?.complete(takeOver)
+    }
+
+    /**
+     * 任务全部跑完、收尾关游戏之前问一次：是交给玩家接管，还是关停。
+     * 阻塞的是 Python 工作线程；60 秒无应答按关停处理，不会让旧手机一直挂着。
+     */
+    internal fun askRunTakeOver(): Boolean {
+        if (!state.value.config.runCompletePrompt) return false
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         manager.createNotificationChannel(
             NotificationChannel(
                 RunCompleteReceiver.CHANNEL,
@@ -479,14 +492,12 @@ class TaskController private constructor(private val context: Context) {
             )
         )
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        val dismiss = PendingIntent.getBroadcast(
-            context, 2,
-            Intent(context, RunCompleteReceiver::class.java).setAction(RunCompleteReceiver.ACTION_DISMISS),
-            flags,
+        fun action(name: String, requestCode: Int) = PendingIntent.getBroadcast(
+            context, requestCode,
+            Intent(context, RunCompleteReceiver::class.java).setAction(name), flags,
         )
-        // 通知动作由系统在用户点击时执行，直接启动游戏 Activity 不受后台启动限制。
-        val launch = client.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) }
-        val keep = if (launch == null) dismiss else PendingIntent.getActivity(context, 1, launch, flags)
+        val takeOver = action(RunCompleteReceiver.ACTION_TAKE_OVER, 1)
+        val dismiss = action(RunCompleteReceiver.ACTION_DISMISS, 2)
         val text = context.getString(R.string.notification_done_text)
         val builder = Notification.Builder(context, RunCompleteReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_task)
@@ -495,11 +506,26 @@ class TaskController private constructor(private val context: Context) {
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(dismiss)
             .setAutoCancel(true)
-            .addAction(Notification.Action.Builder(null, context.getString(R.string.notification_done_keep), keep).build())
+            .addAction(Notification.Action.Builder(null, context.getString(R.string.notification_done_keep), takeOver).build())
             .addAction(Notification.Action.Builder(null, context.getString(R.string.notification_done_dismiss), dismiss).build())
-        if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(5 * 60 * 1000L)
+        if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(60 * 1000L)
         runCatching { manager.notify(RunCompleteReceiver.NOTIFICATION_ID, builder.build()) }
             .onFailure { Log.w("M7ATask", "Cannot post run-complete notification", it) }
+        val future = CompletableFuture<Boolean>()
+        takeoverFuture = future
+        return try {
+            future.get(60, TimeUnit.SECONDS)
+        } catch (_: Exception) {
+            false
+        } finally {
+            if (takeoverFuture === future) takeoverFuture = null
+            runCatching { manager.cancel(RunCompleteReceiver.NOTIFICATION_ID) }
+        }
+    }
+
+    /** Python 已把游戏移交到主屏，收尾后连本程序一起退出。 */
+    internal fun markTakeOverDone() {
+        exitAfterRun = true
     }
 
     internal fun begin(onFinished: () -> Unit): Boolean {
@@ -564,10 +590,12 @@ class TaskController private constructor(private val context: Context) {
                     )
                     worker.execute { saveRecord(finished) }
                 }
-                if (result == "success" && state.value.config.runCompletePrompt) {
-                    notifyRunCompleted(state.value.config.gameClient)
-                }
                 onFinished()
+                if (exitAfterRun) {
+                    exitAfterRun = false
+                    // 游戏已移交主屏、记录也已排进队列；等写完再退出本程序，只留游戏运行。
+                    worker.execute { Process.killProcess(Process.myPid()) }
+                }
             }
         }
         return true
@@ -789,6 +817,12 @@ class TaskController private constructor(private val context: Context) {
 
         /** 云 App 免费队列等待过久时调用，返回是否改用星云币快速通道。 */
         fun confirmPaidQueue(minutes: Int): Boolean = askPaidQueue(minutes)
+
+        /** 任务全部跑完、收尾前问玩家是否接管游戏。 */
+        fun askTakeOver(): Boolean = this@TaskController.askRunTakeOver()
+
+        /** 游戏已移交主屏，通知 App 收尾后自行退出。 */
+        fun takeOverDone() = this@TaskController.markTakeOverDone()
 
         private fun observeStage(stage: UsageStage) {
             usageStage = stage

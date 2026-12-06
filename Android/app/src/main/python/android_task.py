@@ -412,6 +412,7 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
     for logger in loggers:
         logger.addHandler(handler)
     controller = session = ocr = restore_capture = None
+    completed = False
     configured = ocr_ready = game_ready = keep_awake_enabled = False
     # 认不出客户端时按云·星穹铁道多遮一块。
     cloud = True
@@ -567,6 +568,7 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
             return "task_failed"
         if summary:
             bridge.reportSummary(summary)
+        completed = True
         return "success"
     except RunStopRequested:
         log.info("任务已停止")
@@ -618,6 +620,15 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
             return "stopped"
         return getattr(error, "code", "runtime_error")
     finally:
+        # 所有步骤都跑完了，趁游戏还没关，问一次要不要交给玩家接管。
+        take_over = False
+        if completed and session is not None and not bridge.isCancelled():
+            ask = getattr(bridge, "askTakeOver", None)
+            if callable(ask):
+                try:
+                    take_over = bool(ask())
+                except Exception as error:
+                    log.warning(f"任务完成询问未能取得，按关停处理：{error}")
         handler.capture_error_screen = None
         if configured:
             if had_set_value_override:
@@ -634,7 +645,27 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
                         session.client.request("keep_awake", on=False, timeout=2)
                     except Exception:
                         pass
-            if controller is not None:
+            if take_over:
+                try:
+                    client = get_adb_game_client(cfg)
+                    # 先停看门狗：否则它会把刚移到主屏的游戏又拉回虚拟屏。
+                    session.client.request("watchdog", enabled=False, timeout=3)
+                    # 把还在运行的游戏 Activity 移到手机主屏并置于前台；不 force-stop、不调
+                    # finish_run，云游戏串流因此不会被切断。随后 shutdown 释放虚拟屏时，
+                    # 游戏已不在虚拟屏上，DESTROY_CONTENT_ON_REMOVAL 不会伤到它。
+                    session.client.request(
+                        "launch", component=client.component, display_id=0,
+                        wait=False, timeout_ms=5000, timeout=8,
+                    )
+                    session.set_game_mute(client.package, False)
+                    done = getattr(bridge, "takeOverDone", None)
+                    if callable(done):
+                        done()
+                    log.info("已把游戏移到手机主屏并停止代肝，本程序将自行退出，只保留游戏运行")
+                except Exception as error:
+                    log.warning(f"移交游戏到主屏失败，按正常收尾关闭游戏：{error}")
+                    take_over = False
+            if not take_over and controller is not None:
                 # 云·星穹铁道每轮结束都关闭 App；按了停止时不再走正常退出，直接强行停止。
                 controller.finish_run(graceful=not bridge.isCancelled())
             if session is not None and not session.client.closed:

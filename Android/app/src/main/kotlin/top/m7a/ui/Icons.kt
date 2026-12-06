@@ -71,6 +71,7 @@ internal object M7Icons {
             "5,3.54 5,6.71zM4.27,3L3,4.27 7.73,9H3v6h4l5,5v-6.73l4.25,4.25c-0.67,0.52 -1.42,0.93 -2.25,1.18v2.06c1.38," +
             "-0.31 2.63,-0.95 3.69,-1.81L19.73,21 21,19.73l-9,-9L4.27,3zM12,4L9.91,6.09 12,8.18V4z"
     )
+    val Fullscreen by icon("M4,9V4h5v2H6v3H4zm0,6h2v3h3v2H4v-5zm12,5v-2h3v-3h2v5h-5zM16,4h2v3h3v2h-5V4z")
     val ChevronRight by icon("M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z")
     val ExpandMore by icon("M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z")
     val ArrowBack by icon("M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z", mirror = true)

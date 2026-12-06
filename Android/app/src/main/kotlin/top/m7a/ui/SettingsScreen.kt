@@ -97,6 +97,7 @@ internal fun SettingsScreen(
     var queuePicker by rememberSaveable { mutableStateOf(false) }
     var paidConfirm by rememberSaveable { mutableStateOf(false) }
     var performancePicker by rememberSaveable { mutableStateOf(false) }
+    var powerSaverNotice by rememberSaveable { mutableStateOf(false) }
     var thresholdPicker by rememberSaveable { mutableStateOf(false) }
     val config = state.config
     Column(
@@ -386,11 +387,35 @@ internal fun SettingsScreen(
             },
             state.config.performanceMode.name,
             onSelect = { name ->
-                PerformanceMode.entries.firstOrNull { it.name == name }
-                    ?.let { actions.updateConfig(state.config.copy(performanceMode = it)) }
-                performancePicker = false
+                val mode = PerformanceMode.entries.firstOrNull { it.name == name }
+                if (mode == PerformanceMode.POWER_SAVER &&
+                    state.config.performanceMode != PerformanceMode.POWER_SAVER
+                ) {
+                    // 切省电档会关掉预览，先明确告诉用户，别让人以为预览坏了。
+                    performancePicker = false
+                    powerSaverNotice = true
+                } else {
+                    mode?.let { actions.updateConfig(state.config.copy(performanceMode = it)) }
+                    performancePicker = false
+                }
             },
             onDismiss = { performancePicker = false },
+        )
+    }
+    if (powerSaverNotice) {
+        AlertDialog(
+            onDismissRequest = { powerSaverNotice = false },
+            title = { Text(tr(R.string.settings_power_saver_notice_title)) },
+            text = { Text(tr(R.string.settings_power_saver_notice_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    actions.updateConfig(state.config.copy(performanceMode = PerformanceMode.POWER_SAVER))
+                    powerSaverNotice = false
+                }) { Text(tr(R.string.settings_power_saver_notice_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { powerSaverNotice = false }) { Text(tr(R.string.cancel)) }
+            },
         )
     }
     if (thresholdPicker) {
