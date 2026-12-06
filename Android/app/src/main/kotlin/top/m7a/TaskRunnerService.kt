@@ -5,12 +5,14 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import android.util.Log
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import top.m7a.ui.title
@@ -73,8 +75,11 @@ class TaskRunnerService : Service() {
                 if (!foreground) return@collect
                 if (minutes == null) {
                     notifications.cancel(PAID_QUEUE_NOTIFICATION_ID)
-                } else {
+                } else if (paidQueueNotificationsEnabled()) {
                     notifications.notify(PAID_QUEUE_NOTIFICATION_ID, paidQueueNotification(minutes))
+                } else {
+                    // 系统通知或「排队提示」渠道被手动关掉时，App 内弹窗仍在；写一行日志别让它静默丢失。
+                    Log.w("M7ATask", "排队提示通知不可用：系统通知或「排队提示」渠道被关闭")
                 }
             }
         }
@@ -86,6 +91,16 @@ class TaskRunnerService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         runCatching { notifications.cancel(PAID_QUEUE_NOTIFICATION_ID) }
         stopSelf()
+    }
+
+    /** 排队提示能否真的出现在通知栏：权限 + 渠道都要开着。 */
+    private fun paidQueueNotificationsEnabled(): Boolean {
+        if (Build.VERSION.SDK_INT >= 24 && !notifications.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = notifications.getNotificationChannel(PAID_QUEUE_CHANNEL)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
     }
 
     /** 排队时间过长时，除了 App 内弹窗，再发一条通知，方便用户离开 App 后看到。 */
@@ -143,6 +158,8 @@ class TaskRunnerService : Service() {
     companion object {
         private const val CHANNEL = "daily_task"
         private const val PAID_QUEUE_CHANNEL = "paid_queue"
+        /** 让 TaskController 在弹窗时也能核对同一个通知渠道（与上面 PAID_QUEUE_CHANNEL 同值）。 */
+        const val PAID_QUEUE_CHANNEL_FOR_CHECK = "paid_queue"
         private const val NOTIFICATION_ID = 2
         private const val PAID_QUEUE_NOTIFICATION_ID = 4
         private const val ACTION_STOP = BuildConfig.APPLICATION_ID + ".STOP_TASK"

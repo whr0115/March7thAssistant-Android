@@ -3,6 +3,7 @@ package top.m7a
 import android.Manifest
 import android.app.ActivityManager
 import android.app.Application
+import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -316,7 +317,11 @@ class MainActivity : ComponentActivity() {
         },
     )
 
-    /** Android 13 起先问一次通知权限，前台服务的进度和停止按钮靠它显示。无论是否允许都继续启动。 */
+    /**
+     * Android 13+ 在点「开始任务」时先问一次通知权限；排队提示、进度和停止按钮都靠它。
+     * Android 12 及以下没有运行时权限框，但用户可能在系统设置里手动关掉通知，
+     * 这种情况下设置页的「通知」行会给出一键开启入口。无论是否允许都继续启动。
+     */
     private fun start() {
         if (Build.VERSION.SDK_INT >= 33 && !askedForNotifications &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -328,9 +333,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** 13+ 看运行时权限，24~32 看系统里 App 通知是否被关掉；旧版本无从判断就按允许。 */
     private fun refreshNotifications() {
-        notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        notificationsAllowed = when {
+            Build.VERSION.SDK_INT >= 33 ->
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            Build.VERSION.SDK_INT >= 24 ->
+                getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() != false
+            else -> true
+        }
     }
 
     private fun refreshBatteryOptimization() {

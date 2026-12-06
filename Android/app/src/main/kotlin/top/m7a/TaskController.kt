@@ -373,8 +373,22 @@ class TaskController private constructor(private val context: Context) {
         newCodesData.value = null
     }
 
+    /** 排队提示的通知栏部分是否可用；不可用时只保留 App 内弹窗。 */
+    private fun paidQueueNotificationsAvailable(): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+        if (Build.VERSION.SDK_INT >= 24 && !manager.areNotificationsEnabled()) return false
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = manager.getNotificationChannel(TaskRunnerService.PAID_QUEUE_CHANNEL_FOR_CHECK)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) return false
+        }
+        return true
+    }
+
     /** 阻塞 Python 工作线程等待界面回答；60 秒无应答按继续免费处理。 */
     private fun askPaidQueue(minutes: Int): Boolean {
+        if (!paidQueueNotificationsAvailable()) {
+            appLog(LogLevel.INFO, context.getString(R.string.log_paid_queue_notification_off))
+        }
         val future = CompletableFuture<Boolean>()
         paidQueueFuture = future
         paidQueueData.value = minutes

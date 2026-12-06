@@ -264,7 +264,7 @@ internal fun SettingsScreen(
 
         SectionLabel(tr(R.string.settings_system))
         PanelCard(padding = PaddingValues(0.dp)) {
-            if (device.sdk >= 33) {
+            if (device.sdk >= 24) {
                 SettingRow(
                     tr(R.string.settings_notification),
                     icon = M7Icons.Notifications,

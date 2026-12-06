@@ -268,6 +268,8 @@ class CloudAppStartup:
             return
         minutes = _queue_wait_minutes(rows)
         threshold = getattr(self.config, "cloud_game_paid_queue_prompt_minutes", _PAID_QUEUE_THRESHOLD_MINUTES)
+        # 达到或超过阈值（默认 30 分钟，即 >= 30）才询问；29 分钟不弹，30 分钟就弹。
+        # 区间写法「20~30分钟」由 _queue_wait_minutes 取上限，同样按 30 处理。
         if minutes is None or minutes < threshold:
             return
         self.paid_prompted = True

@@ -650,6 +650,28 @@ def test_long_free_queue_asks_once_and_switches_only_when_accepted(cloud_run, us
     assert [tap[0] for tap in run.session.taps] == expected_taps
 
 
+@pytest.mark.parametrize("minutes,expected_asked", [
+    ("29分钟", []), ("30分钟", [30]), ("31分钟", [31]),
+])
+def test_paid_queue_prompt_triggers_at_or_above_30_minutes(cloud_run, minutes, expected_asked):
+    """阈值默认 30：29 分钟不弹，30 / 31 分钟（>= 30）弹窗并把分钟数交给 Kotlin。"""
+    run = cloud_run
+    run.session.rows["lobby"] = lobby(paid="120分钟")
+    run.session.add_scene("queue_select", lobby() + [row("请选择排队队列"),
+                                                     row("星云币时长快速通道队列", 250, 400),
+                                                     row("普通队列", 750, 400)])
+    run.session.add_scene("queue", lobby(paid="120分钟") + [row("排队中"), row("预计等待时间", 400, 400),
+                                                           row(minutes, 400, 428), row("退出排队", 700, 550)])
+    run.session.next_scene = {"lobby": "queue_select", "queue_select": "queue"}
+    asked = []
+    # 选「继续免费排队」，让本轮和现有用例一样以队列超时收场。
+    run.controller.confirm_paid_queue = lambda value: asked.append(value) or False
+    with pytest.raises(AdbError) as error:
+        run.run()
+    assert error.value.code == "cloud_queue_timeout"
+    assert asked == expected_asked
+
+
 @pytest.mark.parametrize("minutes,paid", [("20分钟", "120分钟"), ("45分钟", "0分钟")])
 def test_short_or_unpaid_queue_never_asks(cloud_run, minutes, paid):
     run = cloud_run
