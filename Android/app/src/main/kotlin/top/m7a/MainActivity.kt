@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private val updatePreferences by lazy { UpdatePreferences(applicationContext) }
     private val usage by lazy { UsageTelemetry.get(this) }
     private val reporter by lazy { IssueReporter.get(this) }
+    private val zako by lazy { ZakoShizukuUpdater(this, lifecycleScope) }
     private var demoMode = false
     private var demoHonorPrompt by mutableStateOf(false)
     private var demoOplusPrompt by mutableStateOf(false)
@@ -284,7 +285,9 @@ class MainActivity : ComponentActivity() {
             } ?: view(bundledShizukuForSdk(Build.VERSION.SDK_INT).releaseUrl))
         },
         installShizuku = ::installShizuku,
-        downloadShizuku = { open(view(bundledShizukuForSdk(Build.VERSION.SDK_INT).releaseUrl)) },
+        downloadShizuku = { zako.checkAndDownload() },
+        zakoState = zako.state,
+        installZako = ::installZako,
         adbDirectCommand = controller.adbDirectCommand,
         copyAdbDirectCommand = { copyAdbDirectCommand(controller.adbDirectCommand) },
         openShizukuSettings = {
@@ -485,6 +488,25 @@ class MainActivity : ComponentActivity() {
                 packingFeedback = false
             }
         }
+    }
+
+    /** 安装刚下载好的 Zako 最新版；复用更新 APK 已开放的 shizuku-install/ 缓存目录。 */
+    private fun installZako() {
+        if (zako.state.value.apk == null) {
+            toast(R.string.zako_no_apk)
+            return
+        }
+        try {
+            if (!packageManager.canRequestPackageInstalls()) {
+                startActivity(unknownApkSourcesIntent(this))
+                toast(R.string.update_install_permission)
+                return
+            }
+        } catch (_: Exception) {
+            toast(R.string.update_install_failed)
+            return
+        }
+        if (!zako.install(this)) toast(R.string.zako_install_failed)
     }
 
     /** 次要通道：上报到上游原项目的 api.m7a.top，不是本二改维护者。任务进行中和演示模式下不上报。 */

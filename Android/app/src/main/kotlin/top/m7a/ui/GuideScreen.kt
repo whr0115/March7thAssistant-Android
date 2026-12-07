@@ -31,12 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.m7a.BundledShizuku
 import top.m7a.GuideMethod
 import top.m7a.PermissionState
 import top.m7a.Privilege
 import top.m7a.R
 import top.m7a.TaskState
+import top.m7a.ZakoPhase
+import top.m7a.ZakoState
 import top.m7a.bundledShizukuForSdk
 
 @Composable
@@ -106,6 +109,8 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                 }
             }
 
+            ZakoUsageCard()
+
             SectionLabel(tr(R.string.guide_what_happens))
             PanelCard {
                 TipRow(M7Icons.Display, tr(R.string.guide_happens_virtual))
@@ -161,16 +166,72 @@ private val GuideMethod.label: Int
         GuideMethod.COMMAND -> R.string.method_command
     }
 
-/** 无需电脑：内置 Shizuku + 无线调试，在通知栏输入配对码完成激活。 */
+/** 在线安装入口：先检查更新，有新版才下载；同版本直接复用上次的安装包。 */
+@Composable
+private fun ZakoStatusCard(actions: AppActions, enabled: Boolean) {
+    val zako by actions.zakoState.collectAsStateWithLifecycle()
+    StepButton(tr(R.string.zako_check_download), actions.downloadShizuku, enabled = enabled)
+    when (zako.phase) {
+        ZakoPhase.IDLE -> BodyText(tr(R.string.zako_idle), Modifier.padding(top = 4.dp))
+        ZakoPhase.CHECKING -> Notice(tr(R.string.zako_checking, zako.version ?: "…"), tone = Tone.ACTIVE)
+        ZakoPhase.DOWNLOADING -> Notice(
+            if (zako.percent >= 0) tr(R.string.zako_downloading_percent, zako.percent) else tr(R.string.zako_downloading),
+            Modifier.padding(top = 8.dp), tone = Tone.ACTIVE,
+        )
+        ZakoPhase.READY -> {
+            Notice(tr(R.string.zako_ready, zako.version ?: ""), Modifier.padding(top = 8.dp), tone = Tone.SUCCESS)
+            OutlinedButton(actions.installZako, Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(tr(R.string.zako_install_ready))
+            }
+        }
+        ZakoPhase.FAILED -> Notice(zako.message ?: tr(R.string.zako_failed), Modifier.padding(top = 8.dp), tone = Tone.ERROR)
+    }
+    zako.message?.takeIf { zako.phase == ZakoPhase.CHECKING }?.let {
+        BodyText(it, Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Zako / AxManager 功能多，单独一页可展开说明，不挤占授权步骤。 */
+@Composable
+private fun ZakoUsageCard() {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    PanelCard {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tr(R.string.zako_usage_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Icon(
+                M7Icons.ArrowBack, tr(R.string.zako_usage_expand),
+                Modifier.size(20.dp).rotate(if (expanded) 90f else 0f),
+            )
+        }
+        AnimatedVisibility(expanded) {
+            Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BodyText(tr(R.string.zako_usage_what))
+                BodyText(tr(R.string.zako_usage_activate))
+                BodyText(tr(R.string.zako_usage_other_ways))
+                BodyText(tr(R.string.zako_usage_tabs))
+                BodyText(tr(R.string.zako_usage_grant))
+                BodyText(tr(R.string.zako_usage_back))
+                BodyText(tr(R.string.zako_usage_notes))
+                BodyText(tr(R.string.zako_usage_update))
+            }
+        }
+        if (!expanded) BodyText(tr(R.string.zako_usage_hint), Modifier.padding(top = 4.dp))
+    }
+}
+
+/** 无需电脑：安装 Zako + 无线调试，在通知栏输入配对码完成激活。 */
 @Composable
 private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
     val ready = permission == PermissionState.READY
     Notice(tr(R.string.wireless_self_contained_notice), tone = Tone.SUCCESS)
     StepItem(1, tr(R.string.wireless_step_install_title), if (ready) StepState.DONE else StepState.CURRENT) {
         BodyText(tr(R.string.wireless_step_install_body), Modifier.padding(top = 4.dp))
-        StepButton(tr(R.string.install_shizuku_offline), actions.installShizuku, enabled = enabled)
-        TextButton(actions.downloadShizuku, enabled = enabled) {
-            Text(tr(R.string.shizuku_releases))
+        ZakoStatusCard(actions, enabled)
+        TextButton(actions.installShizuku, enabled = enabled) {
+            Text(tr(R.string.install_shizuku_offline))
         }
     }
     StepItem(2, tr(R.string.wireless_step_enable_title), if (ready) StepState.DONE else StepState.PENDING) {
@@ -253,9 +314,9 @@ private fun ShizukuSteps(permission: PermissionState, device: DeviceInfo, enable
     StepItem(1, tr(R.string.guide_install_title), stateOf(0)) {
         if (position == 0) {
             BodyText(tr(if (compat) R.string.guide_install_compat_detail else R.string.guide_install_detail), Modifier.padding(top = 4.dp))
-            StepButton(tr(R.string.install_shizuku_offline), actions.installShizuku, enabled = enabled)
-            TextButton(actions.downloadShizuku, enabled = enabled) {
-                Text(tr(if (compat) R.string.shizuku_compat_releases else R.string.shizuku_releases))
+            ZakoStatusCard(actions, enabled)
+            TextButton(actions.installShizuku, enabled = enabled) {
+                Text(tr(R.string.install_shizuku_offline))
             }
         } else {
             BodyText(tr(R.string.guide_install_done))

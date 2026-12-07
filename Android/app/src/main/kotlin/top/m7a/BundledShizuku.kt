@@ -10,8 +10,12 @@ internal const val BUNDLED_SHIZUKU_APK = "shizuku/Shizuku.apk"
 internal const val BUNDLED_SHIZUKU_COMPAT_APK = "shizuku-compat/Shizuku.apk"
 private val shizukuApkLock = Any()
 
+/**
+ * 内置包只作无网兜底。在线安装已换成用户自己的 Zako 仓库，见 ZakoShizuku.kt；
+ * releaseUrl 仅保留给「查看仓库」入口，不再用于下载逻辑。
+ */
 internal enum class BundledShizuku(val assetPath: String, val cacheName: String, val releaseUrl: String) {
-    OFFICIAL(BUNDLED_SHIZUKU_APK, "Shizuku.apk", "https://github.com/RikkaApps/Shizuku/releases/latest"),
+    OFFICIAL(BUNDLED_SHIZUKU_APK, "Shizuku.apk", ZAKO_REPO_URL),
     ANDROID17(
         BUNDLED_SHIZUKU_COMPAT_APK, "Shizuku-compat.apk",
         "https://github.com/thedjchi/Shizuku/releases/tag/v13.7.0-thedjchi",

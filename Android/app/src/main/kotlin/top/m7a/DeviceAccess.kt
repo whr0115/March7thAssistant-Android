@@ -153,6 +153,8 @@ internal class DeviceAccess(private val context: Context, trace: (String) -> Uni
 
     companion object {
         val SHIZUKU_MANAGER_PACKAGES = listOf(
+            // 用户自己的 Shizuku-Zako（当前为 AxManager / Axeron，兼容 Shizuku API）。
+            "frb.axeron.manager",
             "moe.shizuku.privileged.api", // 原版、Shizuku Next 和兼容占位包共用此包名。
             "roro.stellar.manager",
             "kerneldroid.nightzuku",

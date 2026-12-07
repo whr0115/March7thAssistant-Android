@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import top.m7a.Catalog
 import top.m7a.FeedbackFrame
 import top.m7a.GamePreviewSource
@@ -59,6 +60,7 @@ import top.m7a.LogCategory
 import top.m7a.LogEntry
 import top.m7a.GuideMethod
 import top.m7a.Privilege
+import top.m7a.ZakoState
 import top.m7a.R
 import top.m7a.ReportEntry
 import top.m7a.ReportState
@@ -108,6 +110,9 @@ internal class AppActions(
     /** ADB 直连引导页展示的可复制命令，以及「复制」按钮。 */
     val adbDirectCommand: String,
     val copyAdbDirectCommand: () -> Unit,
+    /** 下载用户自己的 Zako 授权服务：检查更新后的状态、开始检查下载、安装已下载包。 */
+    val zakoState: StateFlow<ZakoState>,
+    val installZako: () -> Unit,
 )
 
 /** 不来自任务契约的界面状态。 */

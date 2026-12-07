@@ -97,7 +97,18 @@
 
 正式签名版需打与 `assets/config/version.txt` 一致的 tag 并配置签名密钥 secrets；App 内升级默认走 Gitee，需要把签名版 APK 传到 Gitee Release 才能生效。
 
-打开 App 后按「权限引导」完成 Shizuku 或 Root 授权，再按 [安卓版使用教程](https://m7a.top/docs/#/assets/docs/Android) 配置任务。
+打开 App 后按「权限引导」完成授权，再按 [安卓版使用教程](https://m7a.top/docs/#/assets/docs/Android) 配置任务。
+
+### 授权服务：用你自己的 Zako 仓库
+「权限引导」里的在线安装已经从上游 Shizuku 发布页换成 **[whr0115/Shizuku-Zako](https://github.com/whr0115/Shizuku-Zako)**，点一次会**先检查更新再下载**最新版：读 `ci-output` 分支最新提交号与本地缓存比对，相同直接复用已下载的安装包，不同才下约 43 MB 的新包；查不到版本也会直接下当前最新版。下载源优先 `raw.githubusercontent.com`，失败自动换备用地址。安装包落到已有的 `shizuku-install/` 缓存目录，用现有 FileProvider 安装，不新增权限。
+
+> 该仓库当前实际是 **AxManager / Axeron 管理器**（包名 `frb.axeron.manager`），不是原版 Shizuku；它兼容 Shizuku API，所以小助手可以直接借它的权限。小助手已把这个包名加进识别列表和 `AndroidManifest.xml` 的 `<queries>`。
+
+**怎么用（这东西功能比较多）**：装好打开 Zako → 主页选「无线调试」→ 它自动等 Wi‑Fi 并打开开发者选项 / USB 调试 / 无线调试 → 下拉通知栏，在它的通知输入框里填系统给的 6 位配对码 → 点「启动」看到服务运行中 → 回小助手点「重新检测并授权」。全程不用电脑。别的激活方式还有：电脑 `adb shell`、浏览器 `axmanager.app/activate`、OTG 用另一台手机、TCP 调试、已 Root 直接启动、开机自启。里面除了授权还有：主页（服务状态 / 启动方式 / 签名徽章 / 唤醒锁）、已授权程序（按应用放行、强停、权限管理）、Shell（QuickShell / axsh）、Magisk 风格插件与 WebUI、系统设置编辑器。
+
+注意：Android 8.0+ 可用，无线调试要 Android 11+；3.0 起权限按应用签名证书绑定，撤销即失效；少数老 Shizuku 客户端仍要求「装了」原版 Shizuku 应用（不用运行）；重启后要回 Zako 再点一次「启动」。引导页有可展开的「Zako / AxManager 怎么用」写全了这些步骤。
+
+**离线兜底**：没网或下载失败时，仍可用内置的通用 Shizuku 兼容包（Android 17 用 thedjchi 13.7.0 兼容包），按钮已明确标注为兜底，不再是默认出口。
 
 ---
 

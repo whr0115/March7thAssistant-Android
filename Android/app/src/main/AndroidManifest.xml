@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
+        <package android:name="frb.axeron.manager" />
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="roro.stellar.manager" />
         <package android:name="kerneldroid.nightzuku" />
