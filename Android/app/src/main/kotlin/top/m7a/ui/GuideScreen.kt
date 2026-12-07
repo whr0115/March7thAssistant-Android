@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import top.m7a.BundledShizuku
+import top.m7a.GuideMethod
 import top.m7a.PermissionState
 import top.m7a.Privilege
 import top.m7a.R
@@ -48,13 +49,10 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BodyText(tr(R.string.guide_intro), Modifier.padding(horizontal = 4.dp))
+            BodyText(tr(R.string.guide_method_auto_hint), Modifier.padding(horizontal = 4.dp))
             Segmented(
-                listOf(
-                    Privilege.SHIZUKU to tr(R.string.method_shizuku),
-                    Privilege.ROOT to tr(R.string.method_root),
-                    Privilege.ADB_DIRECT to tr(R.string.method_adb_direct),
-                ),
-                state.privilege, actions.selectPrivilege, enabled = !state.busy,
+                orderedMethods(state).map { it to tr(it.label) },
+                state.method, actions.selectMethod, enabled = !state.busy,
             )
             if (state.busy) {
                 Notice(tr(R.string.guide_locked), tone = Tone.WARNING)
@@ -62,10 +60,11 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
             PanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        tr(when (state.privilege) {
-                            Privilege.SHIZUKU -> R.string.guide_shizuku_heading
-                            Privilege.ROOT -> R.string.guide_root_heading
-                            Privilege.ADB_DIRECT -> R.string.guide_adb_direct_heading
+                        tr(when (state.method) {
+                            GuideMethod.SHIZUKU -> R.string.guide_shizuku_heading
+                            GuideMethod.WIRELESS -> R.string.guide_wireless_heading
+                            GuideMethod.ROOT -> R.string.guide_root_heading
+                            GuideMethod.COMMAND -> R.string.guide_adb_direct_heading
                         }),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     )
@@ -75,19 +74,21 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                     )
                 }
                 BodyText(
-                    tr(when (state.privilege) {
-                        Privilege.SHIZUKU -> R.string.guide_shizuku_about
-                        Privilege.ROOT -> R.string.guide_root_about
-                        Privilege.ADB_DIRECT -> R.string.guide_adb_direct_about
+                    tr(when (state.method) {
+                        GuideMethod.SHIZUKU -> R.string.guide_shizuku_about
+                        GuideMethod.WIRELESS -> R.string.guide_wireless_about
+                        GuideMethod.ROOT -> R.string.guide_root_about
+                        GuideMethod.COMMAND -> R.string.guide_adb_direct_about
                     }),
                     Modifier.padding(top = 4.dp, bottom = 16.dp),
                 )
-                when (state.privilege) {
-                    Privilege.SHIZUKU -> ShizukuSteps(
+                when (state.method) {
+                    GuideMethod.SHIZUKU -> ShizukuSteps(
                         state.permission, device, !state.busy, actions, state.shizukuAndroid17Warning
                     )
-                    Privilege.ROOT -> RootSteps(state.permission, !state.busy, actions)
-                    Privilege.ADB_DIRECT -> AdbDirectSteps(state.permission, device, !state.busy, actions)
+                    GuideMethod.WIRELESS -> WirelessSteps(state.permission, device, !state.busy, actions)
+                    GuideMethod.ROOT -> RootSteps(state.permission, !state.busy, actions)
+                    GuideMethod.COMMAND -> AdbDirectSteps(state.permission, device, !state.busy, actions)
                 }
             }
             if (ready) {
@@ -139,6 +140,61 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
     }
 }
 
+/** 按本机检测结果排：有 Shizuku 它第一，有 Root 它第一，都没有无线调试第一；命令永远垫底。 */
+private fun orderedMethods(state: TaskState): List<GuideMethod> = when {
+    state.shizukuDetected -> listOf(
+        GuideMethod.SHIZUKU, GuideMethod.WIRELESS, GuideMethod.ROOT, GuideMethod.COMMAND
+    )
+    state.rootDetected -> listOf(
+        GuideMethod.ROOT, GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.COMMAND
+    )
+    else -> listOf(
+        GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.ROOT, GuideMethod.COMMAND
+    )
+}
+
+private val GuideMethod.label: Int
+    get() = when (this) {
+        GuideMethod.SHIZUKU -> R.string.method_shizuku
+        GuideMethod.WIRELESS -> R.string.method_wireless
+        GuideMethod.ROOT -> R.string.method_root
+        GuideMethod.COMMAND -> R.string.method_command
+    }
+
+/** 无需电脑：内置 Shizuku + 无线调试，在通知栏输入配对码完成激活。 */
+@Composable
+private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
+    val ready = permission == PermissionState.READY
+    Notice(tr(R.string.wireless_self_contained_notice), tone = Tone.SUCCESS)
+    StepItem(1, tr(R.string.wireless_step_install_title), if (ready) StepState.DONE else StepState.CURRENT) {
+        BodyText(tr(R.string.wireless_step_install_body), Modifier.padding(top = 4.dp))
+        StepButton(tr(R.string.install_shizuku_offline), actions.installShizuku, enabled = enabled)
+        TextButton(actions.downloadShizuku, enabled = enabled) {
+            Text(tr(R.string.shizuku_releases))
+        }
+    }
+    StepItem(2, tr(R.string.wireless_step_enable_title), if (ready) StepState.DONE else StepState.PENDING) {
+        BodyText(tr(R.string.wireless_step_enable_body, device.release), Modifier.padding(top = 4.dp))
+        TextButton(actions.openDeveloperSettings, enabled = enabled) {
+            Text(tr(R.string.adb_direct_open_developer))
+        }
+    }
+    StepItem(3, tr(R.string.wireless_step_pair_title), if (ready) StepState.DONE else StepState.PENDING) {
+        BodyText(tr(R.string.wireless_step_pair_body), Modifier.padding(top = 4.dp))
+        TextButton(actions.openShizuku, enabled = enabled) {
+            Text(tr(R.string.open_shizuku))
+        }
+    }
+    StepItem(4, tr(R.string.wireless_step_start_title), if (ready) StepState.DONE else StepState.PENDING, last = true) {
+        BodyText(tr(R.string.wireless_step_start_body), Modifier.padding(top = 4.dp))
+        StepButton(tr(R.string.wireless_recheck), actions.requestPermission, enabled = enabled)
+    }
+    Notice(tr(R.string.wireless_reboot_hint), Modifier.padding(top = 10.dp), tone = Tone.WARNING)
+    if (device.sdk < 30) {
+        Notice(tr(R.string.wireless_sdk_too_old), Modifier.padding(top = 8.dp), tone = Tone.ERROR)
+    }
+}
+
 @Composable
 private fun AdbDirectSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
     val ready = permission == PermissionState.READY
@@ -157,7 +213,7 @@ private fun AdbDirectSteps(permission: PermissionState, device: DeviceInfo, enab
         }
         BodyText(tr(R.string.adb_direct_command_hint), Modifier.padding(top = 8.dp))
     }
-    StepItem(2, tr(R.string.adb_direct_step_wireless_title), StepState.PENDING, last = true) {
+    StepItem(2, tr(R.string.command_step_wireless_title), StepState.PENDING, last = true) {
         BodyText(tr(R.string.adb_direct_step_wireless_body, device.release))
         TextButton(actions.openDeveloperSettings, enabled = enabled) {
             Text(tr(R.string.adb_direct_open_developer))

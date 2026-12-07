@@ -57,6 +57,7 @@ import top.m7a.FeedbackFrame
 import top.m7a.GamePreviewSource
 import top.m7a.LogCategory
 import top.m7a.LogEntry
+import top.m7a.GuideMethod
 import top.m7a.Privilege
 import top.m7a.R
 import top.m7a.ReportEntry
@@ -74,6 +75,8 @@ internal class AppActions(
     val selectTask: (TaskId) -> Unit,
     val updateConfig: (TaskConfig) -> Unit,
     val selectPrivilege: (Privilege) -> Unit,
+    /** 引导页四档的选中；无线调试与 Shizuku 共用执行路径，但要分开显示和排序。 */
+    val selectMethod: (GuideMethod) -> Unit,
     val requestPermission: () -> Unit,
     val openShizuku: () -> Unit,
     val installShizuku: () -> Unit,

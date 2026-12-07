@@ -16,6 +16,18 @@ import java.util.concurrent.TimeUnit
 
 enum class Privilege { SHIZUKU, ROOT, ADB_DIRECT }
 
+/**
+ * 授权引导页里可见的四种「办理方式」。执行时仍只落到三个 Privilege：
+ * WIRELESS 走内置 Shizuku 的无线调试激活（和 SHIZUKU 同一条执行路径），
+ * COMMAND 是兜底的手动命令直连。分开只为让界面能按检测结果动态排序。
+ */
+enum class GuideMethod(val privilege: Privilege) {
+    SHIZUKU(Privilege.SHIZUKU),
+    ROOT(Privilege.ROOT),
+    WIRELESS(Privilege.SHIZUKU),
+    COMMAND(Privilege.ADB_DIRECT),
+}
+
 /** ADB 直连的固定本机端口。只绑 127.0.0.1，外部机器连不上。 */
 const val ADB_DIRECT_PORT = 27333
 enum class PermissionState { NOT_CHECKED, CHECKING, NOT_INSTALLED, NOT_RUNNING, NOT_AUTHORIZED, READY }

@@ -65,6 +65,24 @@
 
     <!-- 权限 -->
     <string name="method_adb_direct">ADB 直连</string>
+    <string name="method_wireless">无线调试</string>
+    <string name="method_command">命令直连</string>
+    <string name="guide_method_auto_hint">已按这台手机的情况自动排好：检测到 Shizuku 就把它放第一，检测到 Root 就把它放第一，两个都没有就用「无线调试」（全程不用电脑）。要复制命令的兜底方式永远在最后，随时可以手动切换。</string>
+    <string name="guide_wireless_heading">无线调试（无需电脑）</string>
+    <string name="guide_wireless_about">小助手自带 Shizuku 安装包。装好后用手机自己的「无线调试」、在通知栏输入配对码就能完成激活，激活后小助手借到的权限和装 Shizuku 完全一样，全程不需要电脑、不需要数据线。</string>
+    <string name="wireless_self_contained_notice">这一步由小助手内置的那份 Shizuku 完成，不是让你另去下载别的应用；配对码由你自己在通知栏里输入，小助手不读取系统弹窗、不碰回环 adbd。</string>
+    <string name="wireless_step_install_title">① 安装小助手自带的授权服务</string>
+    <string name="wireless_step_install_body">点「离线安装」即可，安装包已经打在这个 APK 里。若系统提示，允许小助手安装未知应用后返回再点一次。已经有 Shizuku / Sui 的可以跳过。</string>
+    <string name="wireless_step_enable_title">② 打开无线调试</string>
+    <string name="wireless_step_enable_body">连上 Wi-Fi → 设置 → 开发者选项 → 打开「无线调试」。Android 11 及以上才有这一项（当前是 Android %1$s）。</string>
+    <string name="wireless_step_pair_title">③ 在通知栏输入配对码</string>
+    <string name="wireless_step_pair_body">点开无线调试里的「使用配对码配对设备」，系统会显示 6 位数字和端口；打开刚装好的授权服务点「配对」，下拉通知栏，在它的通知输入框里把这 6 位数字填进去。配对码几分钟过期，过期就重新点一次。</string>
+    <string name="wireless_step_start_title">④ 启动并回到小助手授权</string>
+    <string name="wireless_step_start_body">在授权服务里点「启动」，看到「正在运行」后回到本页点「重新检测」，再点「授权」允许小助手使用。完成后首页就能直接开始任务。</string>
+    <string name="wireless_recheck">重新检测并授权</string>
+    <string name="wireless_reboot_hint">手机重启后授权服务会停，回到它里面再点一次「启动」即可，不用重新配对。</string>
+    <string name="wireless_sdk_too_old">当前系统低于 Android 11，没有无线调试。请改用 Shizuku（电脑 ADB 启动）或最底部的命令直连。</string>
+    <string name="command_step_wireless_title">② 兜底：这条命令也能走无线调试</string>
     <string name="method_shizuku">Shizuku</string>
     <string name="method_root">Root</string>
     <string name="permission_unchecked">未检查</string>

@@ -76,6 +76,12 @@ data class TaskState(
     val honorSmartResolutionPrompt: Boolean = false,
     /** 仅 OPPO / 一加 / 真我设备 Shizuku 模式未确认开启「禁止权限监控」且本轮触发异常时为真。 */
     val oplusPermissionMonitoringPrompt: Boolean = false,
+    /** 引导页当前展示的办理方式；与 privilege 可以一对多（无线调试也是 SHIZUKU）。 */
+    val method: GuideMethod = GuideMethod.SHIZUKU,
+    /** 自动检测：装了 Shizuku / Sui 等兼容服务。 */
+    val shizukuDetected: Boolean = false,
+    /** 自动检测：设备具备 Root 能力（已验证过或常见 su 路径存在）。 */
+    val rootDetected: Boolean = false,
 ) {
     val busy: Boolean
         get() = service == ServiceState.RECOVERING || phase in setOf(
@@ -128,6 +134,7 @@ class TaskController private constructor(private val context: Context) {
     private val stateData = MutableStateFlow(
         TaskState(
             privilege = savedPrivilege(),
+            method = savedMethod(),
             task = TaskId.entries.firstOrNull { it.name == prefs.getString(KEY_TASK, null) } ?: TaskId.ROUTINE,
             config = decodeTaskConfig(prefs.getString(KEY_CONFIG, null)),
             lastDailyDone = prefs.getLong(KEY_DAILY_DONE, 0).takeIf { it > 0 },
@@ -176,6 +183,14 @@ class TaskController private constructor(private val context: Context) {
         }
         worker.execute(usage::recoverInterrupted)
         refreshPermission()
+        // 首次打开按本机实际能力自动把最省事的方式放第一位；用户手动点过之后
+        // 写进 KEY_METHOD，重启也不再被自动覆盖（顺序仍每次按检测动态排）。
+        if (!prefs.contains(KEY_METHOD)) {
+            val picked = autoMethod()
+            prefs.edit().putString(KEY_METHOD, picked.name)
+                .putString(KEY_PRIVILEGE, picked.privilege.name).apply()
+            stateData.update { it.copy(method = picked, privilege = picked.privilege) }
+        }
         if (marker.baseFile.exists()) {
             stateData.update { it.copy(phase = TaskPhase.FAILED, errorCode = "interrupted") }
             recover()
@@ -228,11 +243,34 @@ class TaskController private constructor(private val context: Context) {
         val manager = if (privilege == Privilege.SHIZUKU && Build.VERSION.SDK_INT >= 37 && permission != PermissionState.READY) {
             context.readShizukuManager(SHIZUKU_MANAGER_PACKAGE)
         } else null
+        val (shizuku, root) = detectPrivileges()
         return state.copy(
             privilege = privilege, permission = permission,
+            shizukuDetected = shizuku, rootDetected = root,
             shizukuAndroid17Warning = needsAndroid17ShizukuWarning(Build.VERSION.SDK_INT, manager, permission),
             installedClients = installedClients(),
         )
+    }
+
+    /** 被动检测，不弹 Root 授权框、不启动任何服务；只用于引导页排序。 */
+    private fun detectPrivileges(): Pair<Boolean, Boolean> {
+        val shizuku = runCatching {
+            access.state(Privilege.SHIZUKU) != PermissionState.NOT_INSTALLED
+        }.getOrDefault(false)
+        val root = prefs.getBoolean(KEY_ROOT_VERIFIED, false) ||
+            runCatching { access.state(Privilege.ROOT) == PermissionState.READY }.getOrDefault(false) ||
+            ROOT_BINARIES.any { File(it).canExecute() }
+        return shizuku to root
+    }
+
+    /** 有 Shizuku 优先，其次 Root，都没有就把无线调试放第一；命令直连永远垫底。 */
+    private fun autoMethod(): GuideMethod {
+        val (shizuku, root) = detectPrivileges()
+        return when {
+            shizuku -> GuideMethod.SHIZUKU
+            root -> GuideMethod.ROOT
+            else -> GuideMethod.WIRELESS
+        }
     }
 
     private fun installedClients() =
@@ -244,6 +282,10 @@ class TaskController private constructor(private val context: Context) {
     private fun savedPrivilege(): Privilege =
         runCatching { Privilege.valueOf(prefs.getString(KEY_PRIVILEGE, null).orEmpty()) }
             .getOrDefault(if (prefs.getBoolean("root", false)) Privilege.ROOT else Privilege.SHIZUKU)
+
+    private fun savedMethod(): GuideMethod =
+        runCatching { GuideMethod.valueOf(prefs.getString(KEY_METHOD, null).orEmpty()) }
+            .getOrDefault(if (prefs.getBoolean("root", false)) GuideMethod.ROOT else GuideMethod.SHIZUKU)
 
     /** 每台设备生成一次，写进引导页给用户的 adb 命令里；不是每轮随机，避免反复复制命令。 */
     internal val adbDirectToken: String
@@ -262,17 +304,27 @@ class TaskController private constructor(private val context: Context) {
                 "--port $ADB_DIRECT_PORT; sleep 1; done' >/dev/null 2>&1 &\""
         }
 
-    fun selectPrivilege(privilege: Privilege): Boolean {
+    fun selectMethod(method: GuideMethod): Boolean {
         if (state.value.busy) return false
+        val privilege = method.privilege
         val edit = prefs.edit()
             .putBoolean("root", privilege == Privilege.ROOT)
             .putString(KEY_PRIVILEGE, privilege.name)
+            .putString(KEY_METHOD, method.name)
         if (privilege == Privilege.ROOT && !prefs.contains(KEY_ROOT_VERIFIED)) edit.putBoolean(KEY_ROOT_VERIFIED, false)
         edit.apply()
-        stateData.update { checkedPermission(it, privilege) }
+        stateData.update { checkedPermission(it.copy(method = method), privilege) }
         recover()
         return true
     }
+
+    fun selectPrivilege(privilege: Privilege): Boolean = selectMethod(
+        when (privilege) {
+            Privilege.SHIZUKU -> GuideMethod.SHIZUKU
+            Privilege.ROOT -> GuideMethod.ROOT
+            Privilege.ADB_DIRECT -> GuideMethod.COMMAND
+        }
+    )
 
     fun requestPermission() {
         if (state.value.busy) return
@@ -1126,6 +1178,11 @@ class TaskController private constructor(private val context: Context) {
         private const val KEY_ECHO_DONE = "last-echo-done"
         private const val KEY_SEEN_CODES = "seen-redemption-codes"
         private const val KEY_PRIVILEGE = "selected-privilege"
+        private const val KEY_METHOD = "selected-guide-method"
+        private val ROOT_BINARIES = listOf(
+            "/system/bin/su", "/system/xbin/su", "/sbin/su",
+            "/data/adb/ksu/bin/su", "/data/adb/magisk/su",
+        )
         private const val KEY_ADB_DIRECT_TOKEN = "adb-direct-token"
         private const val KEY_NEW_CODES_CHECKED = "new-codes-checked-at"
         private const val NEW_CODES_INTERVAL_MS = 6 * 60 * 60 * 1000L

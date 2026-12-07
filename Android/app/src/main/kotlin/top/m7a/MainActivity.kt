@@ -271,6 +271,7 @@ class MainActivity : ComponentActivity() {
         selectTask = { controller.selectTask(it) },
         updateConfig = { controller.updateConfig(it) },
         selectPrivilege = { controller.selectPrivilege(it) },
+        selectMethod = { controller.selectMethod(it) },
         requestPermission = controller::requestPermission,
         openShizuku = {
             open(DeviceAccess.SHIZUKU_MANAGER_PACKAGES.firstNotNullOfOrNull {
