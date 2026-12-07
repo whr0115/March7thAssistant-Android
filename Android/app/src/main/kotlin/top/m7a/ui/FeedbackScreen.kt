@@ -74,7 +74,7 @@ private val frameFormat = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
 
 private fun Long.format(pattern: DateTimeFormatter): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(pattern)
 
-/** 把最近一轮发给开发者：一键上报换一个编号，也可以打成文件自己分享或保存。 */
+/** 默认把最近一轮变成可粘贴的纯文本；zip 完整包和上游上报都是次要选项。 */
 @Composable
 internal fun FeedbackScreen(
     state: TaskState,
@@ -173,35 +173,48 @@ internal fun FeedbackScreen(
 
             Spacer(Modifier.height(4.dp))
             BigActionButton(
-                when {
-                    sending != null && sending.total > 0 -> tr(R.string.feedback_uploading_progress, sending.done + 1, sending.total)
-                    sending != null -> tr(R.string.feedback_uploading)
-                    sentCode != null -> tr(R.string.feedback_uploaded)
-                    failed != null -> tr(R.string.feedback_retry)
-                    else -> tr(R.string.feedback_upload)
-                },
-                { actions.uploadReport(withFrames, note) },
-                icon = if (sentCode != null) M7Icons.Check else M7Icons.Upload,
-                enabled = ready && record != null && sentCode == null && report !is ReportState.Sending && !packing,
-                loading = sending != null,
+                tr(R.string.feedback_copy_text),
+                { actions.copyFeedbackText(withFrames, note) },
+                icon = M7Icons.Logs,
+                enabled = ready && !packing,
+                loading = packing,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
-                    { actions.shareFeedback(withFrames) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready && !packing,
+                    { actions.saveFeedbackText(withFrames, note) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready && !packing,
                 ) {
-                    Icon(M7Icons.Share, null, Modifier.size(18.dp))
+                    Icon(M7Icons.Download, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tr(R.string.feedback_share), maxLines = 1)
+                    Text(tr(R.string.feedback_save_text), maxLines = 1)
                 }
                 OutlinedButton(
                     { actions.saveFeedback(withFrames) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready && !packing,
                 ) {
                     Icon(M7Icons.Download, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tr(R.string.feedback_save), maxLines = 1)
+                    Text(tr(R.string.feedback_save_zip), maxLines = 1)
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    { actions.shareFeedback(withFrames) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = ready && !packing,
+                ) {
+                    Icon(M7Icons.Share, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr(R.string.feedback_share_zip), maxLines = 1)
+                }
+                OutlinedButton(
+                    { actions.uploadReport(withFrames, note) }, Modifier.weight(1f).heightIn(min = 48.dp),
+                    enabled = ready && record != null && sentCode == null && report !is ReportState.Sending && !packing,
+                ) {
+                    Icon(M7Icons.Upload, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(tr(R.string.feedback_upload), maxLines = 1)
+                }
+            }
+            if (sending != null) Notice(tr(R.string.feedback_uploading), tone = Tone.NEUTRAL)
             BodyText(tr(R.string.feedback_where), Modifier.padding(horizontal = 4.dp))
+            Notice(tr(R.string.feedback_upstream_notice), tone = Tone.WARNING, icon = M7Icons.Warning)
 
             if (history.isNotEmpty()) {
                 SectionLabel(tr(R.string.feedback_history))

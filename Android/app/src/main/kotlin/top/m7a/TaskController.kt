@@ -521,6 +521,23 @@ class TaskController private constructor(private val context: Context) {
     /** 在 I/O 线程调用，读最近一轮保存的出错画面。 */
     internal fun feedbackFrames(): List<FeedbackFrame> = readFeedbackFrames(framesDir)
 
+    /** 在 I/O 线程调用：生成可直接粘贴到对话里的纯文本反馈，已脱敏、带日志尾部。 */
+    internal fun writeFeedbackText(output: OutputStream, includeFrames: Boolean, note: String) {
+        val snapshot = state.value
+        val environment = context.environmentSnapshot(
+            snapshot.privilege, snapshot.permission, snapshot.config.gameClient,
+            honorSmartResolutionConfirmed = honorSmartResolutionConfirmedOrNull(),
+            oplusPermissionMonitoringConfirmed = oplusPermissionMonitoringConfirmedOrNull(),
+        )
+        synchronized(logLock) {
+            val sources = FeedbackSources(
+                recordData.value, logFile, diagnostics.files(), readFeedbackFrames(framesDir),
+                environment, snapshot.config.feedbackSettings(),
+            )
+            writeFeedbackPlainText(output, sources, includeFrames, note)
+        }
+    }
+
     /** 在后台线程调用，把最近一轮打成待上传的报告写进 directory。内容和反馈文件是同一份。 */
     internal fun prepareReport(directory: File, runId: String, includeFrames: Boolean, note: String): ReportPackage {
         val snapshot = state.value

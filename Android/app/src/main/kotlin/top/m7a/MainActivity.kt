@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import top.m7a.ui.App
 import top.m7a.ui.AndroidAppUpdater
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
     private var preparingShizukuInstall = false
     private var packingFeedback by mutableStateOf(false)
     private var feedbackWithFrames = true
+    private var feedbackNote = ""
 
     private val notificationRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         refreshNotifications()
@@ -95,6 +97,9 @@ class MainActivity : ComponentActivity() {
     }
     private val feedbackRequest = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { target ->
         if (target != null) saveFeedback(target)
+    }
+    private val textFeedbackRequest = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { target ->
+        if (target != null) saveFeedback(target, asText = true)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -311,6 +316,8 @@ class MainActivity : ComponentActivity() {
                 .onFailure { toast(R.string.no_app_to_open) }
         },
         shareFeedback = ::shareFeedback,
+        copyFeedbackText = ::copyFeedbackText,
+        saveFeedbackText = ::saveFeedbackText,
         uploadReport = ::uploadReport,
         copyReportCode = ::copyReportCode,
         dismissReport = { reporter.dismiss() },
@@ -388,21 +395,63 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun saveFeedback(target: Uri) {
+    private fun saveFeedback(target: Uri, asText: Boolean = false) {
         if (packingFeedback) return
         packingFeedback = true
         lifecycleScope.launch {
             try {
                 val saved = withContext(Dispatchers.IO) {
                     runCatching {
-                        checkNotNull(contentResolver.openOutputStream(target)).use { controller.writeFeedback(it, feedbackWithFrames) }
+                        checkNotNull(contentResolver.openOutputStream(target)).use { stream ->
+                            if (asText) {
+                                controller.writeFeedbackText(stream, feedbackWithFrames, feedbackNote)
+                            } else {
+                                controller.writeFeedback(stream, feedbackWithFrames)
+                            }
+                        }
                     }.isSuccess
                 }
-                toast(if (saved) R.string.feedback_saved else R.string.feedback_failed)
+                toast(if (saved) {
+                    if (asText) R.string.feedback_text_saved else R.string.feedback_saved
+                } else R.string.feedback_failed)
             } finally {
                 packingFeedback = false
             }
         }
+    }
+
+    /** 默认出口：整段反馈进剪贴板，直接粘贴给维护者 / AI 助手，不用解压、不用找文件。 */
+    private fun copyFeedbackText(withFrames: Boolean, note: String) {
+        if (packingFeedback) return
+        packingFeedback = true
+        lifecycleScope.launch {
+            try {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ByteArrayOutputStream().use { out ->
+                            controller.writeFeedbackText(out, withFrames, note)
+                            out.toString("UTF-8")
+                        }
+                    }.getOrNull()
+                }
+                val copied = text != null && runCatching {
+                    getSystemService(ClipboardManager::class.java).setPrimaryClip(
+                        ClipData.newPlainText(tr(R.string.feedback_text_label), text)
+                    )
+                }.isSuccess
+                toast(if (copied) R.string.feedback_text_copied else R.string.feedback_failed)
+            } finally {
+                packingFeedback = false
+            }
+        }
+    }
+
+    /** 单个 .txt，比 zip 轻，能用任意文件/聊天 App 发出来。 */
+    private fun saveFeedbackText(withFrames: Boolean, note: String) {
+        feedbackWithFrames = withFrames
+        feedbackNote = note
+        runCatching { textFeedbackRequest.launch(feedbackTextFileName(System.currentTimeMillis())) }
+            .onFailure { toast(R.string.no_app_to_open) }
     }
 
     /** 打包到缓存目录再交给系统分享面板，可以直接发到 QQ 群。 */
@@ -438,7 +487,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 一键上报最近一轮。任务进行中和演示模式下不上报。 */
+    /** 次要通道：上报到上游原项目的 api.m7a.top，不是本二改维护者。任务进行中和演示模式下不上报。 */
     private fun uploadReport(withFrames: Boolean, note: String) {
         val record = controller.lastRun.value ?: return
         if (demoMode || controller.state.value.busy) return

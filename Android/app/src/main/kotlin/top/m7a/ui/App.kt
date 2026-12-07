@@ -96,7 +96,10 @@ internal class AppActions(
     /** 打包反馈文件后交给系统分享或保存，参数表示是否附带出错画面。 */
     val saveFeedback: (Boolean) -> Unit,
     val shareFeedback: (Boolean) -> Unit,
-    /** 一键上报最近一轮：是否附带出错画面和补充说明。 */
+    /** 复制成可直接粘贴的纯文本反馈 / 保存单个 .txt；参数：是否附画面、补充说明。 */
+    val copyFeedbackText: (Boolean, String) -> Unit,
+    val saveFeedbackText: (Boolean, String) -> Unit,
+    /** 次要选项：上报到上游原项目通道（非本二改维护者）。 */
     val uploadReport: (Boolean, String) -> Unit,
     val copyReportCode: (String) -> Unit,
     val dismissReport: () -> Unit,

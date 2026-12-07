@@ -10,6 +10,7 @@ import android.os.StatFs
 import android.view.Display
 import androidx.core.content.FileProvider
 import rikka.shizuku.Shizuku
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.time.Instant
@@ -22,6 +23,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /*
+ * 反馈出口有两类：可粘贴的纯文本（默认，给二改维护者 / AI 助手）和 zip 完整包（带截图）。
+ * 原来的「一键上报」走上游 api.m7a.top，只作为次要选项保留并明确标注。
+ *
  * 反馈文件：本轮日志、出错画面和手机信息打成一个 zip，由用户自己保存或分享出去。
  * 出错画面在 Python 端遮过 UID 才落盘，日志在这里按 utils/privacy.py 的同一套规则再查一遍。
  */
@@ -321,6 +325,10 @@ private val readableTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Lo
 internal fun feedbackFileName(now: Long, zone: ZoneId = ZoneId.systemDefault()): String =
     "march7th-android-feedback-${Instant.ofEpochMilli(now).atZone(zone).format(fileTime)}.zip"
 
+/** 单文件纯文本反馈，比 zip 轻，能直接粘贴进对话、也能用任意 App 发出来。 */
+internal fun feedbackTextFileName(now: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+    "march7th-android-feedback-${Instant.ofEpochMilli(now).atZone(zone).format(fileTime)}.txt"
+
 /** 写出反馈 zip。流由调用者关闭；includeFrames 为 false 时不放出错画面。 */
 internal fun writeFeedbackZip(
     output: OutputStream,
@@ -383,6 +391,51 @@ private fun ZipOutputStream.putScrubbedText(name: String, files: List<File>, max
 }
 
 private fun Map<*, *>.child(key: String): Map<*, *> = this[key] as? Map<*, *> ?: emptyMap<String, Any?>()
+
+/**
+ * 纯文本反馈：打开就是能读懂的一页，不需要解压。
+ * 只放摘要 + 用户补充说明 + 日志/诊断尾部 + 设置摘要，长度控制在能整段粘贴的范围；
+ * 出错画面本身放不进文本，需要时仍用 zip。所有内容再过一遍脱敏。
+ */
+internal fun writeFeedbackPlainText(
+    output: OutputStream,
+    sources: FeedbackSources,
+    includeFrames: Boolean,
+    note: String,
+    now: Long = System.currentTimeMillis(),
+    zone: ZoneId = ZoneId.systemDefault(),
+) {
+    val frames = if (includeFrames) sources.frames else emptyList()
+    val text = buildString {
+        appendLine("三月七小助手安卓版 · 反馈（复制整段粘贴给维护者 / AI 助手即可）")
+        appendLine("这是非官方二改版本，与原作者及上游项目无关；这段文本不会自动上传到任何服务器。")
+        appendLine()
+        if (note.isNotBlank()) {
+            appendLine("补充说明：${note.trim()}")
+            appendLine()
+        }
+        append(feedbackSummary(sources, frames, now, zone))
+        appendLine()
+        appendLine("—— 最近运行日志（末 160 行）——")
+        val log = ByteArrayOutputStream()
+        writeScrubbedText(log, listOf(sources.runLog), 64L * 1024)
+        val lines = log.toString("UTF-8").lines()
+        val tail = lines.takeLast(160)
+        if (lines.size > tail.size) appendLine("（前面 ${lines.size - tail.size} 行省略，完整日志在 zip 包里）")
+        tail.forEach(::appendLine)
+        appendLine()
+        appendLine("—— 诊断详情（末 60 行）——")
+        val diag = ByteArrayOutputStream()
+        writeScrubbedText(diag, sources.diagnostics, 32L * 1024)
+        diag.toString("UTF-8").lines().takeLast(60).forEach(::appendLine)
+        appendLine()
+        appendLine("—— 设置摘要 ——")
+        appendLine(sources.settings.take(6000))
+        appendLine()
+        appendLine("需要带截图（UID 已遮挡）的完整包：点「保存 zip」或「分享 zip」。")
+    }
+    output.write(scrubPrivateText(text).toByteArray(Charsets.UTF_8))
+}
 
 /** summary.txt：开发者打开压缩包先看的一页。 */
 internal fun feedbackSummary(sources: FeedbackSources, frames: List<FeedbackFrame>, now: Long, zone: ZoneId): String {
