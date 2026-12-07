@@ -127,7 +127,7 @@ class TaskController private constructor(private val context: Context) {
     // 偏好键与早期版本不同名，旧键留在文件里也不会被读到。
     private val stateData = MutableStateFlow(
         TaskState(
-            privilege = if (prefs.getBoolean("root", false)) Privilege.ROOT else Privilege.SHIZUKU,
+            privilege = savedPrivilege(),
             task = TaskId.entries.firstOrNull { it.name == prefs.getString(KEY_TASK, null) } ?: TaskId.ROUTINE,
             config = decodeTaskConfig(prefs.getString(KEY_CONFIG, null)),
             lastDailyDone = prefs.getLong(KEY_DAILY_DONE, 0).takeIf { it > 0 },
@@ -241,9 +241,32 @@ class TaskController private constructor(private val context: Context) {
     private fun permissionFor(privilege: Privilege) =
         if (privilege == Privilege.ROOT && rootProbeInFlight.get()) PermissionState.CHECKING else access.state(privilege)
 
+    private fun savedPrivilege(): Privilege =
+        runCatching { Privilege.valueOf(prefs.getString(KEY_PRIVILEGE, null).orEmpty()) }
+            .getOrDefault(if (prefs.getBoolean("root", false)) Privilege.ROOT else Privilege.SHIZUKU)
+
+    /** 每台设备生成一次，写进引导页给用户的 adb 命令里；不是每轮随机，避免反复复制命令。 */
+    internal val adbDirectToken: String
+        get() = prefs.getString(KEY_ADB_DIRECT_TOKEN, null) ?: newToken().also {
+            prefs.edit().putString(KEY_ADB_DIRECT_TOKEN, it).apply()
+        }
+
+    /** 复制到电脑 / 无线调试 / Termux 执行的一次性命令；服务单会话，脚本负责自动重拉。 */
+    internal val adbDirectCommand: String
+        get() {
+            val esc = "\\" + '$'.toString()
+            val pkg = context.packageName
+            return "adb shell \"nohup sh -c 'APK=${esc}(pm path $pkg | cut -d: -f2); " +
+                "while :; do CLASSPATH=${esc}APK app_process /system/bin " +
+                "org.march7th.deviceservice.AppServer ${esc}APK --direct --token $adbDirectToken " +
+                "--port $ADB_DIRECT_PORT; sleep 1; done' >/dev/null 2>&1 &\""
+        }
+
     fun selectPrivilege(privilege: Privilege): Boolean {
         if (state.value.busy) return false
-        val edit = prefs.edit().putBoolean("root", privilege == Privilege.ROOT)
+        val edit = prefs.edit()
+            .putBoolean("root", privilege == Privilege.ROOT)
+            .putString(KEY_PRIVILEGE, privilege.name)
         if (privilege == Privilege.ROOT && !prefs.contains(KEY_ROOT_VERIFIED)) edit.putBoolean(KEY_ROOT_VERIFIED, false)
         edit.apply()
         stateData.update { checkedPermission(it, privilege) }
@@ -253,11 +276,13 @@ class TaskController private constructor(private val context: Context) {
 
     fun requestPermission() {
         if (state.value.busy) return
-        if (state.value.privilege == Privilege.ROOT) {
-            checkRootPermission()
-        } else {
-            runCatching { access.requestShizukuPermission() }
-            refreshPermission()
+        when (state.value.privilege) {
+            Privilege.ROOT -> checkRootPermission()
+            Privilege.ADB_DIRECT -> refreshPermission()
+            Privilege.SHIZUKU -> {
+                runCatching { access.requestShizukuPermission() }
+                refreshPermission()
+            }
         }
     }
 
@@ -712,7 +737,8 @@ class TaskController private constructor(private val context: Context) {
             private set
         internal var record: RunRecord? = null
             private set
-        private val token = newToken()
+        // 直连服务是用户按固定 token 拉起的，本轮必须沿用同一个；其余方式照旧每轮随机。
+        private val token = if (snapshot.privilege == Privilege.ADB_DIRECT) adbDirectToken else newToken()
 
         internal fun execute(): String {
             val wake = context.getSystemService(PowerManager::class.java)
@@ -1099,6 +1125,8 @@ class TaskController private constructor(private val context: Context) {
         private const val KEY_DAILY_DONE = "last-daily-done"
         private const val KEY_ECHO_DONE = "last-echo-done"
         private const val KEY_SEEN_CODES = "seen-redemption-codes"
+        private const val KEY_PRIVILEGE = "selected-privilege"
+        private const val KEY_ADB_DIRECT_TOKEN = "adb-direct-token"
         private const val KEY_NEW_CODES_CHECKED = "new-codes-checked-at"
         private const val NEW_CODES_INTERVAL_MS = 6 * 60 * 60 * 1000L
         private val BUILTIN_REDEMPTION_CODES = listOf(

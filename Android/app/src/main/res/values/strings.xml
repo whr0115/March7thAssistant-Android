@@ -64,9 +64,12 @@
     <string name="tab_settings">设置</string>
 
     <!-- 权限 -->
+    <string name="method_adb_direct">ADB 直连</string>
     <string name="method_shizuku">Shizuku</string>
     <string name="method_root">Root</string>
     <string name="permission_unchecked">未检查</string>
+    <string name="permission_adb_direct_missing">服务未启动</string>
+    <string name="permission_adb_direct_inactive">服务未运行</string>
     <string name="permission_missing">未安装</string>
     <string name="permission_no_root">未找到 Root</string>
     <string name="permission_inactive">未运行</string>
@@ -414,7 +417,23 @@
     <string name="guide_shizuku_heading">通过 Shizuku 授权</string>
     <string name="guide_shizuku_about">Shizuku 无需 Root。也支持 Sui、Stellar 等兼容服务；Stellar 需开启 Shizuku 兼容层，Porter 需安装官方兼容组件。</string>
     <string name="guide_root_heading">通过 Root 授权</string>
-    <string name="guide_root_about">设备已经 Root 时可以用，不需要 Shizuku。</string>
+    <string name="guide_root_about">已 Root 的设备可以直接以 root 身份启动设备端服务，不需要额外安装任何应用。</string>
+    <string name="guide_adb_direct_heading">ADB 直连（不装 Shizuku）</string>
+    <string name="guide_adb_direct_about">用电脑 ADB 或手机「无线调试」起一次设备端服务，之后 App 直接连本机端口，完全不需要 Shizuku。</string>
+    <string name="adb_direct_limit_notice">系统不允许普通 App 自己获得 ADB/shell 权限，所以那条命令必须由你在电脑、无线调试或 Termux 里执行一次；手机重启后要重新执行。App 不会去碰回环 adbd，也不会偷读配对码。</string>
+    <string name="adb_direct_step_pc_title">① 电脑 ADB / Termux 执行一条命令</string>
+    <string name="adb_direct_step_pc_body">下面这条命令会以 shell 身份拉起设备端服务，并带一个自动重拉的循环：每轮任务结束后服务退出，脚本 1 秒后重新拉起，所以只需执行一次。端口只绑 127.0.0.1，外网连不上。</string>
+    <string name="adb_direct_copy_command">复制这条命令</string>
+    <string name="adb_direct_copied">命令已复制，去电脑终端或 Termux 粘贴执行</string>
+    <string name="adb_direct_command_label">ADB 直连命令</string>
+    <string name="adb_direct_command_hint">电脑：USB 连上手机、打开 USB 调试后，在终端粘贴执行。Termux：先装 adb 并连上本机无线调试，再把开头的 adb 换成对应命令执行。执行完回到本页点「重新检测」。</string>
+    <string name="adb_direct_step_wireless_title">② 没有电脑？用无线调试</string>
+    <string name="adb_direct_step_wireless_body">当前系统 Android %1$s。Android 11 及以上可用：开发者选项 → 开启「无线调试」→「使用配对码配对设备」，在电脑上用 adb pair 手机IP:配对端口 输入 6 位配对码，再 adb connect 手机IP:调试端口。连上后回到第①步执行同一条命令（此时命令在电脑上跑）。不用数据线、不用 Shizuku。</string>
+    <string name="adb_direct_open_developer">打开开发者选项</string>
+    <string name="adb_direct_wireless_pair_hint">配对码几分钟就过期，过期了重新点「使用配对码配对设备」即可。部分 ROM 需要先把 Wi-Fi 连上。</string>
+    <string name="adb_direct_recheck">重新检测连接</string>
+    <string name="adb_direct_ready">已连上本机设备端服务，可以回首页开始任务了。</string>
+    <string name="adb_direct_not_ready">还没检测到服务。确认命令已执行、手机没重启，然后点「重新检测」。不用时把循环停掉更省电。</string>
     <string name="guide_install_title">准备授权服务</string>
     <string name="guide_install_detail">使用内置 Shizuku 安装包。若系统要求授权，允许小助手安装未知应用，返回后再点安装。已有 Sui 或 Stellar 时，启动对应服务即可。</string>
     <string name="guide_install_compat_detail">内置的是兼容 Android 17 的 Shizuku 13.7.0（thedjchi 分支，第三方维护）。若系统要求授权，允许小助手安装未知应用，返回后再点安装。已有 Sui 或 Stellar 时，启动对应服务即可。</string>

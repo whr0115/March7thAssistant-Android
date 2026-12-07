@@ -99,6 +99,9 @@ internal class AppActions(
     val dismissReport: () -> Unit,
     val setTelemetryEnabled: (Boolean) -> Unit,
     val openShizukuSettings: () -> Unit,
+    /** ADB 直连引导页展示的可复制命令，以及「复制」按钮。 */
+    val adbDirectCommand: String,
+    val copyAdbDirectCommand: () -> Unit,
 )
 
 /** 不来自任务契约的界面状态。 */

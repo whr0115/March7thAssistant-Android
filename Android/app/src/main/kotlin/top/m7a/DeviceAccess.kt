@@ -9,8 +9,15 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.concurrent.TimeUnit
 
-enum class Privilege { SHIZUKU, ROOT }
+enum class Privilege { SHIZUKU, ROOT, ADB_DIRECT }
+
+/** ADB 直连的固定本机端口。只绑 127.0.0.1，外部机器连不上。 */
+const val ADB_DIRECT_PORT = 27333
 enum class PermissionState { NOT_CHECKED, CHECKING, NOT_INSTALLED, NOT_RUNNING, NOT_AUTHORIZED, READY }
 
 internal class DeviceFailure(val code: String, detail: String? = null) :
@@ -52,16 +59,64 @@ internal interface DeviceLease : Closeable {
     fun diagnostic(reason: String): String = reason
 }
 
+/**
+ * 不装 Shizuku 的直连通道。
+ * 普通 App 不能以 shell UID 起进程，所以服务必须由用户在电脑 ADB / 无线调试 /
+ * Termux 里执行一次命令拉起（见引导页）。App 只做「探测 + 连已存在的服务」，
+ * 不尝试自举 ADB 权限，也不碰回环 adbd。
+ */
+internal class AdbDirectAccess(private val trace: (String) -> Unit = {}) {
+    private fun reachable(): Boolean = runCatching {
+        Socket().use { socket ->
+            socket.connect(
+                InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), ADB_DIRECT_PORT),
+                300,
+            )
+        }
+        true
+    }.getOrDefault(false)
+
+    fun state(): PermissionState =
+        if (reachable()) PermissionState.READY else PermissionState.NOT_RUNNING
+
+    fun open(cancelled: () -> Boolean): DeviceLease {
+        // 一轮跑完后服务会自行退出，循环脚本约 1 秒后拉起新实例；这里等它回来，
+        // 避免紧接着开第二轮时误报「未连接」。
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)
+        while (System.nanoTime() < deadline) {
+            if (cancelled()) throw DeviceFailure("stopped", "ADB 直连等待被取消")
+            if (reachable()) {
+                trace("ADB 直连已连上 127.0.0.1:$ADB_DIRECT_PORT")
+                return object : DeviceLease {
+                    override val port = ADB_DIRECT_PORT
+                    // Python 断开 TCP 后服务自行结束，循环脚本负责重启；这里不需要杀进程。
+                    override fun close() = Unit
+                }
+            }
+            Thread.sleep(250)
+        }
+        throw DeviceFailure(
+            "permission_unavailable",
+            "ADB 直连服务未启动，请先在电脑 / 无线调试 / Termux 执行引导页里的那条命令",
+        )
+    }
+
+    /** 直连模式没有独立的音频恢复进程；设备端实例重启时会自行还原。 */
+    fun recoverAudio() = Unit
+}
+
 internal val Context.deviceServiceLauncher: File
     get() = File(applicationInfo.nativeLibraryDir, "libm7a_launcher.so")
 
 internal class DeviceAccess(private val context: Context, trace: (String) -> Unit) {
     private val root = RootAccess(context.deviceServiceLauncher, trace = trace)
     private val shizuku = ShizukuAccess({ audio -> startShizukuProcess(context, audio, trace) }, trace)
+    private val adbDirect = AdbDirectAccess(trace)
 
-    fun state(privilege: Privilege): PermissionState {
-        if (privilege == Privilege.ROOT) return root.permission
-        return context.shizukuPermission()
+    fun state(privilege: Privilege): PermissionState = when (privilege) {
+        Privilege.ROOT -> root.permission
+        Privilege.SHIZUKU -> context.shizukuPermission()
+        Privilege.ADB_DIRECT -> adbDirect.state()
     }
 
     fun requestShizukuPermission() {
@@ -75,11 +130,13 @@ internal class DeviceAccess(private val context: Context, trace: (String) -> Uni
     fun open(privilege: Privilege, token: String, cancelled: () -> Boolean): DeviceLease = when (privilege) {
         Privilege.SHIZUKU -> shizuku.open(token, cancelled)
         Privilege.ROOT -> root.open(context.applicationInfo.sourceDir, token, cancelled)
+        Privilege.ADB_DIRECT -> adbDirect.open(cancelled)
     }
 
     fun recoverAudio(privilege: Privilege) = when (privilege) {
         Privilege.SHIZUKU -> shizuku.recoverAudio()
         Privilege.ROOT -> root.recoverAudio(context.applicationInfo.sourceDir)
+        Privilege.ADB_DIRECT -> adbDirect.recoverAudio()
     }
 
     companion object {

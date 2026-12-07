@@ -123,14 +123,19 @@ internal val Privilege.title: Int
     get() = when (this) {
         Privilege.SHIZUKU -> R.string.method_shizuku
         Privilege.ROOT -> R.string.method_root
+        Privilege.ADB_DIRECT -> R.string.method_adb_direct
     }
 
 internal fun permissionLabel(privilege: Privilege, permission: PermissionState): Int = when (permission) {
     PermissionState.NOT_CHECKED -> R.string.permission_unchecked
     PermissionState.CHECKING -> R.string.permission_checking_root
     PermissionState.NOT_INSTALLED ->
-        if (privilege == Privilege.ROOT) R.string.permission_no_root else R.string.permission_missing
-    PermissionState.NOT_RUNNING -> R.string.permission_inactive
+        if (privilege == Privilege.ROOT) R.string.permission_no_root
+        else if (privilege == Privilege.ADB_DIRECT) R.string.permission_adb_direct_missing
+        else R.string.permission_missing
+    PermissionState.NOT_RUNNING ->
+        if (privilege == Privilege.ADB_DIRECT) R.string.permission_adb_direct_inactive
+        else R.string.permission_inactive
     PermissionState.NOT_AUTHORIZED -> R.string.permission_denied
     PermissionState.READY -> R.string.permission_ready
 }

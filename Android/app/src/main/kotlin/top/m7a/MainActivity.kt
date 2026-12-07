@@ -279,6 +279,8 @@ class MainActivity : ComponentActivity() {
         },
         installShizuku = ::installShizuku,
         downloadShizuku = { open(view(bundledShizukuForSdk(Build.VERSION.SDK_INT).releaseUrl)) },
+        adbDirectCommand = controller.adbDirectCommand,
+        copyAdbDirectCommand = { copyAdbDirectCommand(controller.adbDirectCommand) },
         openShizukuSettings = {
             open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", SHIZUKU_MANAGER_PACKAGE, null)))
         },
@@ -442,6 +444,16 @@ class MainActivity : ComponentActivity() {
         reporter.send(record.id, record.task, withFrames, note, usage::identity) { directory, runId ->
             controller.prepareReport(directory, runId, withFrames, note)
         }
+    }
+
+    private fun copyAdbDirectCommand(command: String) {
+        val copied = runCatching {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(
+                ClipData.newPlainText(tr(R.string.adb_direct_command_label), command)
+            )
+            true
+        }.getOrDefault(false)
+        toast(if (copied) R.string.adb_direct_copied else R.string.feedback_failed)
     }
 
     private fun copyReportCode(code: String) {

@@ -49,7 +49,11 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
         ) {
             BodyText(tr(R.string.guide_intro), Modifier.padding(horizontal = 4.dp))
             Segmented(
-                listOf(Privilege.SHIZUKU to tr(R.string.method_shizuku), Privilege.ROOT to tr(R.string.method_root)),
+                listOf(
+                    Privilege.SHIZUKU to tr(R.string.method_shizuku),
+                    Privilege.ROOT to tr(R.string.method_root),
+                    Privilege.ADB_DIRECT to tr(R.string.method_adb_direct),
+                ),
                 state.privilege, actions.selectPrivilege, enabled = !state.busy,
             )
             if (state.busy) {
@@ -58,7 +62,11 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
             PanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        tr(if (state.privilege == Privilege.SHIZUKU) R.string.guide_shizuku_heading else R.string.guide_root_heading),
+                        tr(when (state.privilege) {
+                            Privilege.SHIZUKU -> R.string.guide_shizuku_heading
+                            Privilege.ROOT -> R.string.guide_root_heading
+                            Privilege.ADB_DIRECT -> R.string.guide_adb_direct_heading
+                        }),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     )
                     StatusPill(
@@ -67,13 +75,19 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                     )
                 }
                 BodyText(
-                    tr(if (state.privilege == Privilege.SHIZUKU) R.string.guide_shizuku_about else R.string.guide_root_about),
+                    tr(when (state.privilege) {
+                        Privilege.SHIZUKU -> R.string.guide_shizuku_about
+                        Privilege.ROOT -> R.string.guide_root_about
+                        Privilege.ADB_DIRECT -> R.string.guide_adb_direct_about
+                    }),
                     Modifier.padding(top = 4.dp, bottom = 16.dp),
                 )
-                if (state.privilege == Privilege.SHIZUKU) {
-                    ShizukuSteps(state.permission, device, !state.busy, actions, state.shizukuAndroid17Warning)
-                } else {
-                    RootSteps(state.permission, !state.busy, actions)
+                when (state.privilege) {
+                    Privilege.SHIZUKU -> ShizukuSteps(
+                        state.permission, device, !state.busy, actions, state.shizukuAndroid17Warning
+                    )
+                    Privilege.ROOT -> RootSteps(state.permission, !state.busy, actions)
+                    Privilege.ADB_DIRECT -> AdbDirectSteps(state.permission, device, !state.busy, actions)
                 }
             }
             if (ready) {
@@ -122,6 +136,39 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AdbDirectSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
+    val ready = permission == PermissionState.READY
+    Notice(tr(R.string.adb_direct_limit_notice), tone = Tone.WARNING, icon = M7Icons.Warning)
+    StepItem(1, tr(R.string.adb_direct_step_pc_title), if (ready) StepState.DONE else StepState.CURRENT) {
+        BodyText(tr(R.string.adb_direct_step_pc_body))
+        PanelCard {
+            Text(
+                actions.adbDirectCommand,
+                Modifier.padding(4.dp).fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Button(actions.copyAdbDirectCommand, Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(tr(R.string.adb_direct_copy_command))
+        }
+        BodyText(tr(R.string.adb_direct_command_hint), Modifier.padding(top = 8.dp))
+    }
+    StepItem(2, tr(R.string.adb_direct_step_wireless_title), StepState.PENDING, last = true) {
+        BodyText(tr(R.string.adb_direct_step_wireless_body, device.release))
+        TextButton(actions.openDeveloperSettings, enabled = enabled) {
+            Text(tr(R.string.adb_direct_open_developer))
+        }
+        BodyText(tr(R.string.adb_direct_wireless_pair_hint), Modifier.padding(top = 6.dp))
+    }
+    StepButton(tr(R.string.adb_direct_recheck), actions.requestPermission, enabled = enabled)
+    if (ready) {
+        Notice(tr(R.string.adb_direct_ready), Modifier.padding(top = 10.dp), tone = Tone.SUCCESS)
+    } else {
+        Notice(tr(R.string.adb_direct_not_ready), Modifier.padding(top = 10.dp), tone = Tone.WARNING)
     }
 }
 

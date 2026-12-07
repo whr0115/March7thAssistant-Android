@@ -40,18 +40,30 @@ public final class AppServer {
     private final ServerSocket listener;
     private final DeviceService service;
     private final Handshake handshake;
+    private final long startupTimeoutNs;
     private final AtomicBoolean stopping = new AtomicBoolean();
     private volatile Socket peer;
     private volatile boolean authenticated;
 
-    private AppServer(ServerSocket listener, DeviceService service, Handshake handshake) {
+    private AppServer(ServerSocket listener, DeviceService service, Handshake handshake, long startupTimeoutNs) {
         this.listener = listener;
         this.service = service;
         this.handshake = handshake;
+        this.startupTimeoutNs = startupTimeoutNs;
     }
 
     /** 在特权进程的 Looper 线程调用。一个进程只服务一轮任务。 */
     public static AppServer start(String apkPath, String token)
+            throws IOException, InterruptedException, ReflectiveOperationException {
+        return start(apkPath, token, 0);
+    }
+
+    /**
+     * port != 0 时是「ADB 直连」模式：绑定固定端口、令牌由命令行给定、不依赖
+     * stdin 保持，等待窗口放宽到 10 分钟，免得旧手机被反复起进程拖慢。
+     * port == 0 保持 Shizuku / Root 原有的随机端口 + stdin 租约语义，一字未变。
+     */
+    public static AppServer start(String apkPath, String token, int port)
             throws IOException, InterruptedException, ReflectiveOperationException {
         Handshake handshake = new Handshake(token);
         if (!Main.acquireInstanceLock(false)) {
@@ -59,17 +71,18 @@ public final class AppServer {
         }
         ServerSocket listener = new ServerSocket();
         try {
-            listener.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), 0), 4);
+            listener.bind(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), port), 4);
             listener.setSoTimeout(1000);
+            long timeout = port > 0 ? TimeUnit.MINUTES.toNanos(10) : START_TIMEOUT_NS;
             // 安装后的 base.apk 同时提供 Cleanup 所需的 DEX。
             DeviceService service = new DeviceService(apkPath);
-            AppServer server = new AppServer(listener, service, handshake);
+            AppServer server = new AppServer(listener, service, handshake, timeout);
             new Thread(server::serve, "m7a-app-loopback").start();
             new Handler(Looper.myLooper()).postDelayed(() -> {
                 if (!server.authenticated) {
                     server.stop("no authenticated connection before startup deadline");
                 }
-            }, TimeUnit.NANOSECONDS.toMillis(START_TIMEOUT_NS));
+            }, TimeUnit.NANOSECONDS.toMillis(timeout));
             return server;
         } catch (IOException | RuntimeException | ReflectiveOperationException error) {
             listener.close();
@@ -125,7 +138,7 @@ public final class AppServer {
     }
 
     private void serve() {
-        long deadline = System.nanoTime() + START_TIMEOUT_NS;
+        long deadline = System.nanoTime() + startupTimeoutNs;
         int exitCode = 0;
         try {
             while (!stopping.get() && System.nanoTime() < deadline) {
@@ -211,8 +224,9 @@ public final class AppServer {
     @SuppressWarnings("deprecation")
     public static void main(String[] args) {
         int uid = Process.myUid();
+        boolean direct = args.length >= 2 && "--direct".equals(args[1]);
         boolean recoverAudioOnly = args.length == 2 && "--recover-audio".equals(args[1]);
-        if (uid != Process.SHELL_UID || (args.length != 1 && !recoverAudioOnly)) {
+        if (uid != Process.SHELL_UID || (!direct && args.length != 1 && !recoverAudioOnly)) {
             Logger.w("invalid app service entry: uid=" + uid + ", argc=" + args.length);
             System.exit(2);
         }
@@ -228,6 +242,36 @@ public final class AppServer {
                 System.exit(0);
             } catch (Exception error) {
                 Logger.e("cannot recover game audio", error);
+                System.exit(3);
+            }
+            return;
+        }
+        if (direct) {
+            // ADB 直连：外部 adb shell 以 shell UID 拉起，令牌/端口都在命令行里，
+            // 不读 stdin、不打印租约端口。一轮任务结束后本进程退出，由引导页给出的
+            // 循环脚本自动拉起下一个实例（10 分钟等待窗口）。
+            try {
+                String directToken = null;
+                int directPort = 0;
+                for (int i = 2; i + 1 < args.length; i += 2) {
+                    if ("--token".equals(args[i])) {
+                        directToken = args[i + 1];
+                    } else if ("--port".equals(args[i])) {
+                        directPort = Integer.parseInt(args[i + 1]);
+                    } else {
+                        throw new IllegalArgumentException("unknown direct option: " + args[i]);
+                    }
+                }
+                if (directToken == null || !Handshake.isValidToken(directToken)
+                        || directPort < 1024 || directPort > 65535) {
+                    throw new IllegalArgumentException("--direct needs --token <16..128 chars> --port <1024..65535>");
+                }
+                AppServer server = start(args[0], directToken, directPort);
+                System.out.println("M7A_DIRECT_READY " + server.port());
+                System.out.flush();
+                Looper.loop();
+            } catch (Exception error) {
+                Logger.e("cannot start direct app service", error);
                 System.exit(3);
             }
             return;
