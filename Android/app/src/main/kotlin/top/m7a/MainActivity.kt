@@ -558,10 +558,18 @@ class MainActivity : ComponentActivity() {
     }
 
     /** 自动检查更新时判断当前是否 Wi-Fi，移动数据下省一次流量。 */
-    private fun onWifi(): Boolean {
+    /**
+     * 仅 Wi-Fi 检查更新时用。ACCESS_NETWORK_STATE 已在 Manifest 声明；
+     * 个别 ROM 仍可能拦截系统服务，这时保守跳过自动检查，绝不让启动流程崩掉，
+     * 用户仍可在更新页手动检查。
+     */
+    private fun onWifi(): Boolean = try {
         val manager = getSystemService(ConnectivityManager::class.java) ?: return true
         val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    } catch (error: Exception) {
+        android.util.Log.w("M7AUpdate", "无法读取网络状态，跳过仅 Wi-Fi 自动检查", error)
+        false
     }
 
     private fun toast(message: Int) = Toast.makeText(this, tr(message), Toast.LENGTH_SHORT).show()

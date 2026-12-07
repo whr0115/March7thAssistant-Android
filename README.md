@@ -110,6 +110,9 @@
 
 **离线兜底**：没网或下载失败时，仍可用内置的通用 Shizuku 兼容包（Android 17 用 thedjchi 13.7.0 兼容包），按钮已明确标注为兜底，不再是默认出口。
 
+### 修复记录
+- 开启「仅 Wi-Fi 检查更新」后冷启动崩溃（`SecurityException: ConnectivityService ... ACCESS_NETWORK_STATE`）：Manifest 补声明 `android.permission.ACCESS_NETWORK_STATE`，`onWifi()` 再加一层兜底，读不到网络状态时只跳过自动检查，不再崩启动流程；手动检查不受影响。
+
 ---
 
 ## 反馈与贡献
