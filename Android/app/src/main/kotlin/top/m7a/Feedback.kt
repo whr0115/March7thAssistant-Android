@@ -195,6 +195,7 @@ private fun systemProperties(): Map<String, String> =
 /**
  * 定制系统的版本属性（比如 crDroid 的 ro.crdroid.*）普通应用没有权限读。
  * 授权就绪时经 Shizuku 或 Root 以 shell 身份再读一次，读不到就只用 App 自己读到的那份。
+ * ADB 直连没有可借的 shell 进程，直接用 App 自己那份。
  */
 private fun privilegedSystemProperties(privilege: Privilege, permission: PermissionState): Map<String, String> {
     if (permission != PermissionState.READY) return emptyMap()
@@ -203,6 +204,8 @@ private fun privilegedSystemProperties(privilege: Privilege, permission: Permiss
             when (privilege) {
                 Privilege.SHIZUKU -> startShizukuCommand(arrayOf("/system/bin/getprop"))
                 Privilege.ROOT -> startRootCommand("exec /system/bin/getprop")
+                // ADB 直连没有可借的 shell 进程；getprop 普通 App 自己也能读。
+                Privilege.ADB_DIRECT -> ProcessBuilder("getprop").redirectErrorStream(true).start()
             }
         )
     }.getOrDefault(emptyMap())
