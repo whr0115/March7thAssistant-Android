@@ -1242,7 +1242,8 @@ def test_app_handles_monthly_card_before_running(
                 "timestamp_comparable": True, "image_ns": round(now * 1e9) + 1,
             }, monthly_startup_frames[scene]
         if command == "tap":
-            assert (params["x"], params["y"]) == (641, 687)
+            # 注入层有 9px 拟人抖动，只断言仍落在原点击区域。
+            assert abs(params["x"] - 641) <= 12 and abs(params["y"] - 687) <= 12
             taps.append(scene)
             if scene == "claim":
                 if scenario == "blocked" or (scenario == "retry" and len(taps) == 1):

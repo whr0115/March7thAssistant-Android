@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import dataclass
 from io import BytesIO
 from threading import RLock
+import random
 import time
 
 from PIL import Image
@@ -19,6 +20,9 @@ from utils.pause import RunStopRequested, pause_ctl
 
 
 _TEMPORARY_INPUT_ERRORS = {"game_not_on_display", "sdk_window_active"}
+# 所有触摸注入在真正发给 device-service 之前再打散一次坐标（像素）。
+# 配置 adb_tap_jitter_px 可覆盖；设为 0 即关闭（不建议，等于又回到死点）。
+_DEFAULT_TAP_JITTER_PX = 9
 _STARTUP_TASK_MISSING_MS = 1000
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _MULTI_DISPLAY_WARNING = b"[Warning] Multiple displays were found"
@@ -119,6 +123,12 @@ class AdbGameController(GameControllerBase):
     def events(self):
         with self._lock:
             return tuple(self._events)
+
+    def _tap_jitter_px(self):
+        value = getattr(self.cfg, "adb_tap_jitter_px", _DEFAULT_TAP_JITTER_PX)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 40:
+            return float(value)
+        return float(_DEFAULT_TAP_JITTER_PX)
 
     def _validated_tap_ms(self):
         if get_ui_profile(self.cfg).name != "touch_720":
@@ -721,6 +731,12 @@ class AdbGameController(GameControllerBase):
             if command == "tap":
                 params["duration_ms"] = self._tap_ms
                 timeout += self._tap_ms / 1000
+                # 任务流程里的固定坐标（领奖、进入、关闭等）也做一次拟人抖动，
+                # 让同一位置多次点击落在略有差异的像素上，不产生完全一致的轨迹。
+                jitter, x, y = self._tap_jitter_px(), params.get("x"), params.get("y")
+                if jitter and isinstance(x, (int, float)) and isinstance(y, (int, float)):
+                    params["x"] = min(1278.0, max(2.0, float(x) + random.uniform(-jitter, jitter)))
+                    params["y"] = min(718.0, max(2.0, float(y) + random.uniform(-jitter, jitter)))
             try:
                 if action == "up":
                     # SDK 迁移或手动登录期间也要允许结束已经按下的触点。

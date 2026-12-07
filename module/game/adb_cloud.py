@@ -2,6 +2,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 import math
+import random
 import re
 import time
 
@@ -123,6 +124,26 @@ def _read_text(image):
             for box, (text, score) in rows if score >= 0.65]
 
 
+def _tap_point(row, rng=random):
+    """在 OCR 文字框内随机取一点，而不是每次死点正中心。
+
+    按钮通常比识别到的文字框大，但文字框一定落在按钮内部；留 15% 边距
+    避免贴边误触到相邻控件。框过小（窄于 8px / 矮于 8px）时退回中心点，
+    仍能由下层的 send_input 抖动打散坐标。
+    """
+    width = row.right - row.left
+    height = row.bottom - row.top
+    if width < 8 or height < 8:
+        return row.point
+    pad_x = max(2.0, width * 0.15)
+    pad_y = max(2.0, height * 0.15)
+    left, right = row.left + pad_x, row.right - pad_x
+    top, bottom = row.top + pad_y, row.bottom - pad_y
+    if right <= left or bottom <= top:
+        return row.point
+    return rng.uniform(left, right), rng.uniform(top, bottom)
+
+
 def _find(rows, names, region=(0, 0, 1280, 720)):
     left, top, right, bottom = region
     return next((row for row in rows if row.text in names
@@ -237,7 +258,8 @@ class CloudAppStartup:
             self.retry_at[action] = sent_at + 5
 
         with observe_input_dispatch(sent, deadline=self.deadline):
-            if inputs.mouse_click(*row.point):
+            # 大厅 / 排队 / 弹窗上的大按钮不再每次戳同一个像素。
+            if inputs.mouse_click(*_tap_point(row)):
                 log.info(f"ADB 云 App 已点按{row.text}")
 
     def game_frame_seen(self):

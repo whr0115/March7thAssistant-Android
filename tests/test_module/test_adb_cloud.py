@@ -209,7 +209,8 @@ def test_queue_selection_and_wait_share_a_fixed_deadline(cloud_run, paid, expect
         run.run()
     assert error.value.code == "cloud_queue_timeout"
     assert [tap[0] for tap in run.session.taps] == ["lobby", "queue_select"]
-    assert run.session.taps[1][2] == (350 if paid else 850)
+    # 按钮框内随机取点，只断言仍落在对应队列按钮附近。
+    assert abs(run.session.taps[1][2] - (350 if paid else 850)) <= 80
     assert 30 <= run.clock.now - run.session.taps[-1][1] < 34
 
 
@@ -442,7 +443,7 @@ def test_paid_time_popup_obeys_configuration(cloud_run, allow):
     run.session.next_scene["paid"] = "main"
     run.run()
     assert len(run.session.taps) == 1
-    assert run.session.taps[0][2] == (400 if allow else 900)
+    assert abs(run.session.taps[0][2] - (400 if allow else 900)) <= 80
 
 
 @pytest.mark.parametrize("scene,rows", [
@@ -524,12 +525,13 @@ def test_mobile_network_prompt_obeys_configuration(cloud_run, allow, variant):
     if allow:
         run.run()
         assert [tap[0] for tap in run.session.taps] == ["network", "lobby", "click_enter"]
-        assert run.session.taps[0][2] == 780
+        assert abs(run.session.taps[0][2] - 780) <= 70
     else:
         with pytest.raises(AdbError) as error:
             run.run()
         assert error.value.code == "cloud_mobile_data_disabled"
-        assert [(tap[0], tap[2]) for tap in run.session.taps] == [("network", 510)]
+        assert [tap[0] for tap in run.session.taps] == ["network"]
+        assert abs(run.session.taps[0][2] - 510) <= 60
 
 
 def test_cloud_stages_and_queue_progress_are_reported(cloud_run):
@@ -670,6 +672,18 @@ def test_paid_queue_prompt_triggers_at_or_above_30_minutes(cloud_run, minutes, e
         run.run()
     assert error.value.code == "cloud_queue_timeout"
     assert asked == expected_asked
+
+
+def test_cloud_button_taps_are_random_but_stay_inside_the_text_box():
+    """大按钮不再死点中心：多次取点互不相同，且始终留在文字框内。"""
+    from module.game.adb_cloud import _Text, _tap_point
+
+    box = _Text("开始游戏", 1020.0, 635.0, 1120.0, 660.0)
+    points = {_tap_point(box) for _ in range(60)}
+    assert len(points) >= 20, "随机点没有真正打散"
+    assert all(1034 <= x <= 1106 and 638 <= y <= 657 for x, y in points), "随机点跑出了文字框"
+    thin = _Text("小", 100.0, 100.0, 104.0, 104.0)
+    assert _tap_point(thin) == thin.point, "过小的框应退回中心点"
 
 
 @pytest.mark.parametrize("minutes,paid", [("20分钟", "120分钟"), ("45分钟", "0分钟")])
