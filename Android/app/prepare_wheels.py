@@ -6,12 +6,29 @@ import io
 import shutil
 from pathlib import Path
 from urllib.parse import urldefrag
+import time
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def download(url):
+    """Chaquopy 的 Android wheel 镜像偶发 500 / TLS 提前断开，重试几次再失败。"""
+    last = None
+    for attempt in range(6):
+        try:
+            with urlopen(url, timeout=90) as response:
+                return response.read()
+        except (HTTPError, URLError, OSError) as error:
+            last = error
+            if attempt == 5:
+                break
+            time.sleep(2 + attempt * 3)
+    raise RuntimeError(f"wheel 下载失败（已重试 6 次）：{url}: {last}")
 
 
 def prepare(source, target):
@@ -69,8 +86,7 @@ def main():
         expected = fragment.removeprefix("sha256=")
         source = cache / name
         if not source.exists():
-            with urlopen(url, timeout=90) as response:
-                data = response.read()
+            data = download(url)
             if digest(data) != expected:
                 raise ValueError(f"SHA-256: {name}")
             source.write_bytes(data)
