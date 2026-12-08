@@ -50,11 +50,6 @@ class UnknowableTombLocked(UnknowableUnavailable):
 
 
 class UnknowableDomain:
-    @staticmethod
-    def game_screen_ready():
-        auto.take_screenshot()
-        return ui.Frame.read(auto.screenshot).page != "unknown"
-
     def __init__(self, *, preserve_run=None):
         self.preserve_run = cfg.get_value("unknowable_debug", False) if preserve_run is None else preserve_run
         self.mode = cfg.get_value("unknowable_mode", "分形档案")
@@ -228,6 +223,13 @@ class UnknowableDomain:
                 self._sleep(.25)
                 frame = None
 
+    def _escape_page(self, page, seconds=10, *, settle=.4):
+        """按 Esc 切换页面后等待离开原页且跨过过渡帧，避免动画或慢 OCR 期间重复按 Esc。"""
+        with self._operation(seconds):
+            self._key("esc")
+            self._sleep(settle)
+            return self._wait(lambda f: f.page not in (page, "unknown"), seconds)
+
     def _action(self, frame, locate, done, message, *, seconds=15, attempts=3, receipt_seconds=3,
                 wait_on_input_error=False):
         """一个操作共用发送、等待和重试预算，先等迟到回执再考虑重发。"""
@@ -331,10 +333,7 @@ class UnknowableDomain:
                 self._check()
                 try:
                     if needs_entry:
-                        frame = self._observe()
-                        if frame.page not in ("field", "battle", "scepter", "component", "curio", "event", "close", "exit",
-                                             "fourth_entry", "domain_tutorial", "scepter_replace", "defeat"):
-                            self._enter()
+                        self._enter()
                         needs_entry = False
                     self._run_one()
                     if self.battle_lost:
@@ -767,27 +766,61 @@ class UnknowableDomain:
 
     def _replace_scepter(self, frame):
         with self._operation(60):
+            done_pages = ("field", "close", "component", "scepter", "curio", "event", "domain_tutorial")
             choices = []
             for index, y in enumerate((532, 669, 807)):
                 self._click(frame, (230, y))
                 self._sleep(.2)
-                frame = self._wait(lambda f, index=index: f.page == "scepter_replace"
-                                   and ui.replacement_selected(f, index)
-                                   and bool(f.texts((1260, 450, 1690, 530))), 8)
-                name = frame.texts((1260, 450, 1690, 530))[0].text
+                frame = self._wait(
+                    lambda f, index=index: f.page == "scepter_replace"
+                    and (ui.replacement_selected(f, index) or ui.replacement_focused(f, index))
+                    and bool(f.texts((1260, 450, 1690, 530))),
+                    8)
+                if not ui.replacement_selected(frame, index):
+                    # 仅移动了详情金框而未出现替换绿框：再点并复核一次，区分二次选中与锁定槽位（如同名权杖）。
+                    self._sleep(.2)
+                    self._click(frame, (230, y))
+                    self._sleep(.3)
+                    frame = self._observe()
+                    if frame.page != "scepter_replace":
+                        return frame
+                    if not ui.replacement_selected(frame, index):
+                        continue
+                titles = frame.texts((1260, 450, 1690, 530))
+                if not titles:
+                    frame = self._wait(
+                        lambda f: f.page != "scepter_replace" or bool(f.texts((1260, 450, 1690, 530))), 4)
+                    if frame.page != "scepter_replace":
+                        return frame
+                    titles = frame.texts((1260, 450, 1690, 530))
+                name = titles[0].text
                 tendency, green = ui.green_tag_rank(frame, (1280, 790, 1690, 870), self.tendency)
                 choices.append(ui.Choice(index, (230, y), name, tendency=tendency, green=green))
-            # 旧权杖都已持有，图鉴相同；替换词条优先级最低的一件，并沿用三选中的平局规则。
-            choice = min(choices, key=lambda item: (item.rank, item.index != 1, item.index))
-            self._click(frame, choice.point)
-            self._sleep(.2)
-            frame = self._wait(lambda f: f.page == "scepter_replace" and ui.replacement_selected(f, choice.index)
-                               and f.light_button((980, 955, 1360, 1015)), 8)
+            if not choices:
+                locked = next((index for index in range(3) if ui.replacement_selected(frame, index)), None)
+                if locked is not None and frame.light_button((980, 955, 1360, 1015)):
+                    choice = ui.Choice(locked, (230, (532, 669, 807)[locked]), f"第{locked+1}号权杖")
+                else:
+                    label = frame.find("放弃", area=(560, 930, 930, 1030))
+                    if not label:
+                        raise UnknowableError("未找到可替换权杖槽位，且未找到放弃按钮")
+                    self._click(frame, label.point)
+                    frame = self._wait(lambda f: f.page in done_pages or f.page.startswith("bench_"), 18)
+                    log.info("无可替换权杖槽位，已放弃新权杖")
+                    return frame
+            else:
+                # 旧权杖都已持有，图鉴相同；替换词条优先级最低的一件，并沿用三选中的平局规则。
+                choice = min(choices, key=lambda item: (item.rank, item.index != 1, item.index))
+                if not (ui.replacement_selected(frame, choice.index) and frame.light_button((980, 955, 1360, 1015))):
+                    self._click(frame, choice.point)
+                    self._sleep(.2)
+                    frame = self._wait(lambda f: f.page == "scepter_replace" and ui.replacement_selected(f, choice.index)
+                                       and f.light_button((980, 955, 1360, 1015)), 8)
             label = frame.find("确认", area=(970, 930, 1370, 1030))
             if not label:
                 raise UnknowableError("未找到权杖替换确认按钮")
             self._click(frame, label.point)
-            frame = self._wait(lambda f: f.page in ("field", "close", "component", "scepter", "curio", "event"), 18)
+            frame = self._wait(lambda f: f.page in done_pages or f.page.startswith("bench_"), 18)
             log.info(f"已替换权杖：{choice.name}，原组件由游戏继承")
             return frame
 
@@ -840,8 +873,7 @@ class UnknowableDomain:
                     if self.workbench_enabled:
                         frame = self._use_workbench(frame)
                     else:
-                        self._key("esc")
-                        frame = self._observe()
+                        frame = self._escape_page(page, 8)
                 elif page == "close":
                     label = frame.find("点击空白处关闭", "点击领取今日补给", area=(700, 740, 1220, 1080))
                     frame = self._text_action(frame, label.text, lambda f: f.page != "close", "奖励弹窗未关闭")
@@ -850,8 +882,7 @@ class UnknowableDomain:
                 elif page in ("weekly_reward", "score_update"):
                     if self.settlement_ready:
                         return self._finish_home(frame)
-                    self._key("esc")
-                    frame = self._observe()
+                    frame = self._escape_page(page, 8)
                 elif page == "field":
                     if self.stage is None or self.stage.key != frame.stage.key:
                         self.stage = frame.stage
@@ -881,8 +912,7 @@ class UnknowableDomain:
                         if self.stage.final and self.fourth_plane and not self.fourth_won and not self.fourth_skipped:
                             frame = self._next_region(frame, preferred="purple")
                         elif self.stage.final or self.stage.plane == 4 and self.fourth_won:
-                            self._key("esc")
-                            frame = self._observe()
+                            frame = self._escape_page("field", 10, settle=.5)
                         else:
                             frame = self._next_region(frame)
                     elif self.stage.kind in ("遭遇", "事件", "奖励"):
@@ -1997,7 +2027,11 @@ class UnknowableDomain:
                     label = frame.find("点击空白处关闭", "点击领取今日补给", "确认")
                 elif frame.page == "path_switch":
                     label = frame.find("取消", "取消启用", area=(500, 660, 960, 880))
-                elif frame.page in ("exit", "defeat") or frame.has("是否结束", "是否退出", "是否撤退", "确认撤退", "撤退后", contains=True):
+                elif frame.page == "scepter_replace":
+                    label = frame.find("放弃", area=(560, 930, 930, 1030))
+                elif frame.page == "fourth_entry":
+                    label = frame.find("取消", area=(580, 690, 980, 810))
+                elif frame.page in ("exit", "defeat") or frame.has("是否结束", "是否退出", "是否撤退", "确认撤退", "撤退后", "是否放弃", "确认放弃", contains=True):
                     # 弹窗正文也有“您确认结束进程吗”，只在按钮区域精确匹配。
                     label = (frame.find("确认", "确定", area=(600, 600, 1600, 1050))
                              or frame.find("结束并结算", "结束探索", "确认结算", area=(100, 600, 1840, 1050)))

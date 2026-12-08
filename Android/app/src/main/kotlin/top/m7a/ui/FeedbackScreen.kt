@@ -204,15 +204,14 @@ internal fun FeedbackScreen(
                     Text(tr(R.string.feedback_share_zip), maxLines = 1)
                 }
                 OutlinedButton(
-                    { actions.uploadReport(withFrames, note) }, Modifier.weight(1f).heightIn(min = 48.dp),
-                    enabled = ready && record != null && sentCode == null && report !is ReportState.Sending && !packing,
+                    { actions.sendFeedbackEmail(withFrames, note) }, Modifier.weight(1f).heightIn(min = 48.dp),
+                    enabled = ready && record != null && !packing,
                 ) {
-                    Icon(M7Icons.Upload, null, Modifier.size(18.dp))
+                    Icon(M7Icons.Feedback, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(tr(R.string.feedback_upload), maxLines = 1)
+                    Text(tr(R.string.feedback_email), maxLines = 1)
                 }
             }
-            if (sending != null) Notice(tr(R.string.feedback_uploading), tone = Tone.NEUTRAL)
             BodyText(tr(R.string.feedback_where), Modifier.padding(horizontal = 4.dp))
             Notice(tr(R.string.feedback_upstream_notice), tone = Tone.WARNING, icon = M7Icons.Warning)
 
@@ -264,7 +263,7 @@ private fun RunCard(record: RunRecord, busy: Boolean, sentCode: String?, onCopy:
             }
             StatusPill(tr(label), tone)
         }
-        val error = errorInfo(record.result.takeIf { failed }, client = record.client)
+        val error = errorInfo(record.result.takeIf { failed }, client = record.client, shizukuStopped = record.shizukuStopped)
         if (error != null) {
             Text(
                 tr(error.title), Modifier.padding(top = 10.dp),
@@ -320,7 +319,7 @@ private fun HistoryRow(entry: ReportEntry, onCopy: () -> Unit) {
     }
 }
 
-/** 上报成功后的弹窗：大字编号，复制后去群里发。 */
+/** 上报成功后的弹窗：大字编号，用户反馈时带上它。 */
 @Composable
 private fun SentDialog(sent: ReportState.Sent, onCopy: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(

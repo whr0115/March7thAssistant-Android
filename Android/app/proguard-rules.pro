@@ -11,6 +11,7 @@
 -keepclassmembers class top.m7a.TaskController$TaskRun {
     public boolean isCancelled();
     public boolean confirmPaidQueue(int);
+    public boolean wasInBackgroundRecently();
     public void ocrStarting();
     public void ocrReady(long);
     public void log(long, java.lang.String, java.lang.String, java.lang.String, boolean);
@@ -25,6 +26,7 @@
     public void gameEvent(java.lang.String, int);
     public void cloudState(java.lang.String, java.lang.String);
     public void startupInputUnresponsive();
+    public void startupDisplayDegraded(java.lang.String);
     public void gameReady(long);
     public void panelChanged(boolean);
     public void cleaning();
