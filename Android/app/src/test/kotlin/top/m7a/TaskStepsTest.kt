@@ -223,7 +223,8 @@ class TaskStepsTest {
         // 没交回兑换码时只换体力计划。
         assertEquals(config.copy(powerPlan = emptyList()), config.withProgress(TaskProgress(emptyList(), null, null)))
 
-        // 国际服进度里的 global:<code > 同样会移出待兑换列表。
+        // 二改语义：国际服进度里的 global:<code> 同样只记进已用列表，
+        // 待兑换列表保持不动，填过的码下次打开还在、已用过的自动跳过。
         val globalConfig = TaskConfig(
             gameClient = GameClient.GLOBAL,
             redemptionCodes = listOf("STARRAILGIFT", "KEEPME"),
@@ -231,7 +232,8 @@ class TaskStepsTest {
         val globalUpdated = globalConfig.withProgress(
             TaskProgress(null, null, null, listOf("global:STARRAILGIFT")),
         )
-        assertEquals(listOf("KEEPME"), globalUpdated.redemptionCodes)
+        assertEquals(listOf("STARRAILGIFT", "KEEPME"), globalUpdated.redemptionCodes)
+        assertEquals(listOf("global:STARRAILGIFT"), globalUpdated.usedCodes)
     }
 
     @Test
