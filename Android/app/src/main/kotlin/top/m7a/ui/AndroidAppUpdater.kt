@@ -37,39 +37,45 @@ internal class AndroidAppUpdater(
     private val scope: CoroutineScope,
     private val checker: UpdateCheckController,
     private val packages: UpdateApkStore,
-    private val resolveApk: suspend (UpdateChannel, UpdateRelease, UpdateSource, String?) -> ApkDownload = ::resolveUpdateApk,
+    private val resolveApk: suspend (UpdateRelease, UpdateSource) -> ApkDownload = ::resolveUpdateApk,
     private val openConnection: (URI) -> HttpsURLConnection = ::openApkConnection,
 ) : AppUpdater, UpdateChecker by checker {
     private var transfer: Job? = null
 
-    override fun onCdkChanged() {
-        val failed = (snapshot.value.state as? UpdateState.Available)?.packageState as? UpdatePackageState.DownloadFailed
-        if (failed?.source == UpdateSource.MIRROR && failed.problem.needsNewCdk) {
-            checker.updatePackageState(UpdatePackageState.Idle)
-        }
-    }
-
-    override fun download(source: UpdateSource, cdk: String?) {
-        val update = snapshot.value
-        val available = update.state as? UpdateState.Available ?: return
+    /** 镜像站随时可能失效：从用户选中的线路开始，依次尝试所有镜像，最后回到 GitHub 直连。 */
+    override fun download(source: UpdateSource) {
+        val available = snapshot.value.state as? UpdateState.Available ?: return
         if (available.packageState.busy || available.packageState is UpdatePackageState.Ready) return
-        checker.updatePackageState(UpdatePackageState.Connecting)
+        val order = buildList {
+            add(source)
+            UpdateSource.entries.filter { it.isMirror && it != source }.forEach(::add)
+            add(UpdateSource.GITHUB)
+        }.distinct()
         transfer = scope.launch {
             val result = try {
-                val release = available.release
-                val apk = resolveApk(update.channel, release, source, cdk)
-                packages.download(release, apk, source, openConnection) { state ->
-                    withContext(Dispatchers.Main.immediate) { checker.updatePackageState(state) }
+                var lastProblem = UpdateProblem.NETWORK
+                var ready: UpdatePackageState? = null
+                for (candidate in order) {
+                    ensureActive()
+                    checker.updatePackageState(UpdatePackageState.Connecting(candidate))
+                    try {
+                        val apk = resolveApk(available.release, candidate)
+                        packages.download(available.release, apk, candidate, openConnection) { state ->
+                            withContext(Dispatchers.Main.immediate) { checker.updatePackageState(state) }
+                        }
+                        ready = UpdatePackageState.Ready()
+                        break
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: UpdateException) {
+                        lastProblem = error.problem
+                    } catch (_: Exception) {
+                        lastProblem = UpdateProblem.NETWORK
+                    }
                 }
-                UpdatePackageState.Ready()
+                ready ?: UpdatePackageState.DownloadFailed(order.lastOrNull(), lastProblem, order.size)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: MirrorCdkError) {
-                UpdatePackageState.DownloadFailed(source, error.updateProblem())
-            } catch (error: UpdateException) {
-                UpdatePackageState.DownloadFailed(source, error.problem)
-            } catch (_: Exception) {
-                UpdatePackageState.DownloadFailed(source)
             }
             ensureActive()
             checker.updatePackageState(result)
@@ -127,10 +133,5 @@ internal class AndroidAppUpdater(
     }
 }
 
-private suspend fun resolveUpdateApk(
-    channel: UpdateChannel, release: UpdateRelease, source: UpdateSource, cdk: String?,
-): ApkDownload = when (source) {
-    UpdateSource.GITEE -> giteeApkDownload(release)
-    UpdateSource.GITHUB -> githubApkDownload(release)
-    UpdateSource.MIRROR -> mirrorApkDownload(channel, release, cdk.orEmpty())
-}
+private suspend fun resolveUpdateApk(release: UpdateRelease, source: UpdateSource): ApkDownload =
+    githubApkDownload(release, source)

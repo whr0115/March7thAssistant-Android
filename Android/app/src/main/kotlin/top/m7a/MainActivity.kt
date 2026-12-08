@@ -661,7 +661,7 @@ class MainActivity : ComponentActivity() {
         private const val FEEDBACK_FOLDER = "feedback"
         /** 本二改维护者接收反馈的邮箱。 */
         private const val FEEDBACK_EMAIL = "wwhhrr0115@outlook.com"
-        private const val PROJECT_PAGE = "https://gitee.com/wwhhrr0115/March7thAssistant-Android"
+        private const val PROJECT_PAGE = "https://github.com/whr0115/March7thAssistant-Android"
         private var askedForNotifications = false
     }
 }

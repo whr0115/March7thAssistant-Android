@@ -9,7 +9,6 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,12 +30,27 @@ class ApkUpdateDownloadTest {
     private val apk = apkDownload("https://example.test/update.apk", bytes.size.toLong(), "sha256:$digest")
 
     @Test
+    fun githubIsTheOnlyDirectSourceAndMirrorsAreFreeProxies() {
+        assertEquals(1, UpdateSource.entries.count { !it.isMirror })
+        assertEquals(UpdateSource.GITHUB, UpdateSource.entries.single { !it.isMirror })
+        assertTrue(UpdateSource.GITHUB.resumable)
+        UpdateSource.entries.filter { it.isMirror }.forEach {
+            assertTrue(it.prefix.startsWith("https://"))
+            assertTrue(it.prefix.endsWith("/"))
+            assertFalse(it.resumable)
+            assertEquals(GITHUB_RELEASES_URL, it.pageUrl)
+        }
+        // 镜像站动不动就失效，必须给足候选。
+        assertTrue(UpdateSource.entries.count { it.isMirror } >= 5)
+    }
+
+    @Test
     fun mirrorAlwaysStartsAtZeroAndNeverUsesRange() = runBlocking {
         val part = temporary.newFile().apply { writeText("stale bytes") }
         val transport = Response(200, bytes)
         val offsets = mutableListOf<Long>()
 
-        transferApk(apk, part, UpdateSource.MIRROR, { transport }) { count, _ -> offsets += count }
+        transferApk(apk, part, UpdateSource.MIRROR_GHPROXY_NET, { transport }) { count, _ -> offsets += count }
 
         assertNull(transport.range)
         assertEquals(0L, offsets.first())
@@ -49,7 +63,7 @@ class ApkUpdateDownloadTest {
     fun retryKeepsGitHubPartialButDiscardsMirrorPartial() = runBlocking {
         val github = temporary.newFile()
         val mirror = temporary.newFile()
-        for ((file, source) in listOf(github to UpdateSource.GITHUB, mirror to UpdateSource.MIRROR)) {
+        for ((file, source) in listOf(github to UpdateSource.GITHUB, mirror to UpdateSource.MIRROR_GHPROXY_NET)) {
             val incomplete = Response(200, bytes.copyOf(7), length = apk.size)
             assertNotNull(runCatching { transferApk(apk, file, source, { incomplete }) { _, _ -> } }.exceptionOrNull())
         }
@@ -75,7 +89,7 @@ class ApkUpdateDownloadTest {
     }
 
     @Test
-    fun mirrorRejectsPartialResponseAndGitHubRejectsMismatchedRange() = runBlocking {
+    fun everySourceRejectsMismatchedRange() = runBlocking {
         for (source in UpdateSource.entries) {
             val part = temporary.newFile().apply { writeBytes(bytes.copyOf(7)) }
             val response = Response(206, bytes.copyOfRange(7, bytes.size), contentRange = "bytes 8-${bytes.lastIndex}/${bytes.size}")
@@ -101,7 +115,9 @@ class ApkUpdateDownloadTest {
             }
             override fun disconnect() { closed.countDown() }
         }
-        val job = launch(Dispatchers.IO) { transferApk(apk, part, UpdateSource.MIRROR, { response }) { _, _ -> } }
+        val job = launch(Dispatchers.IO) {
+            transferApk(apk, part, UpdateSource.MIRROR_GHPROXY_NET, { response }) { _, _ -> }
+        }
 
         reading.await()
         job.cancelAndJoin()
@@ -111,21 +127,18 @@ class ApkUpdateDownloadTest {
     }
 
     @Test
-    fun mirrorRequiresTheSelectedVersionAndMatchingReleaseDigestAndSize() {
-        val release = UpdateRelease("v2026.11.15", null, "", apk.size, apk.sha256)
-        val url = "https://example.test/update.apk"
-
-        assertEquals(apk, resolveMirrorApk(release, release.version, "full", url, apk.size, apk.sha256))
-        for ((version, hash, size) in listOf(
-            Triple("v2026.11.14", apk.sha256, apk.size),
-            Triple(release.version, "a".repeat(64), apk.size),
-            Triple(release.version, apk.sha256, apk.size - 1),
-        )) {
-            val error = runCatching { resolveMirrorApk(release, version, "full", url, size, hash) }.exceptionOrNull()
-            assertEquals(UpdateProblem.MIRROR_VERSION, (error as? UpdateException)?.problem)
+    fun everyMirrorRewritesTheSameGithubReleaseUrl() {
+        val release = UpdateRelease("v2026.12.9", null, "", apk.size, apk.sha256,
+            assetName = LEGACY_ANDROID_ASSET)
+        val direct = githubApkDownload(release, UpdateSource.GITHUB)
+        assertTrue(direct.url.toString().startsWith(GITHUB_RELEASES_URL))
+        assertTrue(direct.url.toString().endsWith(LEGACY_ANDROID_ASSET))
+        UpdateSource.entries.filter { it.isMirror }.forEach { source ->
+            val mirrored = githubApkDownload(release, source)
+            assertEquals(source.prefix + direct.url.toString(), mirrored.url.toString())
+            assertEquals(direct.size, mirrored.size)
+            assertEquals(direct.sha256, mirrored.sha256)
         }
-        val error = runCatching { resolveMirrorApk(release, release.version, "incremental", url, apk.size, apk.sha256) }.exceptionOrNull()
-        assertEquals(UpdateProblem.PACKAGE, (error as? UpdateException)?.problem)
     }
 
     private open class Response(

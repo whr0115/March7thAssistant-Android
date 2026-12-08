@@ -14,9 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.m7a.UpdatePreferences
 import java.io.IOException
-import java.time.Instant
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 /** adb shell am start … --es demo ready --es tab SETTINGS --es page UPDATE --es update available */
 @Composable
@@ -93,28 +91,9 @@ private class DemoUpdater(
         }
     }
 
-    override suspend fun queryCdkExpiry(cdk: String): Instant {
-        if (scene == "cdk-live") return super.queryCdkExpiry(cdk)
-        delay(500)
-        if (cdk == "PREVIEW-EXPIRED") throw MirrorCdkError(7001)
-        return Instant.now().plus(26, ChronoUnit.DAYS).plusSeconds(60)
-    }
-
-    override fun onCdkChanged() {
-        val available = snapshot.value.state as? UpdateState.Available ?: return
-        val failed = available.packageState as? UpdatePackageState.DownloadFailed
-        if (failed?.source == UpdateSource.MIRROR && failed.problem.needsNewCdk) {
-            checker.updatePackageState(UpdatePackageState.Idle)
-        }
-    }
-
-    override fun download(source: UpdateSource, cdk: String?) {
+    override fun download(source: UpdateSource) {
         if (transfer?.isActive == true) return
         val available = snapshot.value.state as? UpdateState.Available ?: return
-        if (source == UpdateSource.MIRROR && (cdk.isNullOrBlank() || cdk == "PREVIEW-EXPIRED")) {
-            checker.updatePackageState(UpdatePackageState.DownloadFailed(UpdateSource.MIRROR, UpdateProblem.CDK_EXPIRED))
-            return
-        }
         val total = checkNotNull(available.release.sizeBytes)
         checker.updatePackageState(UpdatePackageState.Downloading(0, total))
         transfer = scope.launch {

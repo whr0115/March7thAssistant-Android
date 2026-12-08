@@ -23,8 +23,12 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
     private val packages = context.packageManager
 
     suspend fun cleanAfterStartup() = useCache {
-        // 进程被杀时 Mirror酱的临时文件只能在下次启动后清理。
-        directory.listFiles()?.filter { it.name.endsWith(".mirror.part") }?.forEach(File::delete)
+        // 不可续传线路的残片进程被杀后留不到下一次，直连的可校验片段保留。
+        val keepSuffixes = UpdateSource.entries.filter { it.resumable }
+            .map { ".${it.name.lowercase()}.part" }
+        directory.listFiles()?.filter { file ->
+            file.isFile && file.name.endsWith(".part") && keepSuffixes.none { file.name.endsWith(it) }
+        }?.forEach(File::delete)
         val installed = UpdateVersion.parse(installedVersion)
         readyDirectory.listFiles()?.filter { it.extension == "apk" }?.forEach { file ->
             val version = UpdateVersion.parse(file.nameWithoutExtension.substringBeforeLast('-'))
@@ -71,10 +75,9 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
             onState(UpdatePackageState.Verifying)
             validate(part, release, candidate.sha256)
             if (!part.renameTo(target)) throw UpdateException(UpdateProblem.SPACE)
-            partFile(release, candidate.sha256, UpdateSource.GITHUB).delete()
-            partFile(release, candidate.sha256, UpdateSource.GITEE).delete()
+            directory.listFiles()?.filter { it.isFile && it.name.endsWith(".part") }?.forEach(File::delete)
         } catch (error: Exception) {
-            if (source == UpdateSource.MIRROR || (error is UpdateException && error.problem == UpdateProblem.PACKAGE)) {
+            if (!source.resumable || (error is UpdateException && error.problem == UpdateProblem.PACKAGE)) {
                 part.delete()
             }
             throw error
@@ -100,11 +103,7 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
         File(directory, "${release.version}-$digest.${source.name.lowercase()}.part")
 
     private fun prune(release: UpdateRelease, digest: String) {
-        val keepPartial = setOf(
-            partFile(release, digest, UpdateSource.GITHUB).name,
-            partFile(release, digest, UpdateSource.GITEE).name,
-            partFile(release, digest, UpdateSource.MIRROR).name,
-        )
+        val keepPartial = UpdateSource.entries.map { partFile(release, digest, it).name }.toSet()
         directory.listFiles()?.filter { it.isFile && it.name !in keepPartial }?.forEach(File::delete)
         readyDirectory.listFiles()?.filter { it.isFile && it.name != destination(release, digest).name }?.forEach(File::delete)
     }

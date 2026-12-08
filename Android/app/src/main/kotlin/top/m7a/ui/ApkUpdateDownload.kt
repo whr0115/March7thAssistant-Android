@@ -45,7 +45,7 @@ internal fun apkDownload(url: String, size: Long, digest: String): ApkDownload {
     return ApkDownload(httpsUpdateUri(url), size, hash)
 }
 
-/** Mirror酱始终从 0 开始。只有 GitHub 可以保留可校验的网络中断片段。 */
+/** 反向代理的 Range / 206 不可信，只有 GitHub 直连保留可校验的断点续传片段。 */
 internal suspend fun transferApk(
     candidate: ApkDownload,
     part: File,
@@ -53,7 +53,7 @@ internal suspend fun transferApk(
     openConnection: (URI) -> HttpsURLConnection = ::openApkConnection,
     progress: suspend (Long, Long) -> Unit,
 ) {
-    val resumable = source == UpdateSource.GITHUB || source == UpdateSource.GITEE
+    val resumable = source.resumable
     try {
         if (!resumable || part.length() > candidate.size) part.delete()
         if (resumable && part.length() == candidate.size) return

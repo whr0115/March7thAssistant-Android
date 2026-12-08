@@ -12,7 +12,7 @@
 > 这是个人二改版本，可能存在 bug，不保证稳定性，使用前请自行确认风险；完整功能与正式支持请前往上游原项目。
 > App 冷启动时会再次弹出同样的免责提示，确认后（或点「不再提示」）才进入主界面。
 
-**仓库地址**：GitHub [whr0115/March7thAssistant-Android](https://github.com/whr0115/March7thAssistant-Android) ｜ Gitee 镜像 [wwhhrr0115/March7thAssistant-Android](https://gitee.com/wwhhrr0115/March7thAssistant-Android)
+**仓库地址**：GitHub [whr0115/March7thAssistant-Android](https://github.com/whr0115/March7thAssistant-Android)（Gitee 仅作代码镜像，不承载发布资产）
 **上游地址**：[moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant)
 **上游文档**：[使用教程](https://m7a.top/docs/#/assets/docs/Tutorial) ｜ [安卓版使用教程](https://m7a.top/docs/#/assets/docs/Android) ｜ [FAQ](https://m7a.top/docs/#/assets/docs/FAQ)（上游文档里的 Windows / Docker 章节不适用于本仓库）
 
@@ -59,9 +59,11 @@
 - **系统边界如实说明**：Android 禁止普通 App 直接消费 ADB 能力，App 不能自举 shell 权限、不碰回环 adbd、不读配对码；必须用户从外部执行一次。手机重启后要重来。不想用 Shizuku 又没电脑时，优先走无线调试。
 
 ### 更新与下载
-- **Gitee 为默认下载源**，Gitee API 与本仓库 GitHub Releases **双源并行**查版本，单源失败不影响另一个；另有 Mirror酱 CDK 通道。
-- 下载支持断点续传与临时文件清理；**仅 Wi-Fi 自动检查更新**（可在设置里关闭，手动检查不受影响）；双源全失败时给出可读诊断，而不是一句「检查失败」。
-- App 内「项目主页」指向 Gitee 镜像。注意：**代码只推 GitHub `main`，Gitee 由镜像自动同步**；App 内下载源与代码同步是两件不同的事。
+- **发布通道只有本仓库的 GitHub Releases**：版本、更新公告、文件大小、SHA-256 全部由 GitHub API 提供。Gitee 不允许上传 100 MB 以上的资产，Mirror酱是付费 CDK 服务，两者都已移除。
+- 因为 GitHub 在国内较慢，下载线路除 **GitHub 直连**外还内置 **7 个免费加速镜像**（ghproxy.net / gh-proxy.com / ghfast.top / ghproxy.cn / hub.gitmirror.com / github.moeyy.xyz / gh.llkk.cc）。它们只是同一份 GitHub Release 资产的反向代理，**不发布新版本、不提供校验值**。
+- 镜像站容易失效：下载时会从你选中的线路开始**自动依次尝试全部镜像，最后回到 GitHub 直连**，界面实时显示正在尝试哪一条；全失败给出「已尝试 N 条线路」的诊断。GitHub 直连支持断点续传，镜像一律从 0 开始（反向代理的 Range/206 不可信）。
+- 下载支持临时文件清理；**仅 Wi-Fi 自动检查更新**（可在设置里关闭，手动检查不受影响）。
+- App 内「项目主页」指向 GitHub。注意：**代码只推 GitHub `main`**，Gitee 由镜像自动同步，不参与更新。
 
 ### 兑换码
 - **填一次就记住**：待兑换列表永久保留，已用过的单独记账并自动跳过，不会重复点按。
@@ -95,7 +97,7 @@
 3. 解压后取 **`app-debug.apk`** 安装（`app-release-unsigned.apk` 未签名，装不上）
 4. 若提示「签名冲突 / 应用未安装」，先卸载旧版再装
 
-正式签名版需打与 `assets/config/version.txt` 一致的 tag 并配置签名密钥 secrets；App 内升级默认走 Gitee，需要把签名版 APK 传到 Gitee Release 才能生效。
+正式签名版需打与 `assets/config/version.txt` 一致的 tag 并配置签名密钥 secrets；App 内升级只认本仓库 GitHub Release 里的安卓资产（`March7thAssistant_android.apk` / `March7thAssistant_full_android.apk`），把 APK 传到对应 tag 的 Release 即可生效。
 
 打开 App 后按「权限引导」完成授权，再按 [安卓版使用教程](https://m7a.top/docs/#/assets/docs/Android) 配置任务。
 
@@ -113,7 +115,7 @@
 ### 同步上游 v2026.12.10（仅安卓相关）
 本仓库已把上游 `moesnow/March7thAssistant` 从 v2026.12.6 到 v2026.12.10 的**安卓相关改动全部合入**：包括启动等待热路径优化、后台冻结监测与解冻抢救、电池优化前置提醒、设备端回包迟到等待、慢请求记录、游戏退出判定与跨屏熔断、Shizuku 中途停止单独识别、Android 17 旧版 Shizuku 兼容提示、启动画面缩放/模糊检测、登录网络异常与云大厅跨密度排版、安卓国际服客户端支持与按服务器隔离兑换码，以及 200+ 个安卓运行时/测试文件。冲突处保留本二改的全部功能：付费排队弹窗、Gitee 双源更新、兑换码填一次记住、免责弹窗、接管游戏、拟人随机点击、Zako 授权服务、可粘贴反馈文本等。PC 端代码与官网资源未搬入。
 
-> 本仓库自有版本号从 `v2026.12.6` 升到 `v2026.12.7`，与上游 tag 无关；Release 说明里会写清，别和上游的 v2026.12.10 混淆。
+> 本仓库自有版本号与上游 tag 无关（当前 `v2026.12.9`，上游已到 v2026.12.10）；Release 说明里会写清，别混淆。
 
 ### 反馈发到维护者邮箱
 反馈页的「发到维护者邮箱」会把已脱敏的整段日志、机型、结果、步骤与诊断写成邮件正文，收件人固定为 **wwhhrr0115@outlook.com**，交给系统邮件 App 发送。Android 不允许普通应用静默代发邮件，所以最后一步需要你在邮件 App 里点一下发送；没装邮件 App 就用「复制反馈文本」粘贴到对话里。原来的上游 `api.m7a.top` 上报通道已从界面移除。
