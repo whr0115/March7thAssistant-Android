@@ -71,6 +71,15 @@
         <receiver
             android:name=".RunCompleteReceiver"
             android:exported="false" />
+        <!-- 无线调试配对：常驻通知里直接输 6 位配对码，不用在系统弹窗和应用之间往返。 -->
+        <service
+            android:name=".WirelessPairingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated wireless ADB pairing notification with remote input" />
+        </service>
         <service
             android:name=".TaskRunnerService"
             android:exported="false"

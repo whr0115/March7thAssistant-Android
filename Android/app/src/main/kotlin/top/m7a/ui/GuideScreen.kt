@@ -23,6 +23,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +51,7 @@ import top.m7a.Privilege
 import top.m7a.R
 import top.m7a.TaskState
 import top.m7a.WirelessPairing
+import top.m7a.WirelessPairingService
 import top.m7a.WirelessPhase
 import top.m7a.ZakoPhase
 import top.m7a.ZakoState
@@ -235,29 +241,59 @@ private fun ZakoUsageCard() {
     }
 }
 
-/** 小助手自己跑无线调试：输 6 位配对码，配对 + 拉服务全在 App 内完成，不装第二个程序。 */
+/**
+ * 小助手自己跑无线调试：常驻通知里直接输 6 位配对码（和 Shizuku 一样），
+ * 用户不必离开系统「配对码」弹窗再返回应用——那样码会失效。
+ */
 @Composable
 private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
     val context = LocalContext.current
     val pairing by WirelessPairing.state.collectAsStateWithLifecycle()
     var code by rememberSaveable { mutableStateOf("") }
+    var showFallback by rememberSaveable { mutableStateOf(false) }
     val ready = permission == PermissionState.READY || pairing.phase == WirelessPhase.READY
 
-    // adbDirectCommand 外面包了一层「adb shell "…"」，这里剥掉外壳并去掉给电脑 shell 用的转义，
-    // 直接交给设备端 adbd 的 sh -c 执行。
     val shell = remember(actions.adbDirectCommand) {
-        val quote = 34.toChar().toString()
-        val backslash = 92.toChar().toString()
-        val dollar = 36.toChar().toString()
-        actions.adbDirectCommand
-            .removePrefix("adb shell " + quote)
-            .removeSuffix(quote)
-            .replace(backslash + dollar, dollar)
+        WirelessPairing.shellFromCommand(actions.adbDirectCommand)
     }
-    LaunchedEffect(shell) { WirelessPairing.start(context, shell) }
-    DisposableEffect(Unit) { onDispose { WirelessPairing.stop() } }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    fun notificationsAllowed(): Boolean {
+        if (Build.VERSION.SDK_INT >= 24 &&
+            !context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled()) return false
+        return Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
+
+    fun bringUpNotification() {
+        runCatching {
+            context.startForegroundService(WirelessPairingService.startIntent(context, shell))
+        }.onFailure {
+            runCatching { context.startService(WirelessPairingService.startIntent(context, shell)) }
+        }
+    }
+
+    // 进入本页就发通知：它常驻在通知栏，去系统设置页时也会以 heads-up 弹出来。
+    LaunchedEffect(shell) {
+        if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        bringUpNotification()
+    }
+    // 只有真正离开引导页 / 切换授权方式才停服务；按 Home 去系统设置不会停。
+    DisposableEffect(Unit) {
+        onDispose { runCatching { context.startService(WirelessPairingService.stopIntent(context)) } }
+    }
 
     Notice(tr(R.string.wireless_self_contained_notice), tone = Tone.SUCCESS)
+    if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()) {
+        Notice(tr(R.string.wireless_notify_need_permission), tone = Tone.WARNING)
+        TextButton({ permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+            Text(tr(R.string.wireless_notify_open_permission))
+        }
+    }
     StepItem(1, tr(R.string.wireless_step_install_title), if (ready) StepState.DONE else StepState.CURRENT) {
         BodyText(tr(R.string.wireless_step_install_body, device.release), Modifier.padding(top = 4.dp))
         TextButton(actions.openDeveloperSettings, enabled = enabled) {
@@ -269,25 +305,36 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
     }
     StepItem(3, tr(R.string.wireless_step_pair_title), if (ready) StepState.DONE else StepState.PENDING) {
         BodyText(tr(R.string.wireless_step_pair_body), Modifier.padding(top = 4.dp))
-        OutlinedTextField(
-            value = code,
-            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) code = it },
-            label = { Text(tr(R.string.wireless_code_label)) },
-            placeholder = { Text(tr(R.string.wireless_code_hint)) },
-            singleLine = true,
-            enabled = enabled && pairing.phase != WirelessPhase.PAIRING && pairing.phase != WirelessPhase.STARTING,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
-        Button(
-            {
-                if (pairing.phase == WirelessPhase.FAILED) WirelessPairing.retry()
-                else WirelessPairing.submitCode(code)
-            },
-            Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp),
-            enabled = enabled && code.length == 6 && pairing.phase !in setOf(WirelessPhase.PAIRING, WirelessPhase.STARTING),
-        ) {
-            Text(if (pairing.phase == WirelessPhase.FAILED) tr(R.string.wireless_pair_retry) else tr(R.string.wireless_pair_button))
+        Button({ bringUpNotification() }, Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(tr(R.string.wireless_notify_resend))
+        }
+        TextButton({ showFallback = !showFallback }, Modifier.padding(top = 6.dp)) {
+            Text(tr(R.string.wireless_notify_fallback_title))
+        }
+        AnimatedVisibility(showFallback) {
+            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BodyText(tr(R.string.wireless_notify_fallback_body))
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) code = it },
+                    label = { Text(tr(R.string.wireless_code_label)) },
+                    placeholder = { Text(tr(R.string.wireless_code_hint)) },
+                    singleLine = true,
+                    enabled = pairing.phase != WirelessPhase.PAIRING && pairing.phase != WirelessPhase.STARTING,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    {
+                        if (pairing.phase == WirelessPhase.FAILED) WirelessPairing.retry()
+                        else WirelessPairing.submitCode(code)
+                    },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    enabled = code.length == 6 && pairing.phase !in setOf(WirelessPhase.PAIRING, WirelessPhase.STARTING),
+                ) {
+                    Text(if (pairing.phase == WirelessPhase.FAILED) tr(R.string.wireless_pair_retry) else tr(R.string.wireless_pair_button))
+                }
+            }
         }
     }
     if (pairing.message.isNotBlank()) {

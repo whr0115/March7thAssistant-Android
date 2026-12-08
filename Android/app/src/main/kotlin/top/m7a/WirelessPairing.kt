@@ -73,10 +73,14 @@ object WirelessPairing {
         pairDns = AdbMdns(ctx, AdbMdns.TLS_PAIRING) { port ->
             _state.value = _state.value.copy(
                 pairingPort = port,
-                message = if (port > 0) "已找到配对端口 $port，去系统里点「使用配对码配对设备」" else "配对端口已消失，请重新打开无线调试",
+                message = if (port > 0) "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码"
+                          else "配对端口已消失，请重新点「使用配对码配对设备」",
             )
-            if (port > 0 && _state.value.phase == WirelessPhase.DISCOVERING) {
-                _state.value = _state.value.copy(phase = WirelessPhase.WAITING_CODE)
+            // 失败后只要弹窗还开着（端口还在），就允许在通知里直接重输，别把用户赶回系统页。
+            if (port > 0 && _state.value.phase in setOf(
+                    WirelessPhase.DISCOVERING, WirelessPhase.WAITING_CODE, WirelessPhase.FAILED)) {
+                _state.value = _state.value.copy(phase = WirelessPhase.WAITING_CODE,
+                    message = "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码")
             }
         }.also { it.indefinite = true; it.start() }
         connectDns = AdbMdns(ctx, AdbMdns.TLS_CONNECT) { port ->
@@ -84,8 +88,8 @@ object WirelessPairing {
         }.also { it.indefinite = true; it.start() }
     }
 
-    /** 用户在引导页输入 6 位配对码后调用。 */
-    fun submitCode(code: String) {
+    /** 配对码来自常驻通知的 RemoteInput（或应用内兜底输入框）。 */
+    fun submitCode(code: String, portHint: Int = -1) {
         val ctx = appContext
         if (ctx == null || code.length != 6 || !code.all(Char::isDigit)) {
             _state.value = _state.value.copy(phase = WirelessPhase.FAILED, message = "配对码是 6 位数字，请重新输入")
@@ -95,7 +99,10 @@ object WirelessPairing {
         work = scope.launch {
             try {
                 _state.value = _state.value.copy(phase = WirelessPhase.PAIRING, message = "正在配对，请勿关闭无线调试页面…")
-                val pairingPort = withTimeout(90_000) { awaitPairingPort() }
+                // 端口仍在说明还是同一个系统弹窗，直接用通知里带来的端口；
+                // 弹窗换过（端口变了）就等新端口，避免拿过期码去连旧端口。
+                val pairingPort = if (portHint > 0 && _state.value.pairingPort == portHint) portHint
+                                  else withTimeout(90_000) { awaitPairingPort() }
                 val adbKey = key(ctx)
                 val ok = AdbPairingClient("127.0.0.1", pairingPort, code, adbKey).use { it.start() }
                 if (!ok) {
@@ -124,18 +131,41 @@ object WirelessPairing {
         }
     }
 
+    /** 重新发现端口（通知里的「重试」/ 应用内兜底输入框都会用）。 */
+    fun restart(context: Context, shell: String) {
+        appContext = context.applicationContext
+        shellCommand = shell
+        work?.cancel()
+        _state.value = WirelessPairingState(
+            phase = WirelessPhase.DISCOVERING,
+            message = "正在重新寻找配对端口…",
+        )
+        start(context, shell)
+    }
+
     /** 重新输码 / 重试。 */
     fun retry() {
-        val ctx = appContext
-        if (ctx == null) return
-        work?.cancel()
-        _state.value = WirelessPairingState(phase = WirelessPhase.DISCOVERING, message = "正在重新寻找配对端口…")
-        if (pairDns == null) start(ctx, shellCommand)
+        val ctx = appContext ?: return
+        restart(ctx, shellCommand)
     }
 
     fun stop() {
         work?.cancel(); work = null
         stopDns()
+    }
+
+    /** 前台服务判断状态机是否还活着（进程回收后会被 RemoteInput 重新拉起）。 */
+    fun isActive(): Boolean = appContext != null && pairDns != null
+
+    /** adbDirectCommand 外面包了一层 "adb shell \"…\""，这里剥壳给 adbd 的 sh -c 用。 */
+    fun shellFromCommand(command: String): String {
+        val quote = 34.toChar().toString()
+        val backslash = 92.toChar().toString()
+        val dollar = 36.toChar().toString()
+        return command
+            .removePrefix("adb shell " + quote)
+            .removeSuffix(quote)
+            .replace(backslash + dollar, dollar)
     }
 
     private fun fail(message: String) {
