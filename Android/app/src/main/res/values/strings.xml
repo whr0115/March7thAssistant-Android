@@ -3,12 +3,16 @@
 <resources>
     <string name="app_name">三月七小助手</string>
     <string name="settings_performance">运行档位</string>
-    <string name="settings_performance_summary">省电档不请求游戏预览流、跳过彩蛋动画；均衡档保留 1fps 预览，可点全屏放大看。</string>
+    <string name="settings_performance_summary">省电档不请求游戏预览流；均衡档 1fps 预览；高能档 4fps 预览，供性能好的手机使用。三档都能全屏放大看。</string>
     <string name="settings_power_saver_notice_title">切到省电档？</string>
-    <string name="settings_power_saver_notice_body">省电档会关掉游戏预览：不再拉取 1280×720 原始帧，旧手机更省 CPU 和电。均衡档才有预览，还能全屏放大看。</string>
+    <string name="settings_power_saver_notice_body">省电档会关掉游戏预览：不再拉取 1280×720 原始帧，旧手机更省 CPU 和电。均衡档 1fps、高能档 4fps 才有预览，都能全屏放大看。</string>
     <string name="settings_power_saver_notice_confirm">切到省电</string>
     <string name="performance_power_saver">省电（旧手机推荐）</string>
     <string name="performance_balanced">均衡</string>
+    <string name="performance_high_performance">高能（高性能手机）</string>
+    <string name="settings_high_performance_notice_title">切到高能档？</string>
+    <string name="settings_high_performance_notice_body">高能档把游戏预览从 1fps 提到 4fps（1280×720 原图无损直传），会明显增加 CPU、耗电和发热，建议性能好的手机或插电时使用。游戏内画质由云游戏 App 决定；小助手不会改动虚拟屏分辨率，避免画面缩放导致识别失效。</string>
+    <string name="settings_high_performance_notice_confirm">切到高能</string>
     <string name="settings_paid_queue_prompt">排队过久时弹窗询问</string>
     <string name="settings_paid_queue_prompt_summary">免费队列预计等待达到或超过阈值时，弹窗问是否临时改用星云币时长，并在通知栏发一条带震动的提示；关闭后自动继续免费排队。</string>
     <string name="settings_paid_queue_threshold">询问阈值（分钟）</string>
@@ -902,7 +906,7 @@
     <string name="update_channel">版本渠道</string>
     <string name="update_channel_stable">正式版</string>
     <string name="update_channel_beta">公测版</string>
-    <string name="update_channel_beta_detail">同时接收正式版和公测版更新。</string>
+    <string name="update_channel_beta_detail">同时接收正式版和公测版（GitHub 预览版 / 非正式版）更新。</string>
     <string name="update_source">下载线路</string>
     <string name="update_github">GitHub 直连</string>
     <string name="update_mirror_ghproxy_net">ghproxy.net</string>

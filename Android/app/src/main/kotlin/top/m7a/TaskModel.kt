@@ -3,8 +3,18 @@ package top.m7a
 /** 与 Windows 的入口一一对应：日常、每日实训、清体力和兑换码。 */
 enum class TaskId { ROUTINE, DAILY, POWER, REDEEM }
 
-/** 旧手机负载档位：省电档不请求预览流、不放彩蛋；均衡档保持原有 1fps 预览。 */
-enum class PerformanceMode { POWER_SAVER, BALANCED }
+/**
+ * 运行档位。previewIntervalMs 为 null 表示完全不请求预览流。
+ * 数值与 device-service 的 Protocol.PREVIEW_INTERVAL_MS / PREVIEW_INTERVAL_HIGH_PERFORMANCE_MS 一致。
+ */
+enum class PerformanceMode(val previewIntervalMs: Int?) {
+    /** 不拉 1280×720 原始帧、跳过彩蛋动画，旧手机默认。 */
+    POWER_SAVER(null),
+    /** 1fps 原图预览。 */
+    BALANCED(1000),
+    /** 4fps 原图预览，给性能好的手机；不改虚拟屏分辨率，避免模板识别失效。 */
+    HIGH_PERFORMANCE(250),
+}
 
 /**
  * typeName 对应共享配置的副本类型，声明顺序与 Windows 的副本清单相同。
@@ -121,7 +131,7 @@ data class TaskConfig(
     val assist: Boolean = true,
     val quest: Boolean = true,
     val srpass: Boolean = true,
-    /** 省电档不拉预览流、跳过彩蛋动画，旧手机默认开启。 */
+    /** 省电档不拉预览流、跳过彩蛋动画，旧手机默认开启；高能档把预览提到 4fps。 */
     val performanceMode: PerformanceMode = PerformanceMode.POWER_SAVER,
     /** 免费队列等待过久时是否弹窗询问改用星云币。 */
     val paidQueuePrompt: Boolean = true,

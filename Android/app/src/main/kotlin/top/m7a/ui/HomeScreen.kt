@@ -344,7 +344,12 @@ internal fun HomeScreen(
             if (gamePreview != null && previewDisplay != null && state.service == ServiceState.CONNECTED &&
                 (state.phase == TaskPhase.WAITING_FOR_GAME || state.phase == TaskPhase.RUNNING)
             ) {
-                GamePreviewCard(gamePreview, previewDisplay, gameOnVirtualScreen = state.gameDisplayId == previewDisplay)
+                // 省电档在 MainActivity 已经不传预览，这里只会在均衡 / 高能档走到。
+                val previewIntervalMs = state.config.performanceMode.previewIntervalMs ?: 1000
+                GamePreviewCard(
+                    gamePreview, previewDisplay, previewIntervalMs,
+                    gameOnVirtualScreen = state.gameDisplayId == previewDisplay,
+                )
             }
             val oplusShizuku = device.oplus && state.privilege == Privilege.SHIZUKU
             val miuiShizuku = device.miui && state.privilege == Privilege.SHIZUKU

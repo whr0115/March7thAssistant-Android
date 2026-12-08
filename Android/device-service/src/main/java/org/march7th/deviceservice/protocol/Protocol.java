@@ -18,11 +18,15 @@ public final class Protocol {
 
     public static final int HANDSHAKE_TIMEOUT_MS = 5000;
 
-    /** APK 内只读预览保留游戏原尺寸，每秒最多两帧；任务截图仍使用自己的命令和缓冲。 */
+    /** APK 内只读预览保留游戏原尺寸（1280×720 原始 RGBA，不压缩不缩放）；任务截图仍用自己的命令和缓冲。 */
     public static final int PREVIEW_WIDTH = 1280;
     public static final int PREVIEW_HEIGHT = 720;
-    /** 预览只读刷新间隔：老手机的 1280×720 原始像素拷贝较重，降到 1fps 省 CPU/IO。 */
+    /** 均衡档 / 默认刷新间隔：老手机的原始像素拷贝较重，1fps 省 CPU/IO。 */
     public static final int PREVIEW_INTERVAL_MS = 1000;
+    /** 高能档刷新间隔（4fps）：性能好且明确选了高能档才启用。 */
+    public static final int PREVIEW_INTERVAL_HIGH_PERFORMANCE_MS = 250;
+    /** 服务端接受的最小间隔，防止误传值把手机拖垮；请求值超出范围时回落到默认 1fps。 */
+    public static final int PREVIEW_MIN_INTERVAL_MS = 200;
     public static final int PREVIEW_MAX_BYTES = PREVIEW_WIDTH * PREVIEW_HEIGHT * 4;
 
     // 错误码

@@ -91,12 +91,18 @@ final class AppPreviewServer implements Closeable {
             if (!"preview_frame".equals(header.optString("cmd"))) {
                 return;
             }
+            // 请求里的 interval_ms 由运行档位决定；不认的值一律回落默认 1fps，
+            // 避免异常请求把老手机的 1280×720 原始帧拉满。
+            int intervalMs = header.optInt("interval_ms", Protocol.PREVIEW_INTERVAL_MS);
+            if (intervalMs < Protocol.PREVIEW_MIN_INTERVAL_MS || intervalMs > Protocol.PREVIEW_INTERVAL_MS) {
+                intervalMs = Protocol.PREVIEW_INTERVAL_MS;
+            }
             long now = SystemClock.uptimeMillis();
             if (now < nextSample) {
                 MessageCodec.write(out, new Message(Message.ok(header)));
                 continue;
             }
-            nextSample = now + Protocol.PREVIEW_INTERVAL_MS;
+            nextSample = now + intervalMs;
             MessageCodec.write(out, service.previewFrame(header, pixels));
         }
     }

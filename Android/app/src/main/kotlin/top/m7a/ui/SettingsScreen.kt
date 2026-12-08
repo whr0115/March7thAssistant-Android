@@ -99,6 +99,7 @@ internal fun SettingsScreen(
     var paidConfirm by rememberSaveable { mutableStateOf(false) }
     var performancePicker by rememberSaveable { mutableStateOf(false) }
     var powerSaverNotice by rememberSaveable { mutableStateOf(false) }
+    var highPerformanceNotice by rememberSaveable { mutableStateOf(false) }
     var thresholdPicker by rememberSaveable { mutableStateOf(false) }
     val config = state.config
     Column(
@@ -189,8 +190,11 @@ internal fun SettingsScreen(
             SettingRow(
                 tr(R.string.settings_performance),
                 icon = M7Icons.Bolt,
-                value = tr(if (state.config.performanceMode == PerformanceMode.POWER_SAVER)
-                    R.string.performance_power_saver else R.string.performance_balanced),
+                value = tr(when (state.config.performanceMode) {
+                    PerformanceMode.POWER_SAVER -> R.string.performance_power_saver
+                    PerformanceMode.BALANCED -> R.string.performance_balanced
+                    PerformanceMode.HIGH_PERFORMANCE -> R.string.performance_high_performance
+                }),
                 summary = tr(R.string.settings_performance_summary),
                 enabled = !state.busy,
                 onClick = { performancePicker = true },
@@ -383,21 +387,30 @@ internal fun SettingsScreen(
         ChoiceDialog(
             tr(R.string.settings_performance),
             PerformanceMode.entries.map {
-                CatalogItem(it.name, tr(if (it == PerformanceMode.POWER_SAVER)
-                    R.string.performance_power_saver else R.string.performance_balanced))
+                CatalogItem(it.name, tr(when (it) {
+                    PerformanceMode.POWER_SAVER -> R.string.performance_power_saver
+                    PerformanceMode.BALANCED -> R.string.performance_balanced
+                    PerformanceMode.HIGH_PERFORMANCE -> R.string.performance_high_performance
+                }))
             },
             state.config.performanceMode.name,
             onSelect = { name ->
                 val mode = PerformanceMode.entries.firstOrNull { it.name == name }
-                if (mode == PerformanceMode.POWER_SAVER &&
-                    state.config.performanceMode != PerformanceMode.POWER_SAVER
-                ) {
-                    // 切省电档会关掉预览，先明确告诉用户，别让人以为预览坏了。
-                    performancePicker = false
-                    powerSaverNotice = true
-                } else {
-                    mode?.let { actions.updateConfig(state.config.copy(performanceMode = it)) }
-                    performancePicker = false
+                performancePicker = false
+                if (mode != null) {
+                    if (mode == PerformanceMode.POWER_SAVER &&
+                        state.config.performanceMode != PerformanceMode.POWER_SAVER
+                    ) {
+                        // 切省电档会关掉预览，先明确告诉用户，别让人以为预览坏了。
+                        powerSaverNotice = true
+                    } else if (mode == PerformanceMode.HIGH_PERFORMANCE &&
+                        state.config.performanceMode != PerformanceMode.HIGH_PERFORMANCE
+                    ) {
+                        // 高能档把取帧频率提到 4 倍，先说明发热与耗电，避免旧手机误选。
+                        highPerformanceNotice = true
+                    } else {
+                        actions.updateConfig(state.config.copy(performanceMode = mode))
+                    }
                 }
             },
             onDismiss = { performancePicker = false },
@@ -416,6 +429,22 @@ internal fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { powerSaverNotice = false }) { Text(tr(R.string.cancel)) }
+            },
+        )
+    }
+    if (highPerformanceNotice) {
+        AlertDialog(
+            onDismissRequest = { highPerformanceNotice = false },
+            title = { Text(tr(R.string.settings_high_performance_notice_title)) },
+            text = { Text(tr(R.string.settings_high_performance_notice_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    actions.updateConfig(state.config.copy(performanceMode = PerformanceMode.HIGH_PERFORMANCE))
+                    highPerformanceNotice = false
+                }) { Text(tr(R.string.settings_high_performance_notice_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { highPerformanceNotice = false }) { Text(tr(R.string.cancel)) }
             },
         )
     }

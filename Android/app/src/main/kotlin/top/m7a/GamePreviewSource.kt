@@ -17,7 +17,8 @@ import java.nio.ByteBuffer
 
 /** 每轮任务的预览地址和令牌只在内存里保留。 */
 internal class GamePreviewSource(private val port: Int, private val token: String) {
-    suspend fun collectFrames(displayId: Int, onFrame: suspend (Bitmap) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun collectFrames(displayId: Int, intervalMs: Int, onFrame: suspend (Bitmap) -> Unit) = withContext(Dispatchers.IO) {
+        val interval = intervalMs.coerceIn(Protocol.PREVIEW_MIN_INTERVAL_MS, Protocol.PREVIEW_INTERVAL_MS)
         Socket().use { socket ->
             socket.connect(InetSocketAddress("127.0.0.1", port), 1000)
             socket.soTimeout = 1000
@@ -30,7 +31,9 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
             if (MessageCodec.read(input, Protocol.MAX_HANDSHAKE_HEADER_BYTES, 0)?.header?.optBoolean("ok") != true) {
                 throw IOException("Game preview handshake failed")
             }
-            val request = JSONObject().put("cmd", "preview_frame").put("display_id", displayId)
+            val request = JSONObject()
+                .put("cmd", "preview_frame").put("display_id", displayId)
+                .put("interval_ms", interval)
             var sequence = 0L
             while (currentCoroutineContext().isActive) {
                 request.put("after_seq", sequence)
@@ -54,7 +57,7 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
                     }
                     onFrame(frame)
                 }
-                delay(Protocol.PREVIEW_INTERVAL_MS.toLong())
+                delay(interval.toLong())
             }
         }
     }

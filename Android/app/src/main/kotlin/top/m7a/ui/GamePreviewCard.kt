@@ -40,7 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import java.io.IOException
 
 @Composable
-internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
+internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, intervalMs: Int, gameOnVirtualScreen: Boolean) {
     var expanded by remember(source) { mutableStateOf(false) }
     var fullscreen by remember(source) { mutableStateOf(false) }
     val title = tr(R.string.home_game_preview)
@@ -69,7 +69,7 @@ internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVi
         )
         // 全屏时由弹窗独占取帧连接，卡片不再重复拉一路预览。
         if (expanded && !fullscreen) {
-            GamePreviewImage(source, displayId, gameOnVirtualScreen)
+            GamePreviewImage(source, displayId, intervalMs, gameOnVirtualScreen)
         }
     }
     if (fullscreen) {
@@ -81,7 +81,7 @@ internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVi
                 Modifier.fillMaxSize().background(Color.Black),
                 contentAlignment = Alignment.Center,
             ) {
-                GamePreviewImage(source, displayId, gameOnVirtualScreen)
+                GamePreviewImage(source, displayId, intervalMs, gameOnVirtualScreen)
                 IconButton(
                     onClick = { fullscreen = false },
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
@@ -94,16 +94,16 @@ internal fun GamePreviewCard(source: GamePreviewSource, displayId: Int, gameOnVi
 }
 
 @Composable
-private fun GamePreviewImage(source: GamePreviewSource, displayId: Int, gameOnVirtualScreen: Boolean) {
+private fun GamePreviewImage(source: GamePreviewSource, displayId: Int, intervalMs: Int, gameOnVirtualScreen: Boolean) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var image by remember(source, displayId, gameOnVirtualScreen) { mutableStateOf<ImageBitmap?>(null) }
-    var failed by remember(source, displayId, gameOnVirtualScreen) { mutableStateOf(false) }
+    var image by remember(source, displayId, intervalMs, gameOnVirtualScreen) { mutableStateOf<ImageBitmap?>(null) }
+    var failed by remember(source, displayId, intervalMs, gameOnVirtualScreen) { mutableStateOf(false) }
     if (gameOnVirtualScreen) {
-        LaunchedEffect(source, displayId, lifecycle) {
+        LaunchedEffect(source, displayId, intervalMs, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 failed = false
                 try {
-                    source.collectFrames(displayId) { frame ->
+                    source.collectFrames(displayId, intervalMs) { frame ->
                         withContext(Dispatchers.Main) { image = frame.asImageBitmap() }
                     }
                 } catch (_: IOException) {
