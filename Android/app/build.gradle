@@ -35,6 +35,8 @@ android {
         cmake {
             path = file('src/main/native/CMakeLists.txt')
             version = providers.gradleProperty('m7a.cmake').get()
+            // SPAKE2 用 libcxx prefab 自带的 C++ 运行库，不让 AGP 再注入 c++_shared。
+            arguments += "-DANDROID_STL=none"
         }
     }
     // PackageManager 将前台 launcher 安装到只读、可执行的 nativeLibraryDir。
@@ -54,6 +56,8 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        // BoringSSL / libcxx 以 prefab 形式提供头文件与静态库，供 native SPAKE2 使用。
+        prefab = true
     }
     buildTypes {
         release {
@@ -91,6 +95,13 @@ dependencies {
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.0'
+    // 本机无线调试（免装 Shizuku）：ADB TLS 配对 + SPAKE2 原生实现。
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.84'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.84'
+    implementation 'io.github.vvb2060.ndk:boringssl:20251124'
+    implementation 'org.lsposed.libcxx:libcxx:29.0.14206865'
+    implementation 'dev.rikka.hidden:compat:4.4.0'
+    compileOnly 'dev.rikka.hidden:stub:4.4.0'
     testImplementation 'junit:junit:4.13.2'
 }
 

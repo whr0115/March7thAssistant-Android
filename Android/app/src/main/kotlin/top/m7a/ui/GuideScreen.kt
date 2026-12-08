@@ -14,22 +14,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import top.m7a.BundledShizuku
@@ -38,6 +45,8 @@ import top.m7a.PermissionState
 import top.m7a.Privilege
 import top.m7a.R
 import top.m7a.TaskState
+import top.m7a.WirelessPairing
+import top.m7a.WirelessPhase
 import top.m7a.ZakoPhase
 import top.m7a.ZakoState
 import top.m7a.bundledShizukuForSdk
@@ -111,7 +120,7 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                 }
             }
 
-            ZakoUsageCard()
+            if (state.method == GuideMethod.SHIZUKU) ZakoUsageCard()
 
             SectionLabel(tr(R.string.guide_what_happens))
             PanelCard {
@@ -226,29 +235,71 @@ private fun ZakoUsageCard() {
     }
 }
 
-/** 无需电脑：安装 Zako + 无线调试，在通知栏输入配对码完成激活。 */
+/** 小助手自己跑无线调试：输 6 位配对码，配对 + 拉服务全在 App 内完成，不装第二个程序。 */
 @Composable
 private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabled: Boolean, actions: AppActions) {
-    val ready = permission == PermissionState.READY
+    val context = LocalContext.current
+    val pairing by WirelessPairing.state.collectAsStateWithLifecycle()
+    var code by rememberSaveable { mutableStateOf("") }
+    val ready = permission == PermissionState.READY || pairing.phase == WirelessPhase.READY
+
+    // adbDirectCommand 外面包了一层「adb shell "…"」，这里剥掉外壳并去掉给电脑 shell 用的转义，
+    // 直接交给设备端 adbd 的 sh -c 执行。
+    val shell = remember(actions.adbDirectCommand) {
+        val quote = 34.toChar().toString()
+        val backslash = 92.toChar().toString()
+        val dollar = 36.toChar().toString()
+        actions.adbDirectCommand
+            .removePrefix("adb shell " + quote)
+            .removeSuffix(quote)
+            .replace(backslash + dollar, dollar)
+    }
+    LaunchedEffect(shell) { WirelessPairing.start(context, shell) }
+    DisposableEffect(Unit) { onDispose { WirelessPairing.stop() } }
+
     Notice(tr(R.string.wireless_self_contained_notice), tone = Tone.SUCCESS)
     StepItem(1, tr(R.string.wireless_step_install_title), if (ready) StepState.DONE else StepState.CURRENT) {
-        BodyText(tr(R.string.wireless_step_install_body), Modifier.padding(top = 4.dp))
-        ZakoStatusCard(actions, enabled)
-        TextButton(actions.installShizuku, enabled = enabled) {
-            Text(tr(R.string.install_shizuku_offline))
-        }
-    }
-    StepItem(2, tr(R.string.wireless_step_enable_title), if (ready) StepState.DONE else StepState.PENDING) {
-        BodyText(tr(R.string.wireless_step_enable_body, device.release), Modifier.padding(top = 4.dp))
+        BodyText(tr(R.string.wireless_step_install_body, device.release), Modifier.padding(top = 4.dp))
         TextButton(actions.openDeveloperSettings, enabled = enabled) {
             Text(tr(R.string.adb_direct_open_developer))
         }
     }
+    StepItem(2, tr(R.string.wireless_step_enable_title), if (pairing.pairingPort > 0) StepState.DONE else StepState.PENDING) {
+        BodyText(tr(R.string.wireless_step_enable_body), Modifier.padding(top = 4.dp))
+    }
     StepItem(3, tr(R.string.wireless_step_pair_title), if (ready) StepState.DONE else StepState.PENDING) {
         BodyText(tr(R.string.wireless_step_pair_body), Modifier.padding(top = 4.dp))
-        TextButton(actions.openShizuku, enabled = enabled) {
-            Text(tr(R.string.open_shizuku))
+        OutlinedTextField(
+            value = code,
+            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) code = it },
+            label = { Text(tr(R.string.wireless_code_label)) },
+            placeholder = { Text(tr(R.string.wireless_code_hint)) },
+            singleLine = true,
+            enabled = enabled && pairing.phase != WirelessPhase.PAIRING && pairing.phase != WirelessPhase.STARTING,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        Button(
+            {
+                if (pairing.phase == WirelessPhase.FAILED) WirelessPairing.retry()
+                else WirelessPairing.submitCode(code)
+            },
+            Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp),
+            enabled = enabled && code.length == 6 && pairing.phase !in setOf(WirelessPhase.PAIRING, WirelessPhase.STARTING),
+        ) {
+            Text(if (pairing.phase == WirelessPhase.FAILED) tr(R.string.wireless_pair_retry) else tr(R.string.wireless_pair_button))
         }
+    }
+    if (pairing.message.isNotBlank()) {
+        Notice(
+            "${tr(R.string.wireless_status)}：${pairing.message}",
+            Modifier.padding(top = 8.dp),
+            tone = when (pairing.phase) {
+                WirelessPhase.READY -> Tone.SUCCESS
+                WirelessPhase.FAILED -> Tone.ERROR
+                else -> Tone.NEUTRAL
+            },
+        )
     }
     StepItem(4, tr(R.string.wireless_step_start_title), if (ready) StepState.DONE else StepState.PENDING, last = true) {
         BodyText(tr(R.string.wireless_step_start_body), Modifier.padding(top = 4.dp))

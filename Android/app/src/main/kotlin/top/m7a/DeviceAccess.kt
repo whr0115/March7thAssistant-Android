@@ -18,13 +18,14 @@ enum class Privilege { SHIZUKU, ROOT, ADB_DIRECT }
 
 /**
  * 授权引导页里可见的四种「办理方式」。执行时仍只落到三个 Privilege：
- * WIRELESS 走内置 Shizuku 的无线调试激活（和 SHIZUKU 同一条执行路径），
- * COMMAND 是兜底的手动命令直连。分开只为让界面能按检测结果动态排序。
+ * WIRELESS 由小助手自己完成 Android 11+ 无线调试配对并拉起设备端服务，
+ * 成功后走 ADB_DIRECT；COMMAND 是兜底的手动命令直连。
+ * 分开只为让界面能按检测结果动态排序。
  */
 enum class GuideMethod(val privilege: Privilege) {
     SHIZUKU(Privilege.SHIZUKU),
     ROOT(Privilege.ROOT),
-    WIRELESS(Privilege.SHIZUKU),
+    WIRELESS(Privilege.ADB_DIRECT),
     COMMAND(Privilege.ADB_DIRECT),
 }
 

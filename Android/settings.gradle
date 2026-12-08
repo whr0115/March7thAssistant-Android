@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 本机无线调试的 BoringSSL prefab（vvb2060）托管在 JitPack。
+        maven { url 'https://jitpack.io' }
     }
 }
 
