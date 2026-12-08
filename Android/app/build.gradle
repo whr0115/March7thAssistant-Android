@@ -35,8 +35,6 @@ android {
         cmake {
             path = file('src/main/native/CMakeLists.txt')
             version = providers.gradleProperty('m7a.cmake').get()
-            // SPAKE2 用 libcxx prefab 自带的 C++ 运行库，不让 AGP 再注入 c++_shared。
-            arguments += "-DANDROID_STL=none"
         }
     }
     // PackageManager 将前台 launcher 安装到只读、可执行的 nativeLibraryDir。
@@ -51,6 +49,14 @@ android {
         buildConfigField 'String', 'SHIZUKU_SDK_VERSION', "\"${shizukuVersion}\""
         ndk {
             abiFilters.addAll(abi == 'universal' ? supportedAbis : [abi])
+        }
+        externalNativeBuild {
+            cmake {
+                // 与 Zako 的 adb/ 模块一致：C++ 运行库由 libcxx prefab 提供，
+                // 不让 AGP 再注入 c++_shared。注意必须写在 defaultConfig 里，
+                // android.externalNativeBuild.cmake 只有 path/version，没有 arguments。
+                arguments += "-DANDROID_STL=none"
+            }
         }
     }
     buildFeatures {

@@ -31,3 +31,10 @@
     public void panelChanged(boolean);
     public void cleaning();
 }
+
+# 本机无线调试：libadb.so 的 JNI_OnLoad 按类名注册 native 方法，release 混淆后
+# FindClass("top/m7a/adb/PairingContext") 会找不到，必须保留名字。
+-keep class top.m7a.adb.PairingContext { *; }
+-keep class top.m7a.adb.AdbPairingClient { *; }
+-keep class top.m7a.adb.AdbKey { *; }
+-keep class top.m7a.adb.AdbMessage { *; }
