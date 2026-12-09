@@ -39,6 +39,7 @@ internal val reportedErrors = setOf(
     "cloud_app_start_timeout", "cloud_app_input_unconfirmed", "cloud_mobile_data_disabled", "cloud_floating_ball",
     "game_stuck_off_display", "login_network_error", "app_clone_picker", "app_background_frozen", "game_updating",
     "shizuku_stopped",
+    "taptap_cloud_launch_failed",
 )
 private val reportedTimings = setOf("ocr_init_seconds", "device_service_seconds", "game_ready_seconds")
 
