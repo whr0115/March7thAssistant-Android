@@ -4,6 +4,7 @@
     <br/>
     March7thAssistant · 安卓二改
   </h1>
+  <p align="center"><strong>本次二改只改安卓端</strong></p>
 </div>
 
 > [!IMPORTANT]
@@ -15,17 +16,6 @@
 **仓库地址**：GitHub [whr0115/March7thAssistant-Android](https://github.com/whr0115/March7thAssistant-Android)（Gitee 仅作代码镜像，不承载发布资产）
 **上游地址**：[moesnow/March7thAssistant](https://github.com/moesnow/March7thAssistant)
 **上游文档**：[使用教程](https://m7a.top/docs/#/assets/docs/Tutorial) ｜ [安卓版使用教程](https://m7a.top/docs/#/assets/docs/Android) ｜ [FAQ](https://m7a.top/docs/#/assets/docs/FAQ)（上游文档里的 Windows / Docker 章节不适用于本仓库）
-
----
-
-## 这个仓库里有什么、没有什么
-
-**有**：`Android/` 安卓工程（Kotlin / Jetpack Compose / Chaquopy）、安卓 CI，以及打进 APK 的 Python 运行时（`module/`、`tasks/`、`utils/`、`assets/`）。
-
-**没有**：`app.py`、`main.py`、桌面 GUI、官网 `website/`、文档站 `docs/`、Docker 入口、Windows 打包脚本。
-
-> 仓库里的 `.py` 文件**不是电脑版源码**：它们由 `Android/app/build.gradle` 的 `stageProjectAssets` 打进 APK，供 Chaquopy 在手机上执行，删掉会直接导致出包失败。
-> 本仓库**只改安卓，不碰 PC**。货币战争、差分宇宙等玩法上游自身尚未提供触屏 / 安卓实现，本仓库同样不提供；上游安卓界面里也明确标注「请使用电脑版」。
 
 ---
 
