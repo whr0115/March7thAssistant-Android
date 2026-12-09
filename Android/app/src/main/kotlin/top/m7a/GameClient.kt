@@ -8,6 +8,7 @@ package top.m7a
 enum class GameClient(val id: String, val packageName: String?, val cloud: Boolean = false) {
     CN("cn", "com.miHoYo.hkrpg"),
     CLOUD("cloud", "com.miHoYo.cloudgames.hkrpg", cloud = true),
+    TAPTAP("taptap", "com.taptap", cloud = true),
     BILIBILI("bilibili", "com.miHoYo.hkrpg.bilibili"),
     GLOBAL("global", "com.HoYoverse.hkrpgoversea");
 
@@ -16,4 +17,8 @@ enum class GameClient(val id: String, val packageName: String?, val cloud: Boole
 
     val server: String
         get() = if (this == GLOBAL) "global" else "cn"
+
+    /** 只有官方云·星穹铁道 App 有星云币 / 免费时长 / 移动数据那一套设置。 */
+    val mihoyoCloud: Boolean
+        get() = this == CLOUD
 }

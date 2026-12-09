@@ -841,6 +841,10 @@
     <string name="client_cn_detail">《崩坏：星穹铁道》官方客户端</string>
     <string name="client_cloud">云·星穹铁道</string>
     <string name="client_cloud_detail">云游戏 App，不用下载游戏，可能要排队</string>
+    <string name="client_taptap">TapTap 云玩</string>
+    <string name="client_taptap_detail">在 TapTap App 里云玩《崩坏：星穹铁道》，不用下载游戏；排队与串流由 TapTap 负责</string>
+    <string name="error_taptap_cloud_title">TapTap 云玩没能进入游戏</string>
+    <string name="error_taptap_cloud_advice">TapTap 云玩自己反复「游戏启动中 → 重新加载 → 是否重新进入」或提示「启动失败」，小助手已停止本轮，不重试也不重新排队。这通常是 TapTap 侧排队或云端串流的问题，不是小助手的配置或识别问题。\n建议：稍后再试、错开排队高峰、检查网络，或把游戏客户端切回「云·星穹铁道」官方 App。需要反馈时，请先点「反馈」复制这一轮的记录。</string>
     <string name="client_bilibili">B 服</string>
     <string name="client_bilibili_detail">《崩坏：星穹铁道》B 服客户端</string>
     <string name="client_global">国际服</string>

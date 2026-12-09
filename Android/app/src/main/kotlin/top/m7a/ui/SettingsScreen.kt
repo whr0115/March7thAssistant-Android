@@ -122,7 +122,7 @@ internal fun SettingsScreen(
                 enabled = !state.busy,
                 onClick = { clientPicker = true },
             )
-            if (client.cloud) {
+            if (client.mihoyoCloud) {
                 RowDivider()
                 SwitchRow(
                     tr(R.string.cloud_paid_time),
@@ -226,7 +226,7 @@ internal fun SettingsScreen(
                 summary = tr(R.string.settings_run_complete_prompt_summary),
                 enabled = !state.busy,
             )
-            if (state.config.gameClient.cloud) {
+            if (state.config.gameClient.mihoyoCloud) {
                 RowDivider()
                 SwitchRow(
                     tr(R.string.settings_paid_queue_prompt),

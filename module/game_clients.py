@@ -22,9 +22,14 @@ class AdbGameClient:
     server: str = "cn"
     # False 时界面里显示为灰色，配置里写了也不能运行。
     available: bool = True
+    # 第三方云玩 App 的入口 Activity 不固定：启动只给包名、由设备端解析 LAUNCHER，
+    # 看门狗对同包任意 Activity 都视为游戏界面（横屏串流页、弹窗页不会被误判成退出）。
+    allow_any_activity: bool = False
 
     @property
     def component(self):
+        if self.launch_activity is None:
+            return None
         return f"{self.package}/{self.launch_activity}"
 
     def is_main_component(self, component):
@@ -43,6 +48,8 @@ GAME_CLIENTS = (
                   "com.mihoyo.cloudgame.ui.SplashActivity",
                   ("com.mihoyo.cloudgame.main.MiHoYoCloudMainActivity",
                    "com.mihoyo.gamecloud.playcenter.main.MainActivity"), cloud=True),
+    AdbGameClient("taptap", "TapTap 云玩", "《崩坏：星穹铁道》TapTap 云玩", "com.taptap", None, (),
+                  cloud=True, allow_any_activity=True),
     AdbGameClient("bilibili", "B 服", "《崩坏：星穹铁道》B 服", "com.miHoYo.hkrpg.bilibili",
                   "com.mihoyo.combosdk.ComboSDKActivity", ("com.mihoyo.combosdk.ComboSDKActivity",)),
     AdbGameClient("global", "国际服", "《崩坏：星穹铁道》国际服", "com.HoYoverse.hkrpgoversea",

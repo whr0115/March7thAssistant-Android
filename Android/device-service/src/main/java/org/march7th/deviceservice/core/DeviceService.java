@@ -421,6 +421,12 @@ public final class DeviceService implements Watchdog.Host {
 
     private JSONObject launch(JSONObject request, boolean onlyIfMissing) throws Exception {
         String component = request.optString("component", "");
+        if (component.isEmpty()) {
+            String packageName = request.optString("package", "");
+            if (packageName.matches("[A-Za-z0-9_.]+")) {
+                component = resolveLauncherComponent(packageName);
+            }
+        }
         if (!COMPONENT.matcher(component).matches()) {
             throw new CommandException(Protocol.E_BAD_REQUEST, "component must look like package/class");
         }
@@ -487,6 +493,31 @@ public final class DeviceService implements Watchdog.Host {
             Logger.w("cannot resolve current user for " + packageName + ", falling back to default user", e);
         }
         return -1;
+    }
+
+    /**
+     * 第三方云玩 App（例如 TapTap 云玩）的入口 Activity 会随版本改名，不硬编码。
+     * 让系统解析它的 LAUNCHER 组件，之后照常走显式 -n 启动与看门狗学习。
+     */
+    private static String resolveLauncherComponent(String packageName)
+            throws CommandException, InterruptedException {
+        Shell.Result result;
+        try {
+            result = Shell.run(5000, "cmd", "package", "resolve-activity", "--brief",
+                    "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+                    packageName);
+        } catch (java.io.IOException error) {
+            throw new CommandException(Protocol.E_LAUNCH_FAILED, "cannot resolve launcher: " + error);
+        }
+        // --brief 通常只回一行组件名；个别 ROM 会带 priority= 等前缀，所以按整段文本找组件。
+        java.util.regex.Matcher matcher = COMPONENT.matcher(result.stdout + "\n" + result.stderr);
+        while (matcher.find()) {
+            String candidate = matcher.group();
+            if (candidate.startsWith(packageName + "/")) {
+                return candidate;
+            }
+        }
+        throw new CommandException(Protocol.E_LAUNCH_FAILED, "cannot resolve launcher for " + packageName);
     }
 
     static String[] buildStartActivityCommand(String component, int displayId, boolean wait, int userId) {

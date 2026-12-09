@@ -21,6 +21,7 @@
         <package android:name="eu.darken.porter" />
         <package android:name="com.miHoYo.hkrpg" />
         <package android:name="com.miHoYo.cloudgames.hkrpg" />
+        <package android:name="com.taptap" />
         <package android:name="com.miHoYo.hkrpg.bilibili" />
         <package android:name="com.HoYoverse.hkrpgoversea" />
         <package android:name="com.oplus.games" />

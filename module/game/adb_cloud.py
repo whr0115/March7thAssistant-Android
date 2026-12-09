@@ -65,7 +65,9 @@ def is_cloud_floating_ball_open(image):
 
 def raise_if_cloud_floating_ball(config, auto_instance, *, logger=None, take_screenshot=False):
     """在 ADB / 安卓云·星穹铁道模式下，若检测到悬浮球面板展开则记日志并立即中断。"""
-    if not is_adb_cloud_mode(config) or auto_instance is None:
+    # 悬浮球是米哈游云·星穹铁道 App 自己的控件，TapTap 云玩没有，不要误判。
+    if (not is_adb_cloud_mode(config) or auto_instance is None
+            or getattr(config, "adb_game_client", None) == "taptap"):
         return
     pause_ctl.check_stop()
     resolution = get_ui_profile(config).resolution
@@ -252,6 +254,10 @@ class CloudAppStartup:
         self.pass_active = False
         self.state = None
         self.progress = CloudQueueProgress(on_progress=lambda progress: self._notify("queue", progress))
+        # TapTap 云玩：不认模板、不认坐标，只按 OCR 文字走「启动中 → 重新加载 → 异常退出」状态机。
+        self.taptap = getattr(config, "adb_game_client", None) == "taptap"
+        self.taptap_cycles = 0
+        self.taptap_loading = False
 
     @property
     def use_paid(self):
@@ -358,6 +364,10 @@ class CloudAppStartup:
         if time.monotonic() >= self.deadline:
             return True
         text = "\n".join(row.text for row in rows)
+
+        # TapTap 云玩走独立状态机；返回 False 表示已不像是 TapTap 界面，交回外层按游戏模板识别。
+        if self.taptap:
+            return self._handle_taptap(rows, text, inputs)
 
         # 加载遮罩会叠加在排队/大厅等对话框上（云 App 起流、切队列时显示“加载中”），
         # 此时 OCR 仍可能读到背景的“请选择排队队列”等文字。必须先于所有可点击分支拦截，
@@ -515,7 +525,104 @@ class CloudAppStartup:
         self.layout_anomalies = 0
         return False
 
+    _TAPTAP_QUEUE_WORDS = ("排队", "前方还有", "预计等待", "当前排队")
+    _TAPTAP_REENTRY_WORDS = ("系统检测到游戏异常退出", "是否重新进入")
+    _TAPTAP_UPDATE_WORDS = ("版本更新", "发现新版本", "需要更新", "立即更新")
+
+    @staticmethod
+    def _taptap_queue_seconds(config):
+        try:
+            seconds = float(getattr(config, "cloud_game_max_queue_time", 60)) * 60
+            if not math.isfinite(seconds) or seconds < 0:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError) as error:
+            raise AdbError("cloud_queue_time_config", tr("cloud_game_max_queue_time 必须是有限的非负分钟数")) from error
+        return seconds
+
+    def _taptap_cycle_error(self):
+        return AdbError(
+            "taptap_cloud_launch_failed",
+            tr("TapTap 云玩没能进入游戏：已经重复 {cycles} 轮「游戏启动中 → 重新加载 → 是否重新进入」仍未成功，"
+               "这是 TapTap 侧云玩排队 / 串流的问题，不是小助手的配置或识别问题，本轮已停止。\n"
+               "建议：稍后再试、错开排队高峰、检查网络，或把游戏客户端切回「云·星穹铁道」官方 App。"
+               "需要反馈时，请先点「反馈」复制这一轮的记录。").format(cycles=self.taptap_cycles),
+        )
+
+    def _handle_taptap(self, rows, text, inputs):
+        """TapTap 云玩启动流程。全部靠文字子串判定，不用任何模板图，也不新增截图资源。"""
+        # ① OCR 读到「启动失败」：按维护者要求直接退出，不点重试、不重排队。
+        if "启动失败" in text:
+            raise AdbError("taptap_cloud_launch_failed", tr(
+                "TapTap 云玩提示「启动失败」，这是 TapTap 侧云玩串流的问题，本轮已直接停止，不重试也不重新排队。\n"
+                "建议稍后再试、错开排队高峰，或把游戏客户端切回「云·星穹铁道」官方 App。"))
+
+        # ② 「系统检测到游戏异常退出，是否重新进入？」：点一次确定，第二遍直接报错认输。
+        if any(word in text for word in self._TAPTAP_REENTRY_WORDS):
+            self.taptap_cycles += 1
+            if self.taptap_cycles >= 2:
+                raise self._taptap_cycle_error()
+            confirm = _find(rows, ("确定", "确认"), (0, 0, 1280, 720))
+            if confirm is not None:
+                self.attempts.clear()
+                self.retry_at.clear()
+                self._click("taptap_reenter", confirm, inputs)
+            self.taptap_loading = False
+            self._state("game", "TapTap 云玩第 {n} 轮重新进入，等待游戏画面".format(n=self.taptap_cycles))
+            return True
+
+        # ③ 等太久右下角多出「重新加载」：点一下，让它自己往下走（不点「重试」）。
+        if "重新加载" in text or "重新载入" in text:
+            reload_row = _find(rows, ("重新加载", "重新载入"), (0, 0, 1280, 720))
+            if reload_row is not None:
+                self.attempts.clear()
+                self.retry_at.clear()
+                self._click("taptap_reload", reload_row, inputs)
+            return True
+
+        # ④ 排队页：沿用最大排队时限，只读播报进度（TapTap 没有星云币通道，不套付费询问）。
+        if any(word in text for word in self._TAPTAP_QUEUE_WORDS):
+            if self.queue_deadline is None:
+                self.queue_deadline = time.monotonic() + self._taptap_queue_seconds(self.config)
+                self.deadline = self.queue_deadline
+            self._state("queue", "TapTap 云玩正在排队，等待进入云游戏")
+            self.progress.observe(rows)
+            return True
+
+        # ⑤ 排完队自动切横屏：出现「游戏启动中…xx%」就等，不点任何东西。
+        if "游戏启动中" in text:
+            if self.queue_deadline is not None and not self.queue_finished:
+                self.queue_finished = True
+                self.deadline = time.monotonic() + self.timeout
+            if not self.taptap_loading:
+                self.taptap_loading = True
+                self._state("game", "TapTap 云玩已排上队，游戏启动中，等待进入")
+            return True
+
+        # ⑥ 提示 TapTap 需要更新：点叉号 / 关闭，不升级、不打断本轮。
+        if ("TapTap" in text or "taptap" in text) and any(w in text for w in self._TAPTAP_UPDATE_WORDS):
+            close = _find(rows, ("关闭", "取消", "稍后", "以后再说", "×", "✕"), (0, 0, 1280, 720))
+            if close is not None:
+                self._click("taptap_update_close", close, inputs)
+            return True
+
+        # ⑦ TapTap 内部导航：只认明确的文字按钮，不按坐标盲点。
+        play = _find(rows, ("云玩",), (0, 0, 1280, 720))
+        if play is not None:
+            self._click("taptap_play", play, inputs)
+            return True
+        mine = _find(rows, ("我的游戏",), (0, 0, 1280, 720))
+        if mine is not None:
+            self._click("taptap_mine", mine, inputs)
+            return True
+
+        # 没认到 TapTap 特有界面：交回外层按游戏模板识别，正常进入后照常代肝。
+        return False
+
     def timeout_error(self):
+        if self.taptap:
+            return AdbError("taptap_cloud_launch_failed", tr(
+                "TapTap 云玩在时限内没能进入游戏，本轮已停止。这通常是 TapTap 侧排队或串流较慢/异常，"
+                "不是小助手的配置问题；可稍后重试、错开高峰，或把游戏客户端切回「云·星穹铁道」官方 App。"))
         if self.queue_deadline is not None and not self.queue_finished:
             return AdbError("cloud_queue_timeout", tr("云 App 排队超时，本次任务已中断"))
         return AdbError("cloud_app_start_timeout", tr("云 App 启动超时，本次任务已中断，请在设备上检查登录、网络或云游戏提示"))

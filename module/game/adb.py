@@ -570,7 +570,7 @@ class AdbGameController(GameControllerBase):
             client = self.game_client
             if not self._environment.game_installed:
                 raise AdbError("game_not_installed", tr("Android 设备未安装 {game}").format(game=tr(client.title)))
-            if client.cloud and "multiple_main_activities" not in self._service.client.hello.get("features", ()):
+            if client.cloud and client.main_activities and "multiple_main_activities" not in self._service.client.hello.get("features", ()):
                 raise AdbError("service_version", tr("启动云·星穹铁道 App 需要新版设备端服务，请更新 adb_service_jar"))
             if self._watching:
                 self._poll_events(force=True)
@@ -580,21 +580,31 @@ class AdbGameController(GameControllerBase):
 
             # MuMu 的独立应用窗口可能把显式指定到 display 0 的启动重定向到外接屏。
             features = self._service.client.hello.get("features", ())
-            activities = {"main_activities": list(client.main_activities)} if client.cloud else {}
+            activities = {"main_activities": list(client.main_activities)} if client.cloud and client.main_activities else {}
             watchdog_extra = {}
             if display_id != 0 and "sdk_virtual_manual_timeout" in features:
                 # 虚拟屏支持客户端对 SDK 窗口做内容分级判定，设备端保留 60s 硬上限兜底，实体屏仍维持 15s。
                 watchdog_extra["virtual_manual_timeout_ms"] = 60000
-            self._call("watchdog", package=client.package, main_activity=client.main_activities[0], display_id=display_id,
-                       auto_focus=display_id != 0 and self._environment.virtual_auto_focus,
-                       focus_recovery="display_focus_recovery" in features,
-                       subscribe=False, **activities, **watchdog_extra)
+            watchdog_params = dict(
+                package=client.package,
+                display_id=display_id,
+                auto_focus=display_id != 0 and self._environment.virtual_auto_focus,
+                focus_recovery="display_focus_recovery" in features,
+                subscribe=False,
+            )
+            if client.main_activities:
+                watchdog_params["main_activity"] = client.main_activities[0]
+            if client.allow_any_activity:
+                watchdog_params["allow_any_activity"] = True
+            self._call("watchdog", **watchdog_params, **activities, **watchdog_extra)
             launch_params = {}
-            if client.cloud and display_id != 0 and "cloud_cold_start" in features:
+            if client.cloud and client.main_activities and display_id != 0 and "cloud_cold_start" in features:
                 # 仅在云 App 处于非串流旧进程（如实体屏大厅）时受控冷启动，避免跨密度迁屏导致控件缩放遮挡免费时长。
                 launch_params["cold_start_unless_activity"] = f"{client.package}/{client.main_activities[-1]}"
+            # 第三方云玩 App 不硬编码 Activity：只给包名，由设备端解析 LAUNCHER。
+            launch_target = {"component": client.component} if client.component else {"package": client.package}
             launch_result, _ = self._call("launch", timeout=17, timeout_ms=15000, display_id=display_id,
-                                          component=client.component, **launch_params)
+                                          **launch_target, **launch_params)
             if isinstance(launch_result, dict) and launch_result.get("cold_restarted"):
                 self.log_info("云 App 此前已在其他屏幕运行（非串流），已自动冷启动到后台虚拟屏")
             self._watching = True
@@ -664,6 +674,7 @@ class AdbGameController(GameControllerBase):
         """云游戏大厅出现跨密度排版异常（非串流）时，在原虚拟屏受控冷重建一次。"""
         with self._lock:
             if (not self.game_client.cloud or self._service is None
+                    or not self.game_client.main_activities
                     or not self._display_id or "stop_app" not in self.service_features()):
                 return False
             remaining = deadline - time.monotonic()
@@ -773,7 +784,7 @@ class AdbGameController(GameControllerBase):
     def is_cloud_streaming(self, deadline):
         """队列结束后按新任务状态确认串流页，加载游戏另用启动时间预算。"""
         with self._lock:
-            if not self.game_client.cloud or self._service is None:
+            if not self.game_client.cloud or self._service is None or not self.game_client.main_activities:
                 return False
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -807,7 +818,7 @@ class AdbGameController(GameControllerBase):
             try:
                 if self._service is not None:
                     client = self.game_client
-                    if graceful and client.cloud:
+                    if graceful and client.cloud and not client.allow_any_activity:
                         from module.game.adb_cloud import leave_cloud_game
                         leave_cloud_game(self)
                     self._service.request("stop_app", package=client.package, timeout=3)

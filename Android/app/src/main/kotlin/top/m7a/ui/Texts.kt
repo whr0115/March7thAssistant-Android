@@ -198,6 +198,7 @@ internal val GameClient.label: Int
     get() = when (this) {
         GameClient.CN -> R.string.client_cn
         GameClient.CLOUD -> R.string.client_cloud
+        GameClient.TAPTAP -> R.string.client_taptap
         GameClient.BILIBILI -> R.string.client_bilibili
         GameClient.GLOBAL -> R.string.client_global
     }
@@ -206,6 +207,7 @@ internal val GameClient.detail: Int
     get() = when (this) {
         GameClient.CN -> R.string.client_cn_detail
         GameClient.CLOUD -> R.string.client_cloud_detail
+        GameClient.TAPTAP -> R.string.client_taptap_detail
         GameClient.BILIBILI -> R.string.client_bilibili_detail
         GameClient.GLOBAL -> R.string.client_global_detail
     }
@@ -265,6 +267,9 @@ internal fun errorInfo(
     "cloud_queue_timeout" -> ErrorInfo(R.string.error_cloud_queue_title, R.string.error_cloud_queue_advice, ErrorFix.SETTINGS)
     "cloud_mobile_data_disabled" -> ErrorInfo(R.string.error_cloud_mobile_title, R.string.error_cloud_mobile_advice, ErrorFix.SETTINGS)
     "cloud_floating_ball" -> ErrorInfo(R.string.error_cloud_floating_ball_title, R.string.error_cloud_floating_ball_advice, ErrorFix.NONE)
+    "taptap_cloud_launch_failed" -> ErrorInfo(
+        R.string.error_taptap_cloud_title, R.string.error_taptap_cloud_advice, ErrorFix.LOGS,
+    )
     "cloud_app_start_timeout", "cloud_time_unreadable", "cloud_app_input_unconfirmed" -> ErrorInfo(
         R.string.error_cloud_start_title, R.string.error_cloud_start_advice, ErrorFix.LOGS,
         additionalAdvice = R.string.error_oplus_permission_monitoring_advice.takeIf {

@@ -501,7 +501,8 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
         module_name, entry = TASK_TARGETS[task]
         values = build_settings(settings)
         cfg.set_values(values)
-        cloud = values.get("adb_game_client") == "cloud"
+        # TapTap 云玩同样是云画面，出错截图按云模式脱敏；悬浮球检测在 adb_cloud 里已按客户端排除。
+        cloud = values.get("adb_game_client") in ("cloud", "taptap")
 
         # 每批结算先写入配置，再交回 App，缩短任务进程被杀时的进度丢失窗口。
         set_value = cfg.set_value

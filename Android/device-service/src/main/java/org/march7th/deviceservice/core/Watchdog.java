@@ -49,6 +49,8 @@ final class Watchdog {
         int maxRelaunches = 2;
         /** 重新启动用的组件名，形如 包名/类名。 */
         String component;
+        /** 第三方云玩 App 的 Activity 名不固定：同包任意 Activity 都视为游戏界面。 */
+        boolean allowAnyActivity;
 
         static Config fromJson(JSONObject request) throws CommandException {
             Config config = new Config();
@@ -99,6 +101,7 @@ final class Watchdog {
                 }
                 config.component = config.packageName + "/" + config.mainActivity;
             }
+            config.allowAnyActivity = request.optBoolean("allow_any_activity", false);
             return config;
         }
 
@@ -366,7 +369,8 @@ final class Watchdog {
     void checkInput(int displayId, boolean ownDisplay) throws CommandException {
         synchronized (stateLock) {
             boolean gameHere = game != null && game.displayId == displayId;
-            if (config.mainActivity == null && (ownDisplay || gameHere || displayId == targetDisplay())) {
+            if (config.mainActivity == null && !config.allowAnyActivity
+                    && (ownDisplay || gameHere || displayId == targetDisplay())) {
                 throw new CommandException(Protocol.E_MAIN_ACTIVITY_UNKNOWN,
                         "set main_activity or launch a component of " + config.packageName + " first");
             }
@@ -383,7 +387,7 @@ final class Watchdog {
     /** 恢复使用新任务栈和电源状态，不能仅依赖上一轮看门狗快照。 */
     String focusRecoveryProblem(int displayId, int taskId) throws Exception {
         if (!running) return "stopped";
-        if (config.mainActivity == null) return "main_activity_unknown";
+        if (config.mainActivity == null && !config.allowAnyActivity) return "main_activity_unknown";
         if (displayId <= 0 || displayId != targetDisplay() || displayId != host.currentDisplayId()) return "display_changed";
         StackEntry current = findGame(platform.stacks());
         if (current == null || current.displayId != displayId || current.taskIdOf(config.packageName) != taskId) return "task_changed";
@@ -815,14 +819,21 @@ final class Watchdog {
     }
 
     private boolean isMain(StackEntry entry) {
+        if (entry == null || entry.topActivity == null
+                || !entry.topActivity.startsWith(config.packageName + "/")) {
+            return false;
+        }
+        if (config.allowAnyActivity) {
+            return true;
+        }
         String mainActivity = config.mainActivity;
-        return mainActivity != null && entry.topActivity != null
-                && entry.topActivity.startsWith(config.packageName + "/")
+        return mainActivity != null
                 && (mainActivity.equals(entry.topActivityClass()) || config.mainActivities.contains(entry.topActivityClass()));
     }
 
     private boolean isSdkWindow(StackEntry entry) {
-        return config.mainActivity != null && entry != null && entry.topActivity != null && !isMain(entry);
+        return config.mainActivity != null && !config.allowAnyActivity
+                && entry != null && entry.topActivity != null && !isMain(entry);
     }
 
     void poll() throws Exception {
