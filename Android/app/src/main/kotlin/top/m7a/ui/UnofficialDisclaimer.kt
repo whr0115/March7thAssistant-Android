@@ -36,3 +36,25 @@ internal fun NewCodesDialog(count: Int, onAccept: () -> Unit, onLater: () -> Uni
         dismissButton = { TextButton(onClick = onLater) { Text(tr(R.string.new_codes_later)) } },
     )
 }
+
+/** 自动检查到新版本时问一次是否更新；只有「取消」和「确定」两个按钮。 */
+@Composable
+internal fun UpdateAvailableDialog(
+    version: String,
+    installedVersion: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(tr(R.string.update_available)) },
+        text = {
+            Text(
+                tr(R.string.update_dialog_body, version, installedVersion),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(tr(R.string.confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(tr(R.string.cancel)) } },
+    )
+}

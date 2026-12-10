@@ -203,6 +203,16 @@ internal fun App(
         }
     }
     val update by updater.snapshot.collectAsStateWithLifecycle()
+    // 自动检查到新版本时弹一次「有更新，要不要更新」。点过「取消」的版本记进偏好，
+    // 同一版本不再反复弹；出现更新的版本、或任务结束后回到主页面再弹。
+    // 在更新页手动检查 / 切频道时 page != null，不会被弹窗盖住。
+    var updatePromptVersion by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(update.state, page, state.busy) {
+        val version = shouldPromptUpdate(
+            update.state, page == null, state.busy, updatePreferences.promptDismissedVersion,
+        )
+        if (version != null && updatePromptVersion == null) updatePromptVersion = version
+    }
     // 每个页面的折叠状态和滚动位置单独保存，进出子页面后保持原样。
     val pages = rememberSaveableStateHolder()
     val latestTaskLog = logs.lastOrNull { it.category == LogCategory.TASK }?.message
@@ -287,6 +297,26 @@ internal fun App(
                 }
             }
         }
+    }
+    updatePromptVersion?.let { version ->
+        val available = update.state as? UpdateState.Available
+        UpdateAvailableDialog(
+            version = version,
+            installedVersion = device.version,
+            onConfirm = {
+                updatePreferences.promptDismissedVersion = version
+                updatePromptVersion = null
+                // 「确定」＝同意更新：按当前下载线路立刻开始，并跳到更新页看进度。
+                if (available != null && !available.packageState.busy) {
+                    updater.download(updatePreferences.source)
+                }
+                navigator.open(SubPage.UPDATE)
+            },
+            onCancel = {
+                updatePreferences.promptDismissedVersion = version
+                updatePromptVersion = null
+            },
+        )
     }
     if (device.honor && state.honorSmartResolutionPrompt) {
         HonorSmartResolutionDialog(

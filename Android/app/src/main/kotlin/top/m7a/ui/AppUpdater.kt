@@ -36,6 +36,21 @@ internal enum class UpdateSource(
 
 internal fun releasePageUrl(version: String): String = "${GITHUB_RELEASES_URL}/tag/${encodeVersion(version)}"
 
+/**
+ * 自动检查到新版本时是否弹「要不要更新」。只在主页面、任务空闲时提示；
+ * dismissedVersion 是用户点过「取消」的版本，同一版本不再重复弹。
+ */
+internal fun shouldPromptUpdate(
+    state: UpdateState,
+    onMainScreen: Boolean,
+    taskBusy: Boolean,
+    dismissedVersion: String?,
+): String? {
+    val available = state as? UpdateState.Available ?: return null
+    if (!onMainScreen || taskBusy) return null
+    return available.release.version.takeIf { it != dismissedVersion }
+}
+
 internal enum class UpdateChannel(val title: Int) {
     STABLE(R.string.update_channel_stable),
     BETA(R.string.update_channel_beta),

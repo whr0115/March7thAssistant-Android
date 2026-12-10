@@ -28,4 +28,17 @@ internal class UpdatePreferences(context: Context) {
     fun setDetectedVersion(version: String?) {
         prefs.edit().putString("detected-version", version).apply()
     }
+
+    /** 更新弹窗里点过「取消」的版本；同一版本不再反复弹，出现更新的版本会重新问。 */
+    var promptDismissedVersion: String?
+        get() = prefs.getString("update-prompt-dismissed", null)
+        set(value) {
+            val editor = prefs.edit()
+            if (value == null) {
+                editor.remove("update-prompt-dismissed")
+            } else {
+                editor.putString("update-prompt-dismissed", value)
+            }
+            editor.apply()
+        }
 }

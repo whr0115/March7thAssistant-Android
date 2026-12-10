@@ -895,6 +895,7 @@
     <!-- 应用更新 -->
     <string name="update_title">应用更新</string>
     <string name="update_available">发现新版本</string>
+    <string name="update_dialog_body">检测到新版本 %1$s，当前版本 %2$s。是否现在更新？\n点「确定」会立刻开始下载并跳到更新页显示进度；更新包较大，建议在 Wi-Fi 环境下下载。</string>
     <string name="update_home_indicator">有新版本</string>
     <string name="update_home_description">有新版本 %1$s，查看应用更新</string>
     <string name="update_current">当前版本</string>
