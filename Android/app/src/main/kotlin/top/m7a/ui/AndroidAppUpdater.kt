@@ -42,15 +42,11 @@ internal class AndroidAppUpdater(
 ) : AppUpdater, UpdateChecker by checker {
     private var transfer: Job? = null
 
-    /** 镜像站随时可能失效：从用户选中的线路开始，依次尝试所有镜像，最后回到 GitHub 直连。 */
+    /** 先试国内直连，再按用户选的线路依次回退所有镜像，最后回到 GitHub 官方直连。 */
     override fun download(source: UpdateSource) {
         val available = snapshot.value.state as? UpdateState.Available ?: return
         if (available.packageState.busy || available.packageState is UpdatePackageState.Ready) return
-        val order = buildList {
-            add(source)
-            UpdateSource.entries.filter { it.isMirror && it != source }.forEach(::add)
-            add(UpdateSource.GITHUB)
-        }.distinct()
+        val order = downloadOrder(source)
         transfer = scope.launch {
             val result = try {
                 var lastProblem = UpdateProblem.NETWORK

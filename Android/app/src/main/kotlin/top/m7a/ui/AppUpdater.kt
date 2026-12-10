@@ -5,13 +5,19 @@ import kotlinx.coroutines.flow.StateFlow
 import top.m7a.R
 import java.time.LocalDate
 
-/** 唯一的发布通道：本仓库的 GitHub Releases。其余下载线路只是同一份资产的免费反向代理。 */
+/** 版本发布仍只认本仓库的 GitHub Releases；下载线路额外包含一份国内直连副本。 */
 internal const val GITHUB_RELEASES_URL = "https://github.com/whr0115/March7thAssistant-Android/releases"
 
+/** 维护者自己上传到阿里云 OSS 的同一份 APK；文件名固定，发新版时覆盖上传。 */
+internal const val OSS_APK_URL =
+    "https://whrlzy.oss-cn-qingdao.aliyuncs.com/March7thAssistant_android.apk"
+internal const val OSS_PROBE_URL = "https://whrlzy.oss-cn-qingdao.aliyuncs.com/"
+
 /**
- * 下载线路。GITHUB 为直连；其余是 GitHub Release 的免费加速镜像，
- * 查版本、公告、大小与 SHA-256 始终走 GitHub API，镜像只转发下载字节流。
- * 镜像站经常失效，因此下载时会自动按列表顺序逐个回退，最后回到直连。
+ * 下载线路。OSS_ALIYUN 是国内直连副本，GITHUB 为官方直连，其余是免费加速镜像。
+ * 查版本、公告、大小与 SHA-256 始终走 GitHub API，下载线路只提供字节流。
+ * 每条线路拿到的包都会用 GitHub 给的 SHA-256 / 大小 / 版本 / 签名校验，
+ * 因此国内直连上若还是旧包，会自动回退，不会装错版本。
  */
 internal enum class UpdateSource(
     val title: Int,
@@ -20,6 +26,7 @@ internal enum class UpdateSource(
     val prefix: String = "",
 ) {
     GITHUB(R.string.update_github, R.string.update_open_github),
+    OSS_ALIYUN(R.string.update_oss_aliyun, R.string.update_open_github),
     MIRROR_GHPROXY_NET(R.string.update_mirror_ghproxy_net, R.string.update_open_github, prefix = "https://ghproxy.net/"),
     MIRROR_GH_PROXY_COM(R.string.update_mirror_gh_proxy_com, R.string.update_open_github, prefix = "https://gh-proxy.com/"),
     MIRROR_GHFAST_TOP(R.string.update_mirror_ghfast_top, R.string.update_open_github, prefix = "https://ghfast.top/"),
@@ -30,9 +37,20 @@ internal enum class UpdateSource(
     ;
 
     val isMirror: Boolean get() = prefix.isNotEmpty()
-    /** 反向代理的 Range / 206 行为不可靠，只有 GitHub 直连保留可校验的断点续传片段。 */
+    /** 反向代理的 Range / 206 行为不可靠；GitHub 与 OSS 都支持可校验的断点续传。 */
     val resumable: Boolean get() = !isMirror
 }
+
+/**
+ * 国内直连永远先试；用户选的线路决定后续回退顺序，最后回到 GitHub 官方直连。
+ * 抽成纯函数便于单测，也避免每次改动下载逻辑都漏掉「阿里云优先」。
+ */
+internal fun downloadOrder(source: UpdateSource): List<UpdateSource> = buildList {
+    add(UpdateSource.OSS_ALIYUN)
+    add(source)
+    UpdateSource.entries.filter { it.isMirror && it != source }.forEach(::add)
+    add(UpdateSource.GITHUB)
+}.distinct()
 
 internal fun releasePageUrl(version: String): String = "${GITHUB_RELEASES_URL}/tag/${encodeVersion(version)}"
 

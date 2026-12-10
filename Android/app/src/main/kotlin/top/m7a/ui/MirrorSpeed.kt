@@ -42,7 +42,11 @@ internal suspend fun probeMirrorLatencies(
 
 /** HEAD 一下线路域名，只看能不能通、多快，不下载任何字节。 */
 internal fun measureMirror(source: UpdateSource, timeoutMs: Int = MIRROR_PROBE_TIMEOUT_MS): Long? {
-    val address = if (source.isMirror) source.prefix.trimEnd('/') + "/" else GITHUB_RELEASES_URL
+    val address = when {
+        source == UpdateSource.OSS_ALIYUN -> OSS_PROBE_URL
+        source.isMirror -> source.prefix.trimEnd('/') + "/"
+        else -> GITHUB_RELEASES_URL
+    }
     return runCatching {
         val started = System.currentTimeMillis()
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {

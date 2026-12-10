@@ -88,8 +88,14 @@ internal object GitHubUpdateReleases {
     }
 }
 
-/** 同一份 GitHub Release 资产；加速镜像只是在原始 URL 前加一层反向代理前缀。 */
+/**
+ * 同一份 GitHub Release 资产：加速镜像在原始 URL 前加代理前缀；
+ * 阿里云直连是维护者手动上传的同名副本，大小与 SHA-256 仍以 GitHub 给的为准。
+ */
 internal fun githubApkDownload(release: UpdateRelease, source: UpdateSource = UpdateSource.GITHUB): ApkDownload {
+    if (source == UpdateSource.OSS_ALIYUN) {
+        return apkDownload(OSS_APK_URL, release.sizeBytes ?: 0L, release.sha256.orEmpty())
+    }
     val version = URI(null, null, "/${release.version}", null).rawPath.substring(1)
     val asset = release.assetName?.takeIf { it in ANDROID_ASSETS } ?: ANDROID_ASSET
     val direct = "${GITHUB_RELEASES_URL}/download/$version/$asset"

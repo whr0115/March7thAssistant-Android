@@ -243,10 +243,19 @@ private fun UpdateSourcePicker(
         }
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                tr(if (source.isMirror) R.string.update_mirror_benefit else R.string.update_github_benefit),
+                tr(when {
+                    source == UpdateSource.OSS_ALIYUN -> R.string.update_oss_benefit
+                    source.isMirror -> R.string.update_mirror_benefit
+                    else -> R.string.update_github_benefit
+                }),
                 style = MaterialTheme.typography.titleMedium,
             )
-            BodyText(tr(if (source.isMirror) R.string.update_mirror_detail else R.string.update_github_detail))
+            BodyText(tr(when {
+                source == UpdateSource.OSS_ALIYUN -> R.string.update_oss_detail
+                source.isMirror -> R.string.update_mirror_detail
+                else -> R.string.update_github_detail
+            }))
+            BodyText(tr(R.string.update_oss_notice))
             BodyText(tr(R.string.update_mirror_notice))
         }
     }

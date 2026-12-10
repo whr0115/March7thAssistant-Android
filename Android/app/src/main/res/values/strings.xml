@@ -922,6 +922,10 @@
     <string name="update_mirror_moeyy">moeyy</string>
     <string name="update_mirror_llkk">llkk.cc</string>
     <string name="update_same_package">发布通道只有本仓库的 GitHub Releases；其余线路只是同一份安装包的免费反向代理。</string>
+    <string name="update_oss_aliyun">阿里云直连（国内）</string>
+    <string name="update_oss_benefit">国内直连，优先下载</string>
+    <string name="update_oss_detail">从维护者自己的阿里云 OSS 下载同一份 APK，国内直连、支持断点续传。每次点下载都先试这条，失败自动回退加速镜像与 GitHub。</string>
+    <string name="update_oss_notice">不论选了哪条线路，下载都会先从阿里云直连开始。直链上的包由维护者手动上传；App 会用 GitHub 给出的大小、SHA-256、版本号和签名逐项校验，包没更新或不一致就自动换线路，不会装错版本。</string>
     <string name="update_github_benefit">官方直连，最稳</string>
     <string name="update_github_detail">直接从 GitHub 下载。国内可能较慢，失败时会自动改用加速镜像。</string>
     <string name="update_mirror_benefit">免费加速镜像</string>
