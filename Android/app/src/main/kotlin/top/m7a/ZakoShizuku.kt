@@ -19,42 +19,33 @@ import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
 /*
- * 授权服务换成用户自己的仓库 whr0115/Shizuku-Zako（当前是 AxManager / Axeron，
- * 兼容 Shizuku API）。该仓库没有 Releases，CI 会把每次成功构建的 debug APK
- * 推到 ci-output 分支，文件名固定 zako-debug.apk。
+ * 按维护者要求：在线安装的包换回「原版 Shizuku」（RikkaApps/Shizuku），
+ * 不再下载二改的 Shizuku-Zako / AxManager。检查更新走 GitHub Releases API，
+ * 取最新 release 里第一个 .apk 资产；下载带两个免费加速镜像做兜底。
  *
- * 「先检查更新」= 先读 ci-output 分支最新提交的 sha，和本地已缓存的比对：
- * 相同就直接复用上次下载的安装包（不重复下 40 多 MB），不同才下载。
- * 查不到版本也不拦着，直接下载当前最新版。
+ * 本机无线调试（小助手自带无线钥匙）完全不需要这个包，那条路径自己配对起服务。
  */
 
-internal const val ZAKO_REPOSITORY = "whr0115/Shizuku-Zako"
-internal const val ZAKO_REPO_URL = "https://github.com/whr0115/Shizuku-Zako"
-internal const val ZAKO_OUTPUT_BRANCH = "ci-output"
-internal const val ZAKO_APK_NAME = "zako-debug.apk"
+internal const val ZAKO_REPOSITORY = "RikkaApps/Shizuku"
+internal const val ZAKO_REPO_URL = "https://github.com/RikkaApps/Shizuku"
 
 private val CHECK_URLS = listOf(
-    "https://api.github.com/repos/$ZAKO_REPOSITORY/commits/$ZAKO_OUTPUT_BRANCH",
-    "https://github.kotori.top/https://api.github.com/repos/$ZAKO_REPOSITORY/commits/$ZAKO_OUTPUT_BRANCH",
+    "https://api.github.com/repos/$ZAKO_REPOSITORY/releases/latest",
+    "https://github.kotori.top/https://api.github.com/repos/$ZAKO_REPOSITORY/releases/latest",
 )
-private val APK_URLS = listOf(
-    "https://raw.githubusercontent.com/$ZAKO_REPOSITORY/$ZAKO_OUTPUT_BRANCH/$ZAKO_APK_NAME",
-    "https://github.com/$ZAKO_REPOSITORY/raw/refs/heads/$ZAKO_OUTPUT_BRANCH/$ZAKO_APK_NAME",
-    "https://github.kotori.top/https://raw.githubusercontent.com/$ZAKO_REPOSITORY/$ZAKO_OUTPUT_BRANCH/$ZAKO_APK_NAME",
-)
-private val BUILD_SHA = Regex("\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"")
-private val SOURCE_SHA = Regex("debug APK for ([0-9a-f]{7,40})")
-private const val MIN_APK_BYTES = 10L * 1024 * 1024
-private const val KEY_BUILD_SHA = "zako-build-sha"
-private const val KEY_VERSION = "zako-version"
+private val TAG_NAME = Regex(""""tag_name"\s*:\s*"([^"]+)""")
+private val APK_DOWNLOAD_URL = Regex(""""browser_download_url"\s*:\s*"([^"]+\.apk)""")
+private const val MIN_APK_BYTES = 2L * 1024 * 1024
+private const val KEY_BUILD_SHA = "shizuku-release-tag"
+private const val KEY_VERSION = "shizuku-version"
 
 internal enum class ZakoPhase { IDLE, CHECKING, DOWNLOADING, READY, FAILED }
 
 internal data class ZakoState(
     val phase: ZakoPhase = ZakoPhase.IDLE,
-    /** 展示用：源码短提交号，如 41beea5。 */
+    /** 展示用：release 的 tag，如 v13.5.4.r1084。 */
     val version: String? = null,
-    /** ci-output 分支提交号，用来判断有没有新版。 */
+    /** 用来判断有没有新版、也用来给缓存文件命名。 */
     val buildSha: String? = null,
     /** 0..100；服务器没给长度时为 -1。 */
     val percent: Int = -1,
@@ -62,7 +53,7 @@ internal data class ZakoState(
     val apk: File? = null,
 )
 
-private data class Latest(val buildSha: String, val version: String)
+private data class Latest(val buildSha: String, val version: String, val apkUrl: String)
 
 internal class ZakoShizukuUpdater(private val context: Context, private val scope: CoroutineScope) {
     private val prefs = context.getSharedPreferences("zako-shizuku", Context.MODE_PRIVATE)
@@ -72,7 +63,7 @@ internal class ZakoShizukuUpdater(private val context: Context, private val scop
 
     /** 复用 update_apk_paths.xml 已开放的 shizuku-install/ 目录，安装时不用新增 FileProvider。 */
     private fun apkFor(buildSha: String): File =
-        File(File(context.cacheDir, "shizuku-install").apply { mkdirs() }, "zako-$buildSha.apk")
+        File(File(context.cacheDir, "shizuku-install").apply { mkdirs() }, "shizuku-$buildSha.apk")
 
     /** 点一次完成：检查更新 →（有新版才）下载 → 就绪，等待用户点安装。 */
     fun checkAndDownload() {
@@ -87,58 +78,56 @@ internal class ZakoShizukuUpdater(private val context: Context, private val scop
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    Log.w("M7AZako", "检查 Zako 更新失败", error)
+                    Log.w("M7AShizuku", "检查原版 Shizuku 更新失败", error)
                     null
                 }
             }
-            val buildSha = latest?.buildSha ?: "latest"
-            val version = latest?.version ?: cachedVersion ?: "最新版"
-            if (latest != null && cachedSha == latest.buildSha) {
+            if (latest == null) {
+                stateData.value = ZakoState(
+                    ZakoPhase.FAILED, cachedVersion,
+                    message = "检查更新没成功：可点「离线兜底」装内置兼容包，或到 GitHub 下载原版 Shizuku",
+                )
+                return@launch
+            }
+            if (cachedSha == latest.buildSha) {
                 val cached = apkFor(latest.buildSha)
                 if (validApk(cached)) {
                     stateData.value = ZakoState(
-                        ZakoPhase.READY, version, latest.buildSha,
+                        ZakoPhase.READY, latest.version, latest.buildSha,
                         message = "已经是最新版，直接用上次下载的安装包",
                         apk = cached,
                     )
                     return@launch
                 }
             }
-            if (latest == null) {
-                stateData.value = ZakoState(
-                    ZakoPhase.CHECKING, version, buildSha,
-                    message = "检查更新没成功，直接下载当前最新版",
-                )
-            } else {
-                stateData.value = ZakoState(
-                    ZakoPhase.CHECKING, version, latest.buildSha,
-                    message = "发现新版 $version，开始下载",
-                )
-            }
-            val target = apkFor(buildSha)
-            stateData.value = stateData.value.copy(phase = ZakoPhase.DOWNLOADING, percent = -1)
+            stateData.value = ZakoState(
+                ZakoPhase.DOWNLOADING, latest.version, latest.buildSha,
+                message = "发现新版 ${latest.version}，开始下载原版 Shizuku",
+            )
+            val target = apkFor(latest.buildSha)
             val downloaded = withContext(Dispatchers.IO) {
                 try {
-                    download(target)
+                    download(target, latest.apkUrl)
                     true
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    Log.w("M7AZako", "下载 Zako 失败", error)
+                    Log.w("M7AShizuku", "下载原版 Shizuku 失败", error)
                     false
                 }
             }
             if (downloaded && validApk(target)) {
-                prefs.edit().putString(KEY_BUILD_SHA, buildSha).putString(KEY_VERSION, version).apply()
+                prefs.edit().putString(KEY_BUILD_SHA, latest.buildSha)
+                    .putString(KEY_VERSION, latest.version).apply()
                 stateData.value = ZakoState(
-                    ZakoPhase.READY, version, buildSha,
-                    message = "已下载最新版 $version（约 43 MB）",
+                    ZakoPhase.READY, latest.version, latest.buildSha,
+                    message = "已下载原版 Shizuku ${latest.version}",
                     apk = target,
                 )
             } else {
                 target.delete()
                 stateData.value = ZakoState(
-                    ZakoPhase.FAILED, version, buildSha,
+                    ZakoPhase.FAILED, latest.version, latest.buildSha,
                     message = "下载失败：检查网络后点重试；急着用可点「离线兜底」装内置兼容包",
                 )
             }
@@ -151,25 +140,27 @@ internal class ZakoShizukuUpdater(private val context: Context, private val scop
         return runCatching {
             activity.startActivity(apkInstallIntent(context, apk))
             true
-        }.onFailure { Log.w("M7AZako", "启动安装界面失败", it) }.getOrDefault(false)
+        }.onFailure { Log.w("M7AShizuku", "启动安装界面失败", it) }.getOrDefault(false)
     }
 
     private fun fetchLatest(): Latest {
         var failure: Exception? = null
         for (url in CHECK_URLS) {
             try {
-                val body = getText(url, 256 * 1024)
-                val sha = BUILD_SHA.find(body)?.groupValues?.get(1)
-                    ?: throw IOException("响应里没有构建号")
-                val version = SOURCE_SHA.find(body)?.groupValues?.get(1)?.take(7) ?: sha.take(7)
-                return Latest(sha, version)
+                val body = getText(url, 512 * 1024)
+                val tag = TAG_NAME.find(body)?.groupValues?.get(1)
+                    ?: throw IOException("响应里没有 release 版本号")
+                val apkUrl = APK_DOWNLOAD_URL.find(body)?.groupValues?.get(1)
+                    ?: throw IOException("这个 release 里没有 APK 资产")
+                if (!apkUrl.startsWith("https://")) throw IOException("下载地址不是 HTTPS")
+                return Latest(tag, tag, apkUrl)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 failure = error
             }
         }
-        throw IOException("无法读取 Zako 构建信息", failure)
+        throw IOException("无法读取原版 Shizuku 的 release 信息", failure)
     }
 
     private fun getText(address: String, limit: Int): String {
@@ -193,9 +184,14 @@ internal class ZakoShizukuUpdater(private val context: Context, private val scop
         }
     }
 
-    private fun download(target: File) {
+    private fun download(target: File, apkUrl: String) {
+        val addresses = listOf(
+            apkUrl,
+            "https://ghproxy.net/$apkUrl",
+            "https://ghfast.top/$apkUrl",
+        )
         var failure: Exception? = null
-        for (address in APK_URLS) {
+        for (address in addresses) {
             val part = File(target.parentFile, target.name + ".part")
             try {
                 val connection = open(address, 15_000)
@@ -225,7 +221,7 @@ internal class ZakoShizukuUpdater(private val context: Context, private val scop
                 target.delete()
                 if (!part.renameTo(target)) throw IOException("无法保存安装包")
                 target.parentFile?.listFiles()?.filter {
-                    it.name.startsWith("zako-") && it.name != target.name
+                    it.name.startsWith("shizuku-") && it.name != target.name
                 }?.forEach { it.delete() }
                 return
             } catch (error: CancellationException) {

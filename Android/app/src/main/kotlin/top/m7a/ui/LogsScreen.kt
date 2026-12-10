@@ -102,6 +102,15 @@ internal fun LogsScreen(
                 Spacer(Modifier.width(6.dp))
                 Text(tr(R.string.feedback_open))
             }
+            Spacer(Modifier.width(6.dp))
+            OutlinedButton(
+                { navigator.open(SubPage.TIMELINE) }, Modifier.heightIn(min = 44.dp),
+                enabled = lastRun?.steps?.isNotEmpty() == true,
+            ) {
+                Icon(M7Icons.Info, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr(R.string.timeline_open))
+            }
         }
         // 出错时在日志页顶部显示版本和机型，方便截图反馈；重新开始新任务后隐藏。
         if (lastRun != null && shouldShowRunEnvironment(state, lastRun)) {

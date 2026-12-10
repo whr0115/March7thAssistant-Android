@@ -80,7 +80,15 @@ internal data class RunRecord(
         "finished_at" to finishedAt,
         "result" to result,
         "summary" to summary,
-        "steps" to steps.map { linkedMapOf("name" to it.name, "status" to it.status.name, "detail" to it.detail) },
+        "steps" to steps.map {
+            linkedMapOf(
+                "name" to it.name,
+                "status" to it.status.name,
+                "detail" to it.detail,
+                "started_at" to it.startedAt,
+                "duration_ms" to it.durationMs,
+            )
+        },
         "failure" to failure,
         "disconnect" to disconnect,
         "cleanup" to cleanup,

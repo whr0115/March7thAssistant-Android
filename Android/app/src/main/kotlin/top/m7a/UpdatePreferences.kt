@@ -17,6 +17,21 @@ internal class UpdatePreferences(context: Context) {
             prefs.edit().putString("source", value.name).apply()
         }
 
+    /** 上次测速最快的线路，下次打开更新页默认选中；测速失败时保持原值。 */
+    var fastestMirror: UpdateSource?
+        get() = prefs.getString("fastest-mirror", null)?.let { saved ->
+            UpdateSource.entries.firstOrNull { it.name == saved }
+        }
+        set(value) {
+            val editor = prefs.edit()
+            if (value == null) {
+                editor.remove("fastest-mirror")
+            } else {
+                editor.putString("fastest-mirror", value.name)
+            }
+            editor.apply()
+        }
+
     var channel: UpdateChannel
         get() = if (prefs.getBoolean("include-prerelease", false)) UpdateChannel.BETA else UpdateChannel.STABLE
         set(value) {

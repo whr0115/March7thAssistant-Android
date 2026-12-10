@@ -81,6 +81,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import top.m7a.CloudStage
 import top.m7a.GameClient
+import top.m7a.PerformanceMode
 import top.m7a.GamePreviewSource
 import top.m7a.GameState
 import top.m7a.PermissionState
@@ -257,6 +258,8 @@ internal fun HomeScreen(
     updateVersion: String?,
     gamePreview: GamePreviewSource?,
     device: DeviceInfo,
+    /** 省电档专用：只用于「临时看一眼」的单帧按钮，不建常驻取帧连接。 */
+    singleFrameSource: GamePreviewSource? = null,
 ) {
     val finished = !state.busy && state.phase in setOf(TaskPhase.SUCCEEDED, TaskPhase.FAILED, TaskPhase.STOPPED)
     val started = state.steps.any { it.status in setOf(StepStatus.DONE, StepStatus.FAILED, StepStatus.STOPPED) }
@@ -337,6 +340,12 @@ internal fun HomeScreen(
                 }
             }
             Hero(state, appearance, openTheme)
+            Notice(
+                tr(R.string.home_preflight_hint),
+                tone = Tone.NEUTRAL,
+                actionLabel = tr(R.string.home_preflight_action),
+                onAction = { navigator.open(SubPage.PREFLIGHT) },
+            )
             if (state.busy && state.game == GameState.MANUAL_LOGIN) {
                 Notice(tr(R.string.home_manual_login_notice), tone = Tone.WARNING, icon = M7Icons.Warning)
             }
@@ -350,6 +359,13 @@ internal fun HomeScreen(
                     gamePreview, previewDisplay, previewIntervalMs,
                     gameOnVirtualScreen = state.gameDisplayId == previewDisplay,
                 )
+            }
+            if (singleFrameSource != null && previewDisplay != null &&
+                state.config.performanceMode == PerformanceMode.POWER_SAVER &&
+                state.service == ServiceState.CONNECTED &&
+                (state.phase == TaskPhase.WAITING_FOR_GAME || state.phase == TaskPhase.RUNNING)
+            ) {
+                SingleFramePreviewButton(singleFrameSource, previewDisplay)
             }
             val oplusShizuku = device.oplus && state.privilege == Privilege.SHIZUKU
             val miuiShizuku = device.miui && state.privilege == Privilege.SHIZUKU

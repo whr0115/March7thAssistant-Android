@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="daily"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_daily"
+        android:shortcutLongLabel="@string/shortcut_daily">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="top.m7a"
+            android:targetClass="top.m7a.MainActivity">
+            <extra android:name="m7a_shortcut_task" android:value="DAILY" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="redeem"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_redeem"
+        android:shortcutLongLabel="@string/shortcut_redeem">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="top.m7a"
+            android:targetClass="top.m7a.MainActivity">
+            <extra android:name="m7a_shortcut_task" android:value="REDEEM" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -61,4 +61,42 @@ internal class GamePreviewSource(private val port: Int, private val token: Strin
             }
         }
     }
+
+    /** 省电档「临时看一眼」：只取一帧就断开连接，不建立常驻取帧循环。 */
+    suspend fun oneFrame(displayId: Int): Bitmap = withContext(Dispatchers.IO) {
+        Socket().use { socket ->
+            socket.connect(InetSocketAddress("127.0.0.1", port), 1000)
+            socket.soTimeout = 2000
+            socket.tcpNoDelay = true
+            val input = socket.getInputStream().buffered()
+            val output = socket.getOutputStream()
+            val hello = JSONObject()
+                .put("cmd", "hello").put("protocol", Protocol.VERSION).put("token", token)
+            MessageCodec.write(output, Message(hello))
+            if (MessageCodec.read(input, Protocol.MAX_HANDSHAKE_HEADER_BYTES, 0)?.header?.optBoolean("ok") != true) {
+                throw IOException("Game preview handshake failed")
+            }
+            val request = JSONObject()
+                .put("cmd", "preview_frame").put("display_id", displayId)
+                .put("interval_ms", Protocol.PREVIEW_INTERVAL_MS)
+                .put("after_seq", 0)
+            MessageCodec.write(output, Message(request))
+            val reply = MessageCodec.read(input, Protocol.MAX_HANDSHAKE_HEADER_BYTES, Protocol.PREVIEW_MAX_BYTES)
+                ?: throw IOException("Game preview disconnected")
+            if (!reply.header.optBoolean("ok") || reply.payloadLength <= 0) {
+                throw IOException("No preview frame yet")
+            }
+            val width = reply.header.optInt("width")
+            val height = reply.header.optInt("height")
+            if (width !in 1..Protocol.PREVIEW_WIDTH || height !in 1..Protocol.PREVIEW_HEIGHT ||
+                reply.payloadLength != width * height * 4
+            ) {
+                throw IOException("Invalid game preview frame")
+            }
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {
+                setHasAlpha(false)
+                copyPixelsFromBuffer(ByteBuffer.wrap(reply.payload))
+            }
+        }
+    }
 }

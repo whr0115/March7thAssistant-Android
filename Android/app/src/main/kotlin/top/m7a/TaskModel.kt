@@ -69,6 +69,9 @@ data class StepResult(
     val status: StepStatus,
     val detail: String? = null,
     val startDay: Int? = null,
+    /** 步骤开始 / 结束的时间，给「本轮步骤时间线」算每步耗时；旧数据没有就留空。 */
+    val startedAt: Long? = null,
+    val durationMs: Long? = null,
 )
 
 /** 体力计划的一项，name 是副本在 instance_names.json 里的键。 */
@@ -139,6 +142,8 @@ data class TaskConfig(
     val paidQueuePromptMinutes: Int = 30,
     /** 只在 Wi-Fi 下自动检查更新，省移动流量。 */
     val wifiOnlyUpdate: Boolean = false,
+    /** 165 MB 的安装包不走移动数据：点了下载先问一次「仍用流量下载？」。 */
+    val wifiOnlyDownload: Boolean = false,
     /** 冷启动检查在线兑换码列表，出现新码时弹窗提示。 */
     val newCodesAutoCheck: Boolean = true,
     /** 一轮任务全部成功后，通知栏询问「自己接着玩 / 关停」。 */
@@ -328,6 +333,7 @@ fun TaskConfig.encode(): String = Json.encode(
         "paidQueuePrompt" to paidQueuePrompt,
         "paidQueuePromptMinutes" to paidQueuePromptMinutes,
         "wifiOnlyUpdate" to wifiOnlyUpdate,
+        "wifiOnlyDownload" to wifiOnlyDownload,
         "newCodesAutoCheck" to newCodesAutoCheck,
         "runCompletePrompt" to runCompletePrompt,
         "powerEnable" to powerEnable,
@@ -417,6 +423,7 @@ fun decodeTaskConfig(text: String?): TaskConfig {
         paidQueuePrompt = flag("paidQueuePrompt", default.paidQueuePrompt),
         paidQueuePromptMinutes = number("paidQueuePromptMinutes", 5..120, default.paidQueuePromptMinutes),
         wifiOnlyUpdate = flag("wifiOnlyUpdate", default.wifiOnlyUpdate),
+        wifiOnlyDownload = flag("wifiOnlyDownload", default.wifiOnlyDownload),
         newCodesAutoCheck = flag("newCodesAutoCheck", default.newCodesAutoCheck),
         runCompletePrompt = flag("runCompletePrompt", default.runCompletePrompt),
         powerEnable = flag("powerEnable", default.powerEnable),

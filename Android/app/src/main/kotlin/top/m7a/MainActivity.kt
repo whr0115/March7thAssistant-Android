@@ -70,6 +70,9 @@ import top.m7a.ui.rememberDemoUpdater
 import top.m7a.ui.reportServerFrom
 import top.m7a.ui.unknownApkSourcesIntent
 
+/** 桌面长按图标快捷方式带过来的任务 id。 */
+internal const val SHORTCUT_TASK_EXTRA = "m7a_shortcut_task"
+
 /** 正式界面的宿主。任务状态和操作都走 TaskController，这里只处理系统权限、文件选择和外部跳转。 */
 internal fun shouldKeepScreenOn(state: TaskState, demoMode: Boolean): Boolean =
     !demoMode && state.busy && !state.panelOff
@@ -100,6 +103,38 @@ class MainActivity : ComponentActivity() {
         refreshNotifications()
         controller.start()
     }
+    /** 设置备份：导出一个 json，换机或重装后一键导回。 */
+    private val exportSettingsRequest =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { target ->
+            if (target != null) {
+                val ok = runCatching {
+                    val json = settingsBackupJson(controller.state.value.config)
+                    val stream = contentResolver.openOutputStream(target)
+                    if (stream == null) {
+                        false
+                    } else {
+                        stream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                        true
+                    }
+                }.getOrDefault(false)
+                toast(if (ok) R.string.settings_backup_ok else R.string.settings_backup_failed)
+            }
+        }
+    private val importSettingsRequest =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { target ->
+            if (target != null) {
+                val restored = runCatching {
+                    val text = contentResolver.openInputStream(target)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    parseSettingsBackup(text)
+                }.getOrNull()
+                if (restored != null) {
+                    controller.updateConfig(restored)
+                    toast(R.string.settings_restore_ok)
+                } else {
+                    toast(R.string.settings_restore_failed)
+                }
+            }
+        }
     private val feedbackRequest = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { target ->
         if (target != null) saveFeedback(target)
     }
@@ -174,6 +209,7 @@ class MainActivity : ComponentActivity() {
                     powerSaveMode = if (demo != null) demo.powerSaveMode else powerSaveMode,
                     colorCorrectionActive = if (demo != null) null else colorCorrectionActive,
                     hasOplusGameAssistant = if (demo != null) demo.oplus == true else hasOplusGameAssistant,
+                    wirelessDebuggingSupported = wirelessDebuggingSupported(),
                 )
             }
             val evernight = appearance.evernightActive
@@ -237,7 +273,8 @@ class MainActivity : ComponentActivity() {
                         App(
                             state, logs, controller::catalog, device, appearance, actions, updatePreferences,
                             updater = liveUpdater,
-                            gamePreview = gamePreview.takeIf { state.config.performanceMode != PerformanceMode.POWER_SAVER },
+                            // 省电档也把 source 传下去，但只用于「临时看一眼」的单帧按钮，不建常驻连接。
+                            gamePreview = gamePreview,
                             telemetryEnabled = telemetryEnabled,
                             lastRun = lastRun, feedbackFrames = controller::feedbackFrames, packingFeedback = packingFeedback,
                             report = report, reportHistory = reportHistory,
@@ -247,6 +284,14 @@ class MainActivity : ComponentActivity() {
                         EvernightIntro(appearance)
                     }
                 }
+            }
+        }
+        // 桌面长按图标的「一键日常 / 一键兑换码」：选好任务，权限已就绪就直接开跑。
+        intent.getStringExtra(SHORTCUT_TASK_EXTRA)?.let { name ->
+            intent.removeExtra(SHORTCUT_TASK_EXTRA)
+            TaskId.entries.firstOrNull { it.name == name }?.let { task ->
+                controller.selectTask(task)
+                if (!demoMode && controller.state.value.permission == PermissionState.READY) start()
             }
         }
     }
@@ -344,6 +389,15 @@ class MainActivity : ComponentActivity() {
         uploadReport = ::uploadReport,
         copyReportCode = ::copyReportCode,
         dismissReport = { reporter.dismiss() },
+        onWifi = ::onWifi,
+        exportSettings = {
+            runCatching { exportSettingsRequest.launch(settingsBackupFileName(System.currentTimeMillis())) }
+                .onFailure { toast(R.string.settings_backup_failed) }
+        },
+        importSettings = {
+            runCatching { importSettingsRequest.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                .onFailure { toast(R.string.settings_restore_failed) }
+        },
         setTelemetryEnabled = {
             usage.setEnabled(it)
             telemetryEnabled = usage.enabled

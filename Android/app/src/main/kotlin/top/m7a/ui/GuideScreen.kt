@@ -68,17 +68,23 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
         ) {
             BodyText(tr(R.string.guide_intro), Modifier.padding(horizontal = 4.dp))
             BodyText(tr(R.string.guide_method_auto_hint), Modifier.padding(horizontal = 4.dp))
+            // Android 11 以下、或没有 Wi-Fi 硬件的机器不支持无线调试，直接把这档藏起来。
+            val methods = orderedMethods(state, device)
+            val shown = state.method.takeIf { it in methods } ?: methods.first()
             Segmented(
-                orderedMethods(state).map { it to tr(it.label) },
-                state.method, actions.selectMethod, enabled = !state.busy,
+                methods.map { it to tr(it.label) },
+                shown, actions.selectMethod, enabled = !state.busy,
             )
+            if (!device.wirelessDebuggingSupported) {
+                Notice(tr(R.string.wireless_unsupported, device.release), tone = Tone.WARNING)
+            }
             if (state.busy) {
                 Notice(tr(R.string.guide_locked), tone = Tone.WARNING)
             }
             PanelCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        tr(when (state.method) {
+                        tr(when (shown) {
                             GuideMethod.SHIZUKU -> R.string.guide_shizuku_heading
                             GuideMethod.WIRELESS -> R.string.guide_wireless_heading
                             GuideMethod.ROOT -> R.string.guide_root_heading
@@ -92,7 +98,7 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                     )
                 }
                 BodyText(
-                    tr(when (state.method) {
+                    tr(when (shown) {
                         GuideMethod.SHIZUKU -> R.string.guide_shizuku_about
                         GuideMethod.WIRELESS -> R.string.guide_wireless_about
                         GuideMethod.ROOT -> R.string.guide_root_about
@@ -100,7 +106,7 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                     }),
                     Modifier.padding(top = 4.dp, bottom = 16.dp),
                 )
-                when (state.method) {
+                when (shown) {
                     GuideMethod.SHIZUKU -> ShizukuSteps(
                         state.permission, device, !state.busy, actions,
                         state.shizukuAndroid17Warning, state.shizukuStopRisk, state.officialShizukuOnAndroid17,
@@ -126,7 +132,8 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
                 }
             }
 
-            if (state.method == GuideMethod.SHIZUKU) ZakoUsageCard()
+            if (shown == GuideMethod.SHIZUKU) ZakoUsageCard()
+            if (shown == GuideMethod.WIRELESS) WirelessTutorialCard()
 
             SectionLabel(tr(R.string.guide_what_happens))
             PanelCard {
@@ -165,16 +172,20 @@ internal fun GuideScreen(state: TaskState, device: DeviceInfo, actions: AppActio
 }
 
 /** 按本机检测结果排：有 Shizuku 它第一，有 Root 它第一，都没有无线调试第一；命令永远垫底。 */
-private fun orderedMethods(state: TaskState): List<GuideMethod> = when {
-    state.shizukuDetected -> listOf(
-        GuideMethod.SHIZUKU, GuideMethod.WIRELESS, GuideMethod.ROOT, GuideMethod.COMMAND
-    )
-    state.rootDetected -> listOf(
-        GuideMethod.ROOT, GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.COMMAND
-    )
-    else -> listOf(
-        GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.ROOT, GuideMethod.COMMAND
-    )
+private fun orderedMethods(state: TaskState, device: DeviceInfo): List<GuideMethod> {
+    val order = when {
+        state.shizukuDetected -> listOf(
+            GuideMethod.SHIZUKU, GuideMethod.WIRELESS, GuideMethod.ROOT, GuideMethod.COMMAND
+        )
+        state.rootDetected -> listOf(
+            GuideMethod.ROOT, GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.COMMAND
+        )
+        else -> listOf(
+            GuideMethod.WIRELESS, GuideMethod.SHIZUKU, GuideMethod.ROOT, GuideMethod.COMMAND
+        )
+    }
+    return if (device.wirelessDebuggingSupported) order
+    else order.filter { it != GuideMethod.WIRELESS }
 }
 
 private val GuideMethod.label: Int
@@ -189,7 +200,7 @@ private val GuideMethod.label: Int
 @Composable
 private fun ZakoStatusCard(actions: AppActions, enabled: Boolean) {
     val zako by actions.zakoState.collectAsStateWithLifecycle()
-    StepButton(tr(R.string.zako_check_download), actions.downloadShizuku, enabled = enabled)
+    StepButton(tr(R.string.shizuku_download_check), actions.downloadShizuku, enabled = enabled)
     when (zako.phase) {
         ZakoPhase.IDLE -> BodyText(tr(R.string.zako_idle), Modifier.padding(top = 4.dp))
         ZakoPhase.CHECKING -> Notice(tr(R.string.zako_checking, zako.version ?: "…"), tone = Tone.ACTIVE)
@@ -210,7 +221,7 @@ private fun ZakoStatusCard(actions: AppActions, enabled: Boolean) {
     }
 }
 
-/** Zako / AxManager 功能多，单独一页可展开说明，不挤占授权步骤。 */
+/** 在线安装现在拉的是原版 Shizuku：展开说明怎么激活、怎么给小助手授权。 */
 @Composable
 private fun ZakoUsageCard() {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -219,7 +230,7 @@ private fun ZakoUsageCard() {
             Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tr(R.string.zako_usage_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(tr(R.string.shizuku_original_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Icon(
                 M7Icons.ArrowBack, tr(R.string.zako_usage_expand),
                 Modifier.size(20.dp).rotate(if (expanded) 90f else 0f),
@@ -227,17 +238,31 @@ private fun ZakoUsageCard() {
         }
         AnimatedVisibility(expanded) {
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BodyText(tr(R.string.zako_usage_what))
-                BodyText(tr(R.string.zako_usage_activate))
-                BodyText(tr(R.string.zako_usage_other_ways))
-                BodyText(tr(R.string.zako_usage_tabs))
-                BodyText(tr(R.string.zako_usage_grant))
-                BodyText(tr(R.string.zako_usage_back))
-                BodyText(tr(R.string.zako_usage_notes))
-                BodyText(tr(R.string.zako_usage_update))
+                BodyText(tr(R.string.shizuku_original_body))
+                BodyText(tr(R.string.shizuku_original_activate))
+                BodyText(tr(R.string.shizuku_original_grant))
             }
         }
         if (!expanded) BodyText(tr(R.string.zako_usage_hint), Modifier.padding(top = 4.dp))
+    }
+}
+
+/**
+ * 小助手自带的「无线钥匙」：全程不用装第二个程序、不用电脑。
+ * 这里给一份可展开的详细教程，免得用户对着四步说明猜。
+ */
+@Composable
+private fun WirelessTutorialCard() {
+    PanelCard {
+        Text(tr(R.string.wireless_tutorial_title), style = MaterialTheme.typography.titleMedium)
+        Expandable(tr(R.string.wireless_tutorial_expand)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                BodyText(tr(R.string.wireless_tutorial_body))
+                BodyText(tr(R.string.wireless_tutorial_notice))
+                BodyText(tr(R.string.wireless_tutorial_reboot))
+                BodyText(tr(R.string.wireless_tutorial_limit))
+            }
+        }
     }
 }
 

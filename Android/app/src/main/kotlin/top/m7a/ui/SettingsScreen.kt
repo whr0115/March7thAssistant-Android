@@ -155,6 +155,14 @@ internal fun SettingsScreen(
 
         SectionLabel(tr(R.string.settings_run))
         PanelCard(padding = PaddingValues(0.dp)) {
+            SettingRow(
+                tr(R.string.settings_preflight),
+                icon = M7Icons.Shield,
+                iconTone = Tone.ACTIVE,
+                summary = tr(R.string.settings_preflight_summary),
+                onClick = { navigator.open(SubPage.PREFLIGHT) },
+            )
+            RowDivider()
             val ready = state.permission == PermissionState.READY
             val permission = tr(
                 R.string.settings_permission_summary,
@@ -206,6 +214,15 @@ internal fun SettingsScreen(
                 { actions.updateConfig(state.config.copy(wifiOnlyUpdate = it)) },
                 icon = M7Icons.Download,
                 summary = tr(R.string.settings_wifi_only_update_summary),
+                enabled = !state.busy,
+            )
+            RowDivider()
+            SwitchRow(
+                tr(R.string.settings_wifi_only_download),
+                state.config.wifiOnlyDownload,
+                { actions.updateConfig(state.config.copy(wifiOnlyDownload = it)) },
+                icon = M7Icons.Download,
+                summary = tr(R.string.settings_wifi_only_download_summary),
                 enabled = !state.busy,
             )
             RowDivider()
@@ -313,6 +330,34 @@ internal fun SettingsScreen(
                     )
                 }
             }
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_preflight),
+                icon = M7Icons.Shield,
+                summary = tr(R.string.settings_preflight_summary),
+                onClick = { navigator.open(SubPage.PREFLIGHT) },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_backup),
+                icon = M7Icons.Download,
+                summary = tr(R.string.settings_backup_summary),
+                onClick = actions.exportSettings,
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_restore),
+                icon = M7Icons.Download,
+                summary = tr(R.string.settings_restore_summary),
+                onClick = actions.importSettings,
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_about_rework),
+                icon = M7Icons.Info,
+                summary = tr(R.string.settings_about_rework_summary),
+                onClick = { navigator.open(SubPage.ABOUT) },
+            )
             RowDivider()
             SettingRow(tr(R.string.update_title), onClick = { navigator.open(SubPage.UPDATE) })
             RowDivider()

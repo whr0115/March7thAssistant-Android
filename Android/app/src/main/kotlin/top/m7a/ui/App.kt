@@ -1,6 +1,12 @@
 package top.m7a.ui
 
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.SystemClock
+import androidx.compose.ui.platform.LocalContext
+import top.m7a.PerformanceMode
+import top.m7a.shouldWarnLowBattery
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -120,9 +126,14 @@ internal class AppActions(
     /** ADB 直连引导页展示的可复制命令，以及「复制」按钮。 */
     val adbDirectCommand: String,
     val copyAdbDirectCommand: () -> Unit,
-    /** 下载用户自己的 Zako 授权服务：检查更新后的状态、开始检查下载、安装已下载包。 */
+    /** 下载授权服务：检查更新后的状态、开始检查下载、安装已下载包。 */
     val zakoState: StateFlow<ZakoState>,
     val installZako: () -> Unit,
+    /** 打开页面时读一次网络状态；仅 Wi-Fi 下载用它拦一次。 */
+    val onWifi: () -> Boolean = { true },
+    /** 导出 / 导入设置备份 json。 */
+    val exportSettings: () -> Unit = {},
+    val importSettings: () -> Unit = {},
 )
 
 /** 不来自任务契约的界面状态。 */
@@ -139,6 +150,8 @@ internal class DeviceInfo(
     val powerSaveMode: Boolean? = null,
     val colorCorrectionActive: Boolean? = null,
     val hasOplusGameAssistant: Boolean = false,
+    /** Android 11+ 且带 Wi-Fi 硬件才支持本机无线调试；不支持时引导页不显示该档。 */
+    val wirelessDebuggingSupported: Boolean = true,
 )
 
 internal enum class Tab(val label: Int, val icon: ImageVector) {
@@ -148,7 +161,7 @@ internal enum class Tab(val label: Int, val icon: ImageVector) {
     SETTINGS(R.string.tab_settings, M7Icons.Settings),
 }
 
-internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK }
+internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE }
 
 /** 调试构建用模拟数据预览界面时的输入，见 debug 源集的 demoFrom。 */
 internal class Demo(
@@ -195,6 +208,19 @@ internal fun App(
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var page by rememberSaveable { mutableStateOf(initialPage) }
     var focusTheme by rememberSaveable { mutableStateOf(false) }
+    // 低电量守卫：只在打开页面时读一次电量，不注册常驻广播；只提示，不擅自切档。
+    val context = LocalContext.current
+    var lowBattery by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val sticky = runCatching {
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+        val level = sticky?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = sticky?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val plugged = sticky?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        val percent = if (scale > 0 && level >= 0) level * 100 / scale else -1
+        lowBattery = shouldWarnLowBattery(state.config.performanceMode, percent, plugged != 0)
+    }
     val hint = appearance.hint
     LaunchedEffect(hint) {
         if (hint != null) {
@@ -269,11 +295,16 @@ internal fun App(
                         SubPage.UPDATE -> UpdateScreen(
                             device.version, state.busy, update, updater, updatePreferences,
                             actions.openUpdateUrl, navigator.back,
+                            onWifi = actions.onWifi,
+                            wifiOnlyDownload = state.config.wifiOnlyDownload,
                         )
                         SubPage.FEEDBACK -> FeedbackScreen(
                             state, lastRun, logs.isNotEmpty(), feedbackFrames, packingFeedback, report, reportHistory,
                             actions, navigator,
                         )
+                        SubPage.PREFLIGHT -> PreflightScreen(state, device, actions, navigator)
+                        SubPage.ABOUT -> AboutScreen(actions, navigator)
+                        SubPage.TIMELINE -> RunTimelineScreen(lastRun, navigator)
                         null -> when (currentTab) {
                             Tab.HOME -> HomeScreen(
                                 state, latestTaskLog, actions, navigator, appearance,
@@ -283,7 +314,15 @@ internal fun App(
                                     navigator.openTab(Tab.SETTINGS)
                                 },
                                 updateVersion = update.detectedVersion,
-                                gamePreview = gamePreview.takeIf { page == null && tab == Tab.HOME },
+                                gamePreview = gamePreview.takeIf {
+                                    page == null && tab == Tab.HOME &&
+                                        state.config.performanceMode != PerformanceMode.POWER_SAVER
+                                },
+                                // 省电档不给常驻取帧，只留「临时看一眼」的单帧入口。
+                                singleFrameSource = gamePreview.takeIf {
+                                    page == null && tab == Tab.HOME &&
+                                        state.config.performanceMode == PerformanceMode.POWER_SAVER
+                                },
                                 device = device,
                             )
                             Tab.TASKS -> TasksScreen(state, catalog, actions, navigator)
@@ -307,7 +346,9 @@ internal fun App(
                 updatePreferences.promptDismissedVersion = version
                 updatePromptVersion = null
                 // 「确定」＝同意更新：按当前下载线路立刻开始，并跳到更新页看进度。
-                if (available != null && !available.packageState.busy) {
+                if (available != null && !available.packageState.busy &&
+                    (!state.config.wifiOnlyDownload || actions.onWifi())
+                ) {
                     updater.download(updatePreferences.source)
                 }
                 navigator.open(SubPage.UPDATE)
@@ -315,6 +356,23 @@ internal fun App(
             onCancel = {
                 updatePreferences.promptDismissedVersion = version
                 updatePromptVersion = null
+            },
+        )
+    }
+    if (lowBattery) {
+        AlertDialog(
+            onDismissRequest = { lowBattery = false },
+            title = { Text(tr(R.string.battery_guard_title)) },
+            text = { Text(tr(R.string.battery_guard_body)) },
+            confirmButton = {
+                TextButton(onClick = { lowBattery = false }) { Text(tr(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    lowBattery = false
+                    page = null
+                    tab = Tab.SETTINGS
+                }) { Text(tr(R.string.battery_guard_go_settings)) }
             },
         )
     }

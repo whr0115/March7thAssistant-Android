@@ -953,4 +953,113 @@
     <string name="update_install_confirm">请在 Android 系统安装器中确认。</string>
     <string name="update_install_permission">请允许小助手安装未知应用，返回后再点安装。</string>
     <string name="update_install_failed">无法打开系统安装器，请重试。</string>
+
+    <!-- ===== 开跑前体检 ===== -->
+    <string name="preflight_title">开跑前体检</string>
+    <string name="preflight_intro">把通知、电池、后台、画面、授权和游戏客户端这些线索收成一张清单。只在打开这一页时读一次，不常驻、不联网。</string>
+    <string name="preflight_checklist">检查结果</string>
+    <string name="preflight_ready">全部就绪，可以放心开跑。</string>
+    <string name="preflight_blocked">有必须处理的项目，处理完再开跑更稳。</string>
+    <string name="preflight_ok">正常</string>
+    <string name="preflight_warn">需留意</string>
+    <string name="preflight_error">需处理</string>
+    <string name="preflight_tap_hint">点任意一行可跳到对应的系统设置页；绿色为正常，黄色建议检查，红色会影响本轮运行。</string>
+    <string name="preflight_back_start">返回首页并开始</string>
+    <string name="preflight_permission_title">授权是否就绪</string>
+    <string name="preflight_permission_body">没有 Shizuku / Root / 无线调试权限，虚拟屏和点按都跑不起来。点这里去权限引导。</string>
+    <string name="preflight_game_client_title">游戏客户端</string>
+    <string name="preflight_game_client_body">当前选择的游戏没装或版本不对，会在启动时报错。点这里去设置里换客户端。</string>
+    <string name="preflight_notifications_title">通知权限</string>
+    <string name="preflight_notifications_body">关掉后排队询问、任务完成通知都看不到。点这里去系统通知设置。</string>
+    <string name="preflight_battery_title">忽略电池优化</string>
+    <string name="preflight_battery_body">没忽略电池优化，后台跑一轮容易被系统冻结。点这里去应用设置。</string>
+    <string name="preflight_power_save_title">系统省电模式</string>
+    <string name="preflight_power_save_body">系统省电开着会限制后台和 CPU，旧手机容易断连。点这里去电池设置。</string>
+    <string name="preflight_color_correction_title">护眼 / 色彩校正</string>
+    <string name="preflight_color_correction_body">开着会改变截图颜色，OCR 模板可能认不出来。点这里去显示设置。</string>
+    <string name="preflight_game_assistant_title">游戏助手 / 智能分辨率</string>
+    <string name="preflight_game_assistant_body">检测到游戏助手或智能分辨率，可能缩放画面导致识别失败。点这里去关闭。</string>
+    <string name="home_preflight_hint">开跑前建议先做一次体检：通知、电池、授权、游戏版本一页看完。</string>
+    <string name="home_preflight_action">去体检</string>
+
+    <!-- ===== 省电档临时看一眼 ===== -->
+    <string name="preview_single_frame_button">临时看一眼游戏画面</string>
+    <string name="preview_single_frame_title">单帧预览</string>
+    <string name="preview_single_frame_failed">这一帧没取到：等游戏进入虚拟屏后再试，或切到均衡档看实时预览。</string>
+    <string name="preview_single_frame_close">关闭</string>
+
+    <!-- ===== 设置备份 / 恢复 ===== -->
+    <string name="settings_backup">导出设置备份</string>
+    <string name="settings_backup_summary">存一个 json：兑换码、已用码、排队阈值、运行档位、下载线路、接管偏好都在里面。换机或重装后导回即可。</string>
+    <string name="settings_restore">导入设置备份</string>
+    <string name="settings_restore_summary">选之前导出的 m7a-settings-xxx.json，一键恢复全部设置，不用重填 5 个兑换码。</string>
+    <string name="settings_backup_ok">设置已导出</string>
+    <string name="settings_backup_failed">导出失败，换个目录再试</string>
+    <string name="settings_restore_ok">设置已恢复</string>
+    <string name="settings_restore_failed">这个文件不是有效的设置备份，或内容已损坏</string>
+
+    <!-- ===== 仅 Wi-Fi 下载 ===== -->
+    <string name="settings_wifi_only_download">仅 Wi-Fi 下载更新包</string>
+    <string name="settings_wifi_only_download_summary">安装包约 165 MB。开着时，移动数据下点下载会先问一次「仍用流量下载？」；关着就直接下载。</string>
+    <string name="update_mobile_data_title">正在使用移动数据</string>
+    <string name="update_mobile_data_body">这个更新包约 165 MB，用流量下载可能很慢或产生较多费用。仍要现在下载吗？</string>
+    <string name="update_mobile_data_confirm">仍用流量下载</string>
+
+    <!-- ===== 镜像测速 ===== -->
+    <string name="update_mirror_probing">正在测速各条下载线路…</string>
+    <string name="update_mirror_fastest">上次最快：%1$s（已排在第一位）</string>
+
+    <!-- ===== 关于本二改 ===== -->
+    <string name="settings_preflight">开跑前体检</string>
+    <string name="settings_preflight_summary">一页看完通知、电池、后台、画面、授权和游戏客户端状态，点任意一行跳对应系统设置。</string>
+    <string name="settings_about_rework">关于本二改</string>
+    <string name="settings_about_rework_summary">身份声明、二改功能全集和反馈入口。</string>
+    <string name="about_title">关于本二改</string>
+    <string name="about_headline">本次二改只改安卓端</string>
+    <string name="about_disclaimer">这是非官方二改软件，可能存在 bug；与上游 March7thAssistant 项目无关，未参与、未审阅、未授权、未背书。使用前请自行确认风险。</string>
+    <string name="about_intro_title">这是什么</string>
+    <string name="about_intro">仅保留安卓工程，PC 外壳已删除；仓库里的 .py 是打包进 APK 的 Chaquopy 运行时，不是电脑版源码。上游没有做的玩法（货币战争、差分宇宙等）本版同样没有。</string>
+    <string name="about_features_title">比原版多了什么</string>
+    <string name="about_features_body">开跑前一键体检、省电档临时看一眼、设置备份与恢复、仅 Wi-Fi 下载、镜像测速排序、桌面长按快捷方式、本轮步骤时间线、低电量守卫；三档运行模式（省电 / 均衡 / 高能）、预览全屏放大、拟人化随机点击、兑换码填一次就记住、前瞻新码提示、免费排队满 30 分钟询问是否用星云币并通知栏提示、任务完成后询问接管或关停、TapTap 云玩、Gitee 与 Mirror 下线后只留 GitHub 加 7 条免费加速镜像、更新弹窗、反馈改为可粘贴文本与维护者邮箱、免责弹窗。</string>
+    <string name="about_feedback_title">有问题怎么反馈</string>
+    <string name="about_feedback_body">用反馈页的「复制反馈文本」直接粘贴给维护者或 AI 助手，或「发到维护者邮箱」。文本已脱敏，不会自动上传到任何服务器。</string>
+    <string name="about_open_feedback">打开反馈页</string>
+    <string name="about_open_project">打开项目主页</string>
+
+    <!-- ===== 本轮步骤时间线 ===== -->
+    <string name="timeline_open">本轮时间线</string>
+    <string name="timeline_title">本轮步骤时间线</string>
+    <string name="timeline_empty">还没有跑过一轮，或这一轮没有记录到步骤。</string>
+    <string name="timeline_total">共 %1$d 步，耗时与跳过原因都来自本轮运行记录。</string>
+    <string name="timeline_duration">耗时 %1$s</string>
+    <string name="timeline_skipped">已跳过</string>
+    <string name="timeline_status_PENDING">未执行</string>
+    <string name="timeline_status_RUNNING">进行中</string>
+    <string name="timeline_status_DONE">已完成</string>
+    <string name="timeline_status_FAILED">失败</string>
+    <string name="timeline_status_STOPPED">已停止</string>
+    <string name="timeline_status_DISABLED">未启用</string>
+
+    <!-- ===== 低电量守卫 ===== -->
+    <string name="battery_guard_title">电量偏低，建议调低档位</string>
+    <string name="battery_guard_body">当前是「高能」档且电量低于 20%，预览更流畅但更耗电发热。建议切回「均衡」或「省电」。这里只提示，不会替你改设置。</string>
+    <string name="battery_guard_go_settings">去设置切档</string>
+
+    <!-- ===== 无线调试 / 原版 Shizuku ===== -->
+    <string name="wireless_unsupported">这台手机（Android %1$s）不满足无线调试条件：需要 Android 11 及以上且有 Wi-Fi 硬件，相关档位已隐藏。</string>
+    <string name="wireless_tutorial_title">本机无线钥匙 · 详细教程</string>
+    <string name="wireless_tutorial_expand">展开完整步骤</string>
+    <string name="wireless_tutorial_body">1. 连上任意 Wi-Fi，进「设置 → 开发者选项」，打开「无线调试」。2. 点「使用配对码配对设备」，系统会显示 6 位数字和一个端口，别关这个弹窗。3. 下拉通知栏，小助手会自动发一条常驻通知；把 6 位码填进通知的输入框，点旁边的「确定」。4. 通知变成「已连接」后点它返回小助手，再点「重新检测并授权」。全程不用电脑、不用数据线、不用装第二个程序。</string>
+    <string name="wireless_tutorial_notice">为什么要在通知里输码：系统配对弹窗一返回，6 位码就作废了。所以小助手用常驻通知把输入框送到你手边，和 Shizuku 的做法一样。</string>
+    <string name="wireless_tutorial_reboot">手机重启后无线调试服务会停：不用重新配对，回引导页再点一次「配对并启动」即可。</string>
+    <string name="wireless_tutorial_limit">系统边界：普通 App 不能直接给自己 shell 权限，所以「打开无线调试开关」和「从系统弹窗读 6 位码」必须你本人来；小助手不读系统弹窗、不碰回环 adbd。</string>
+    <string name="shizuku_download_check">检查更新并下载原版 Shizuku</string>
+    <string name="shizuku_original_title">原版 Shizuku 使用说明</string>
+    <string name="shizuku_original_body">在线安装现在拉的是 RikkaApps/Shizuku 官方 GitHub Release 的最新 APK，不再是二改的 Zako / AxManager。它和小助手自带的「本机无线钥匙」是两条独立路径：装了原版就走 Shizuku 那套授权，不装也能用无线钥匙。</string>
+    <string name="shizuku_original_activate">激活：Android 11 及以上可以在 Shizuku 里用无线调试启动；旧版本用电脑 adb 执行一次启动命令，或已 root 的手机直接点「通过 root 启动」。开机后需要重新点一次启动。</string>
+    <string name="shizuku_original_grant">授权：启动后在 Shizuku 的「已授权应用」里找到三月七小助手并允许；回到小助手权限页点「重新检测并授权」即可。查版本失败时可用「离线兜底」装内置兼容包。</string>
+
+    <!-- ===== 桌面长按快捷方式 ===== -->
+    <string name="shortcut_daily">一键日常</string>
+    <string name="shortcut_redeem">一键兑换码</string>
 </resources>

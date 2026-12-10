@@ -43,17 +43,31 @@ val List<StepResult>.idle: Boolean
  * 处理 Python 报来的步骤事件，state 是 started、succeeded 或 failed。
  * 未启用的步骤 Python 也会报开始和成功，这里忽略；表外的步骤只在失败时追加一行。
  */
-fun List<StepResult>.onStepEvent(name: String, state: String, detail: String?): List<StepResult> {
+fun List<StepResult>.onStepEvent(
+    name: String,
+    state: String,
+    detail: String?,
+    nowMs: Long = System.currentTimeMillis(),
+): List<StepResult> {
     val id = StepId.of(name)
     val index = indexOfFirst { if (id != null) it.step == id else it.step == null && it.name == name }
     if (index < 0) {
-        return if (state == "failed") this + StepResult(id, name, StepStatus.FAILED, detail) else this
+        return if (state == "failed") this + StepResult(
+            id, name, StepStatus.FAILED, detail, startedAt = nowMs
+        ) else this
     }
     val current = this[index]
     val next = when (state) {
-        "started" -> current.copy(status = StepStatus.RUNNING).takeIf { current.status == StepStatus.PENDING }
-        "succeeded" -> current.copy(status = StepStatus.DONE, detail = detail).takeIf { current.status == StepStatus.RUNNING }
-        "failed" -> current.copy(status = StepStatus.FAILED, detail = detail, startDay = null)
+        "started" -> current.copy(status = StepStatus.RUNNING, startedAt = nowMs)
+            .takeIf { current.status == StepStatus.PENDING }
+        "succeeded" -> current.copy(
+            status = StepStatus.DONE, detail = detail,
+            durationMs = current.startedAt?.let { (nowMs - it).coerceAtLeast(0) },
+        ).takeIf { current.status == StepStatus.RUNNING }
+        "failed" -> current.copy(
+            status = StepStatus.FAILED, detail = detail, startDay = null,
+            durationMs = current.startedAt?.let { (nowMs - it).coerceAtLeast(0) },
+        )
         else -> null
     } ?: return this
     return toMutableList().also { it[index] = next }

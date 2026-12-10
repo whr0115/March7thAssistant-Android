@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -20,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +35,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.m7a.R
 import top.m7a.UpdatePreferences
 
@@ -45,15 +49,44 @@ internal fun UpdateScreen(
     preferences: UpdatePreferences,
     openUrl: (String) -> Unit,
     onBack: () -> Unit,
+    /** 打开页面时读一次网络状态，用于「仅 Wi-Fi 下载」的拦截判断。 */
+    onWifi: () -> Boolean = { true },
+    wifiOnlyDownload: Boolean = false,
 ) {
     val state = update.state
     val available = state as? UpdateState.Available
     val packageState = available?.packageState
     val release = available?.release ?: (state as? UpdateState.Latest)?.release
-    var source by remember(preferences) { mutableStateOf(preferences.source) }
+    var source by remember(preferences) { mutableStateOf(preferences.fastestMirror ?: preferences.source) }
+    var confirmMobile by remember { mutableStateOf(false) }
+    var fastest by remember { mutableStateOf(preferences.fastestMirror) }
+    var probing by remember { mutableStateOf(false) }
+
+    // 打开更新页时测一次 7 条线路（并发 ≤3、单条 2 秒），把最快的记住并排第一。
+    // 低频请求，不常驻、不轮询；测不到就保持原来的顺序。
+    LaunchedEffect(Unit) {
+        probing = true
+        val probe: suspend (UpdateSource) -> Long? = { candidate ->
+            withContext(Dispatchers.IO) { measureMirror(candidate) }
+        }
+        val latencies = probeMirrorLatencies(UpdateSource.entries.toList(), measure = probe)
+        val winner = rankMirrors(UpdateSource.entries.toList(), latencies)
+            .firstOrNull { latencies.containsKey(it.name) }
+        if (winner != null) {
+            preferences.fastestMirror = winner
+            fastest = winner
+            source = winner
+        }
+        probing = false
+    }
 
     fun download() {
         if (packageState.busy) return
+        // 165 MB 的包：移动数据下先问一次，不擅自替用户决定。
+        if (wifiOnlyDownload && !onWifi()) {
+            confirmMobile = true
+            return
+        }
         updater.download(source)
     }
 
@@ -88,6 +121,10 @@ internal fun UpdateScreen(
                 }
             }
             if (packageState !is UpdatePackageState.Ready) {
+                val ordered = remember(fastest) {
+                    fastest?.let { first -> listOf(first) + UpdateSource.entries.filter { it != first } }
+                        ?: UpdateSource.entries.toList()
+                }
                 UpdateSourcePicker(
                     source = source,
                     select = {
@@ -95,7 +132,13 @@ internal fun UpdateScreen(
                         preferences.source = it
                     },
                     packageState = packageState,
+                    ordered = ordered,
                 )
+                if (probing) {
+                    BodyText(tr(R.string.update_mirror_probing))
+                } else {
+                    fastest?.let { BodyText(tr(R.string.update_mirror_fastest, tr(it.title))) }
+                }
             }
             if (release != null && (available != null || release.notes.isNotBlank())) {
                 UpdateNotes(
@@ -134,6 +177,22 @@ internal fun UpdateScreen(
             }
         }
     }
+    if (confirmMobile) {
+        AlertDialog(
+            onDismissRequest = { confirmMobile = false },
+            title = { Text(tr(R.string.update_mobile_data_title)) },
+            text = { Text(tr(R.string.update_mobile_data_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmMobile = false
+                    updater.download(source)
+                }) { Text(tr(R.string.update_mobile_data_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmMobile = false }) { Text(tr(R.string.cancel)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -163,6 +222,7 @@ private fun UpdateSourcePicker(
     source: UpdateSource,
     select: (UpdateSource) -> Unit,
     packageState: UpdatePackageState?,
+    ordered: List<UpdateSource> = UpdateSource.entries.toList(),
 ) {
     val transferring = packageState.busy
     PanelCard {
@@ -172,7 +232,7 @@ private fun UpdateSourcePicker(
             Modifier.fillMaxWidth().padding(top = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            UpdateSource.entries.forEach { item ->
+            ordered.forEach { item ->
                 FilterChip(
                     selected = source == item,
                     onClick = { select(item) },
