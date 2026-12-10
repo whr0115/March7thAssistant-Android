@@ -8,9 +8,9 @@ import java.time.LocalDate
 /** 版本发布仍只认本仓库的 GitHub Releases；下载线路额外包含一份国内直连副本。 */
 internal const val GITHUB_RELEASES_URL = "https://github.com/whr0115/March7thAssistant-Android/releases"
 
-/** 维护者自己上传到阿里云 OSS 的同一份 APK；文件名固定，发新版时覆盖上传。 */
+/** 维护者自己上传到阿里云 OSS 的同一份 APK；用 .whr 后缀绕开 OSS 默认域名对 .apk 的分发限制，发新版时同名覆盖。 */
 internal const val OSS_APK_URL =
-    "https://whrlzy.oss-cn-qingdao.aliyuncs.com/March7thAssistant_android.apk"
+    "https://whrlzy.oss-cn-qingdao.aliyuncs.com/March7thAssistant_android.whr"
 internal const val OSS_PROBE_URL = "https://whrlzy.oss-cn-qingdao.aliyuncs.com/"
 
 /**
