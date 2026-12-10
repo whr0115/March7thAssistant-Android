@@ -47,7 +47,8 @@ fun List<StepResult>.onStepEvent(
     name: String,
     state: String,
     detail: String?,
-    nowMs: Long = System.currentTimeMillis(),
+    /** 不传时只走状态机、不记时间戳，保证旧调用与单测行为不变；生产调用传真实时间。 */
+    nowMs: Long? = null,
 ): List<StepResult> {
     val id = StepId.of(name)
     val index = indexOfFirst { if (id != null) it.step == id else it.step == null && it.name == name }
@@ -58,15 +59,15 @@ fun List<StepResult>.onStepEvent(
     }
     val current = this[index]
     val next = when (state) {
-        "started" -> current.copy(status = StepStatus.RUNNING, startedAt = nowMs)
+        "started" -> current.copy(status = StepStatus.RUNNING, startedAt = nowMs ?: current.startedAt)
             .takeIf { current.status == StepStatus.PENDING }
         "succeeded" -> current.copy(
             status = StepStatus.DONE, detail = detail,
-            durationMs = current.startedAt?.let { (nowMs - it).coerceAtLeast(0) },
+            durationMs = current.startedAt?.let { start -> nowMs?.let { (it - start).coerceAtLeast(0) } },
         ).takeIf { current.status == StepStatus.RUNNING }
         "failed" -> current.copy(
             status = StepStatus.FAILED, detail = detail, startDay = null,
-            durationMs = current.startedAt?.let { (nowMs - it).coerceAtLeast(0) },
+            durationMs = current.startedAt?.let { start -> nowMs?.let { (it - start).coerceAtLeast(0) } },
         )
         else -> null
     } ?: return this

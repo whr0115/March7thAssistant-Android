@@ -1083,7 +1083,10 @@ class TaskController private constructor(private val context: Context) {
 
         /** state 是 started、succeeded 或 failed。detail 是成功时的摘要或失败的原因，可能为空。 */
         fun reportStep(name: String, state: String, detail: String?) {
-            stateData.update { it.copy(steps = it.steps.onStepEvent(name, state, detail)) }
+            // 传真实时间，步骤时间线才算得出每步耗时；不传的旧调用只走状态机。
+            stateData.update { current ->
+                current.copy(steps = current.steps.onStepEvent(name, state, detail, System.currentTimeMillis()))
+            }
         }
 
         /** 体力计划的剩余次数、完成时间和已使用的兑换码。不回写的话，已经打掉的次数下一轮会被恢复。 */
