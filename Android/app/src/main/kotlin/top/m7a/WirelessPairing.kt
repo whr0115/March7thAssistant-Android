@@ -17,6 +17,7 @@ import top.m7a.adb.AdbClient
 import top.m7a.adb.AdbKey
 import top.m7a.adb.AdbMdns
 import top.m7a.adb.AdbPairingClient
+import top.m7a.adb.AdbPairingKeyMaterialException
 import top.m7a.adb.PreferenceAdbKeyStore
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -35,6 +36,21 @@ internal fun normalizePairingCode(vararg candidates: CharSequence?): String =
     candidates.firstNotNullOfOrNull { raw ->
         raw?.toString()?.filter(Char::isDigit)?.takeIf { it.length == 6 }
     }.orEmpty()
+
+/**
+ * 通知里只给人话，不再把 Java 异常原文（NoSuchMethodError / 堆栈）贴出来。
+ * 原始异常由调用方写进 Log，反馈文本里能查到，排障信息不丢。
+ */
+internal fun activationFailureMessage(error: Throwable, sdkInt: Int, release: String): String = when (error) {
+    is kotlinx.coroutines.TimeoutCancellationException ->
+        "等待超时：请确认无线调试仍开着、已连上 Wi-Fi，然后重新点「使用配对码配对设备」"
+    is UnsatisfiedLinkError -> "本机缺少配对所需的原生库，请改用 Shizuku 或命令直连"
+    is AdbPairingKeyMaterialException ->
+        error.message ?: "系统不支持本机无线调试配对，请改用 Shizuku、Root 或命令直连"
+    else ->
+        "激活失败：本机无线调试在这台手机上没能完成（Android $release / API $sdkInt）。" +
+            "可重试，或改用 Shizuku、Root、电脑 ADB 命令授权；详细原因已写入反馈日志。"
+}
 
 data class WirelessPairingState(
     val phase: WirelessPhase = WirelessPhase.IDLE,
@@ -155,11 +171,7 @@ object WirelessPairing {
                 stopDns()
             } catch (error: Throwable) {
                 Log.w(TAG, "本机无线调试激活失败", error)
-                fail(when (error) {
-                    is kotlinx.coroutines.TimeoutCancellationException -> "等待超时：请确认无线调试仍开着、已连上 Wi-Fi，然后重新点「使用配对码配对设备」"
-                    is UnsatisfiedLinkError -> "本机缺少配对所需的原生库，请改用 Shizuku 或命令直连"
-                    else -> "激活失败：${error.message ?: "未知错误"}。可重试，或改用其它授权方式"
-                })
+                fail(activationFailureMessage(error, Build.VERSION.SDK_INT, Build.VERSION.RELEASE))
             }
         }
     }

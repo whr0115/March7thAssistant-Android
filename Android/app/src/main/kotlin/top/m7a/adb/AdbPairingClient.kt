@@ -3,7 +3,6 @@ package top.m7a.adb
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.android.org.conscrypt.Conscrypt
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -11,9 +10,102 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import javax.net.ssl.SSLSocket
 
 private const val TAG = "AdbPairClient"
+
+/** 系统 TLS 实现拿不到配对密钥材料时抛：文案是可直接展示给用户的人话，不是 Java 堆栈。 */
+class AdbPairingKeyMaterialException(message: String) : IllegalStateException(message)
+
+/**
+ * 按方法参数类型装配 exportKeyingMaterial 的实参。
+ * 不同 AOSP 版本这个方法签名不一致（3 参 / 4 参、int / long、有无 context），
+ * 所以不硬编码签名，按类型逐个填。返回 null 表示这个签名我们适配不了。
+ * socket 用 Any 是为了能在纯 JVM 单测里覆盖，运行时传的就是 SSLSocket。
+ */
+internal fun keyingMaterialArgs(
+    params: Array<Class<*>>,
+    socket: Any,
+    label: String,
+    context: ByteArray?,
+    length: Int,
+): Array<Any?>? {
+    if (params.isEmpty() || !params[0].isAssignableFrom(socket.javaClass)) return null
+    val args = arrayOfNulls<Any>(params.size)
+    args[0] = socket
+    var hasLabel = false
+    var hasLength = false
+    for (i in 1 until params.size) {
+        args[i] = when (params[i]) {
+            String::class.java -> { hasLabel = true; label }
+            ByteArray::class.java -> context
+            Int::class.java, Int::class.javaObjectType -> { hasLength = true; length }
+            Long::class.java, Long::class.javaObjectType -> { hasLength = true; length.toLong() }
+            else -> return null
+        }
+    }
+    return if (hasLabel && hasLength) args else null
+}
+
+/**
+ * SPAKE2 配对要从 TLS 1.3 会话导出 64 字节密钥材料（RFC 5705）。
+ * 旧代码编译期直接调 com.android.org.conscrypt.Conscrypt.exportKeyingMaterial，
+ * 靠 hidden stub 糊过去；Android 12 的运行库里该类没有这个静态方法，
+ * 于是抛 NoSuchMethodError，用户看到「No static method exportKeyingMaterial…」。
+ *
+ * 改成运行时按名字扫描候选类的同名静态方法：
+ *   ① android.net.ssl.SSLSockets（API 30+ 公开 API，不受隐藏 API 限制，优先）
+ *   ② com.android.org.conscrypt.Conscrypt（AOSP 内置）
+ *   ③ org.conscrypt.Conscrypt（独立 conscrypt）
+ * 每个候选都逐个尝试所有同名方法，参数按类型自适应，任何一条成功就用它。
+ */
+private fun exportKeyingMaterial(
+    sslSocket: SSLSocket, label: String, context: ByteArray?, length: Int,
+): ByteArray {
+    val candidates = listOf(
+        "android.net.ssl.SSLSockets",
+        "com.android.org.conscrypt.Conscrypt",
+        "org.conscrypt.Conscrypt",
+    )
+    val problems = mutableListOf<String>()
+    for (className in candidates) {
+        val cls = try {
+            Class.forName(className)
+        } catch (error: Throwable) {
+            problems += "$className: 类不可用(${error.javaClass.simpleName})"
+            continue
+        }
+        val methods = try {
+            cls.declaredMethods.filter { it.name == "exportKeyingMaterial" && Modifier.isStatic(it.modifiers) }
+        } catch (error: Throwable) {
+            problems += "$className: 枚举方法失败(${error.javaClass.simpleName})"
+            emptyList()
+        }
+        for (method: Method in methods) {
+            val args = keyingMaterialArgs(method.parameterTypes, sslSocket, label, context, length)
+                ?: continue
+            val result = try {
+                method.isAccessible = true
+                method.invoke(null, *args) as? ByteArray
+            } catch (error: Throwable) {
+                problems += "$className#${method.name}: ${error.javaClass.simpleName}"
+                null
+            }
+            if (result != null && result.size >= length) {
+                Log.d(TAG, "密钥材料导出成功：$className (${method.parameterTypes.joinToString { it.simpleName }})")
+                return result.copyOf(length)
+            }
+        }
+    }
+    Log.w(TAG, "所有 exportKeyingMaterial 候选均失败：${problems.joinToString("; ")}")
+    throw AdbPairingKeyMaterialException(
+        "这台手机的系统 TLS 实现不支持导出无线调试配对密钥" +
+            "（Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}）。" +
+            "本机无线调试在此系统上不可用，请改用 Shizuku、Root 或电脑 ADB 命令授权。",
+    )
+}
 
 private const val kCurrentKeyHeaderVersion = 1.toByte()
 private const val kMinSupportedKeyHeaderVersion = 1.toByte()
@@ -218,7 +310,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
         outputStream = DataOutputStream(sslSocket.outputStream)
 
         val pairCodeBytes = pairCode.toByteArray()
-        val keyMaterial = Conscrypt.exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
+        val keyMaterial = exportKeyingMaterial(sslSocket, kExportedKeyLabel, null, kExportedKeySize)
         val passwordBytes = ByteArray(pairCode.length + keyMaterial.size)
         pairCodeBytes.copyInto(passwordBytes)
         keyMaterial.copyInto(passwordBytes, pairCodeBytes.size)
