@@ -32,7 +32,7 @@ class UpdateOssPriorityTest {
     @Test
     fun ossUrlPointsAtTheDomesticBucket() {
         assertEquals(
-            "https://whrlzy.oss-cn-qingdao.aliyuncs.com/March7thAssistant_android.apk",
+            "https://whrlzy.oss-cn-qingdao.aliyuncs.com/March7thAssistant_android.whr",
             OSS_APK_URL,
         )
     }
