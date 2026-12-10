@@ -46,7 +46,8 @@ internal fun activationFailureMessage(error: Throwable, sdkInt: Int, release: St
         "等待超时：请确认无线调试仍开着、已连上 Wi-Fi，然后重新点「使用配对码配对设备」"
     is UnsatisfiedLinkError -> "本机缺少配对所需的原生库，请改用 Shizuku 或命令直连"
     is AdbPairingKeyMaterialException ->
-        error.message ?: "系统不支持本机无线调试配对，请改用 Shizuku、Root 或命令直连"
+        (error.message ?: "系统不支持本机无线调试配对") +
+            "。可改用 Shizuku、Root 或电脑 ADB 命令授权"
     else ->
         "激活失败：本机无线调试在这台手机上没能完成（Android $release / API $sdkInt）。" +
             "可重试，或改用 Shizuku、Root、电脑 ADB 命令授权；详细原因已写入反馈日志。"

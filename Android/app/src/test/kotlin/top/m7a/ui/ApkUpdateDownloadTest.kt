@@ -31,18 +31,22 @@ class ApkUpdateDownloadTest {
     private val apk = apkDownload("https://example.test/update.apk", bytes.size.toLong(), "sha256:$digest")
 
     @Test
-    fun githubIsTheOnlyDirectSourceAndMirrorsAreFreeProxies() {
-        assertEquals(1, UpdateSource.entries.count { !it.isMirror })
-        assertEquals(UpdateSource.GITHUB, UpdateSource.entries.single { !it.isMirror })
+    fun directSourcesAreGitHubAndDomesticOssWhileMirrorsAreFreeProxies() {
+        // 阿里云 OSS 是国内直连副本，不是反向代理，所以非镜像线路现在有两条。
+        val direct = UpdateSource.entries.filter { !it.isMirror }
+        val mirrors = UpdateSource.entries.filter { it.isMirror }
+        assertEquals(2, direct.size)
+        assertTrue(direct.containsAll(listOf(UpdateSource.GITHUB, UpdateSource.OSS_ALIYUN)))
         assertTrue(UpdateSource.GITHUB.resumable)
-        UpdateSource.entries.filter { it.isMirror }.forEach {
+        assertTrue(UpdateSource.OSS_ALIYUN.resumable)
+        mirrors.forEach {
             assertTrue(it.prefix.startsWith("https://"))
             assertTrue(it.prefix.endsWith("/"))
             assertFalse(it.resumable)
             assertEquals(GITHUB_RELEASES_URL, it.pageUrl)
         }
         // 镜像站动不动就失效，必须给足候选。
-        assertTrue(UpdateSource.entries.count { it.isMirror } >= 5)
+        assertTrue(mirrors.size >= 5)
     }
 
     @Test
