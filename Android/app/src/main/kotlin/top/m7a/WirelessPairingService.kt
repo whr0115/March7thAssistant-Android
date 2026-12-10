@@ -60,15 +60,24 @@ class WirelessPairingService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_REPLY -> {
-                // 服务可能被系统回收后由 RemoteInput 重新拉起，所以先确保配对状态机是活的。
-                ensureStarted(intent)
-                val code = RemoteInput.getResultsFromIntent(intent)
-                    ?.getCharSequence(REMOTE_INPUT_KEY)?.toString().orEmpty()
+                // 服务可能被系统回收后由 RemoteInput 重新拉起：只恢复状态机，
+                // 绝不能把已经发现的配对端口清掉（旧实现会 start() 重置成 -1）。
+                WirelessPairing.resume(this, savedShell(intent))
+                val results = RemoteInput.getResultsFromIntent(intent)
+                // 不同 ROM 把 RemoteInput 结果放在不同位置，三处都试一遍。
+                val code = normalizePairingCode(
+                    results?.getCharSequence(REMOTE_INPUT_KEY),
+                    intent.getCharSequenceExtra(REMOTE_INPUT_KEY),
+                    intent.extras?.getCharSequence(REMOTE_INPUT_KEY),
+                )
                 val port = intent.getIntExtra(EXTRA_PORT, -1)
-                val snapshot = WirelessPairing.state.value
-                if (snapshot.phase != WirelessPhase.READY && code.isNotBlank()) {
-                    Log.i(TAG, "收到通知栏输入的配对码，端口=$port")
-                    WirelessPairing.submitCode(code, port)
+                Log.i(TAG, "收到通知栏配对提交，端口=$port，码长度=${code.length}")
+                if (WirelessPairing.state.value.phase != WirelessPhase.READY) {
+                    if (code.isBlank()) {
+                        WirelessPairing.reportMissingCode()
+                    } else {
+                        WirelessPairing.submitCode(code, port)
+                    }
                 }
             }
             ACTION_RETRY -> WirelessPairing.restart(this, savedShell(intent))
@@ -175,9 +184,14 @@ class WirelessPairingService : Service() {
      * 覆盖在系统设置页的配对码弹窗上方，用户不必离开那页。
      */
     private fun inputNotification(port: Int, message: String): Notification {
-        val text = if (message.isNotBlank() && message.startsWith("配对失败"))
-            tr(R.string.wireless_notify_found_text) + "\n" + message
-        else tr(R.string.wireless_notify_found_text)
+        // 之前只把「配对失败」前缀的消息贴出来，超时 / 端口变化 / 异常全被吞掉，
+        // 用户只看到「又要输一遍」。现在任何状态原因都原样显示。
+        val text = buildString {
+            append(tr(R.string.wireless_notify_found_text))
+            if (message.isNotBlank() && !message.startsWith(tr(R.string.wireless_notify_found_text))) {
+                append("\n").append(message)
+            }
+        }
         return builder(tr(R.string.wireless_notify_found_title), text)
             .setOngoing(true)
             .addAction(replyAction(port))
@@ -186,11 +200,14 @@ class WirelessPairingService : Service() {
     }
 
     private fun failedNotification(state: WirelessPairingState): Notification {
-        // 配对弹窗还开着（端口仍在）就继续给输入框，用户能直接重输，不用再回系统里看一次码。
-        return if (state.pairingPort > 0) inputNotification(state.pairingPort, state.message)
-        else builder(tr(R.string.wireless_notify_failed_title),
-            state.message.ifBlank { tr(R.string.wireless_notify_searching_text) })
+        // 失败时标题就是「配对失败」、正文给完整原因，同时保留输入框方便直接重输。
+        // 旧实现端口还在时直接退化成 inputNotification，把失败标题和原因都藏了。
+        return builder(
+            tr(R.string.wireless_notify_failed_title),
+            state.message.ifBlank { tr(R.string.wireless_notify_searching_text) },
+        )
             .setOngoing(true)
+            .apply { if (state.pairingPort > 0) addAction(replyAction(state.pairingPort)) }
             .addAction(retryAction())
             .addAction(settingsAction())
             .addAction(stopAction())

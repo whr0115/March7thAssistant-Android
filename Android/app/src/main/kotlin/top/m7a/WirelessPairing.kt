@@ -27,6 +27,15 @@ enum class WirelessPhase {
     IDLE, DISCOVERING, WAITING_CODE, PAIRING, STARTING, READY, FAILED,
 }
 
+/**
+ * RemoteInput 在不同 ROM 上把结果放的位置不一样，这里把能拿到的候选都过一遍。
+ * 滤掉空格 / 换行后必须是 6 位纯数字，避免把提示文字当码提交。
+ */
+internal fun normalizePairingCode(vararg candidates: CharSequence?): String =
+    candidates.firstNotNullOfOrNull { raw ->
+        raw?.toString()?.filter(Char::isDigit)?.takeIf { it.length == 6 }
+    }.orEmpty()
+
 data class WirelessPairingState(
     val phase: WirelessPhase = WirelessPhase.IDLE,
     val pairingPort: Int = -1,
@@ -88,25 +97,49 @@ object WirelessPairing {
         }.also { it.indefinite = true; it.start() }
     }
 
+    /**
+     * 服务被系统回收、RemoteInput 把它重新拉起时调用：只补 context / shell 和 mDNS，
+     * 不重置 phase 与已发现的 pairingPort。之前直接调 start() 会把端口清成 -1，
+     * 于是拿着刚输入的码去等一个已经作废的新端口，表现就是「点了没反应」。
+     */
+    fun resume(context: Context, shell: String) {
+        if (isActive()) return
+        val saved = _state.value
+        start(context, shell)
+        _state.value = saved
+        Log.i(TAG, "服务恢复，保留已发现端口 ${saved.pairingPort}")
+    }
+
+    /** 通知没把码送过来时给一句明确提示，不再静默重发输入框。 */
+    fun reportMissingCode() {
+        Log.w(TAG, "RemoteInput 没带回来配对码")
+        fail("没收到配对码：请点通知上的「填配对码」输入 6 位数字后点右侧发送；若仍不行，回应用里用「兜底输入框」")
+    }
+
     /** 配对码来自常驻通知的 RemoteInput（或应用内兜底输入框）。 */
     fun submitCode(code: String, portHint: Int = -1) {
         val ctx = appContext
         if (ctx == null || code.length != 6 || !code.all(Char::isDigit)) {
-            _state.value = _state.value.copy(phase = WirelessPhase.FAILED, message = "配对码是 6 位数字，请重新输入")
+            reportMissingCode()
             return
         }
         work?.cancel()
         work = scope.launch {
             try {
                 _state.value = _state.value.copy(phase = WirelessPhase.PAIRING, message = "正在配对，请勿关闭无线调试页面…")
-                // 端口仍在说明还是同一个系统弹窗，直接用通知里带来的端口；
-                // 弹窗换过（端口变了）就等新端口，避免拿过期码去连旧端口。
-                val pairingPort = if (portHint > 0 && _state.value.pairingPort == portHint) portHint
-                                  else withTimeout(90_000) { awaitPairingPort() }
+                // 通知里带来的 portHint 就是当时系统弹窗的端口，优先直接用，
+                // 不再要求它等于当前 mDNS 值（服务恢复时状态可能还没刷回来）。
+                Log.i(TAG, "提交配对码，portHint=$portHint，当前端口=${_state.value.pairingPort}")
+                val pairingPort = when {
+                    portHint > 0 -> portHint
+                    _state.value.pairingPort > 0 -> _state.value.pairingPort
+                    else -> withTimeout(90_000) { awaitPairingPort() }
+                }
+                _state.value = _state.value.copy(message = "正在连配对端口 $pairingPort 完成 SPAKE2 配对…")
                 val adbKey = key(ctx)
                 val ok = AdbPairingClient("127.0.0.1", pairingPort, code, adbKey).use { it.start() }
                 if (!ok) {
-                    fail("配对失败：配对码可能已过期或输错，请重新点「使用配对码配对设备」再试一次")
+                    fail("配对失败：系统没有接受这个码。请保持「与设备配对」弹窗开着，重新点一次「使用配对码配对设备」拿新码再试")
                     return@launch
                 }
                 _state.value = _state.value.copy(phase = WirelessPhase.STARTING, message = "配对成功，正在启动设备端服务…")
@@ -169,6 +202,7 @@ object WirelessPairing {
     }
 
     private fun fail(message: String) {
+        Log.w(TAG, message)
         _state.value = _state.value.copy(phase = WirelessPhase.FAILED, message = message)
     }
 

@@ -7,6 +7,7 @@ import com.android.org.conscrypt.Conscrypt
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -201,7 +202,11 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     }
 
     private fun setupTlsConnection() {
-        socket = Socket(host, port)
+        // 旧代码 Socket(host, port) 没设超时：TLS 握手一挂，通知永远停在「正在配对」，
+        // 系统自然也不会记下已配对设备。连接 5 秒、读写 15 秒，超时就明确报错。
+        socket = Socket()
+        socket.connect(InetSocketAddress(host, port), 5_000)
+        socket.soTimeout = 15_000
         socket.tcpNoDelay = true
 
         val sslContext = key.sslContext
@@ -285,21 +290,12 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     }
 
     override fun close() {
-        try {
-            inputStream.close()
-        } catch (e: Throwable) {
-        }
-        try {
-            outputStream.close()
-        } catch (e: Throwable) {
-        }
-        try {
-            socket.close()
-        } catch (e: Exception) {
-        }
-
-        if (state != State.Ready) {
-            pairingContext.destroy()
+        // 握手失败时这几个 lateinit 可能还没赋值，不能无条件访问，否则把真实异常盖掉。
+        if (::inputStream.isInitialized) runCatching { inputStream.close() }
+        if (::outputStream.isInitialized) runCatching { outputStream.close() }
+        if (::socket.isInitialized) runCatching { socket.close() }
+        if (::pairingContext.isInitialized && state != State.Ready) {
+            runCatching { pairingContext.destroy() }
         }
     }
 

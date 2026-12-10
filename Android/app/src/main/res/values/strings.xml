@@ -102,8 +102,8 @@
     <string name="wireless_notify_searching_title">正在等待无线调试</string>
     <string name="wireless_notify_searching_text">打开「开发者选项 → 无线调试」，再点「使用配对码配对设备」。这条通知会一直在这里，不用返回应用；配对码出现时它会自己弹出来。</string>
     <string name="wireless_notify_found_title">在这里输入配对码</string>
-    <string name="wireless_notify_found_text">把系统弹窗里的 6 位数字填在下面，点「确定」。不用返回应用、不用关弹窗，配对码不会失效。</string>
-    <string name="wireless_notify_action_pair">确定</string>
+    <string name="wireless_notify_found_text">点下方「填配对码」→ 输入系统弹窗里的 6 位数字 → 点右侧发送箭头，就会立刻开始配对。系统弹窗别关、不用返回应用。</string>
+    <string name="wireless_notify_action_pair">填配对码</string>
     <string name="wireless_notify_code_label">6 位配对码</string>
     <string name="wireless_notify_action_settings">打开无线调试</string>
     <string name="wireless_notify_action_stop">停止</string>
