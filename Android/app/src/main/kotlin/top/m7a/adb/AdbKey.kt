@@ -21,6 +21,7 @@ import java.security.Key
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.Principal
 import java.security.PrivateKey
 import java.security.SecureRandom
@@ -229,10 +230,10 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
                     TAG,
                     "chooseClientAlias: keyType=${keyTypes.contentToString()}, issuers=${issuers?.contentToString()}"
                 )
-                for (keyType in keyTypes) {
-                    if (keyType == "RSA") return alias
-                }
-                return null
+                // TLS 1.3 下 Conscrypt 可能传 RSASSA-PSS / EC 而不是 "RSA"。
+                // 原来只认 "RSA" 会返回 null → 客户端证书根本不发 → adbd 回
+                // SSLV3_ALERT_CERTIFICATE_UNKNOWN。这里只有一把 RSA 钥匙，任何 keyType 都给。
+                return alias
             }
 
             override fun getCertificateChain(alias: String?): Array<X509Certificate>? {
@@ -249,7 +250,7 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
                 keyType: String?,
                 issuers: Array<out Principal>?
             ): Array<String>? {
-                return null
+                return arrayOf(alias)
             }
 
             override fun getServerAliases(
@@ -326,6 +327,11 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
             }
 
     @delegate:RequiresApi(Build.VERSION_CODES.R)
+    /** 证书公钥指纹，写进独立日志便于核对配对与连接用的是不是同一把钥匙。 */
+    fun certificateFingerprint(): String = MessageDigest.getInstance("SHA-256")
+        .digest(certificate.publicKey.encoded)
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
     val sslContext: SSLContext by lazy {
         val sslContext = SSLContext.getInstance("TLSv1.3")
         sslContext.init(arrayOf(keyManager), arrayOf(trustManager), SecureRandom())

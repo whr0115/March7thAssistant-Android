@@ -3,6 +3,7 @@ package top.m7a
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import javax.net.ssl.SSLProtocolException
 import top.m7a.adb.AdbPairingKeyMaterialException
 
 class WirelessPairingFailureTest {
@@ -33,6 +34,25 @@ class WirelessPairingFailureTest {
     @Test
     fun unsatisfiedLinkErrorKeepsItsOwnGuidance() {
         assertTrue(activationFailureMessage(UnsatisfiedLinkError("libadb.so"), 31, "12").contains("原生库"))
+    }
+
+    @Test
+    fun certificateRejectedExplainsStaleConnectPort() {
+        val error = SSLProtocolException(
+            "Read error: SSLV3_ALERT_CERTIFICATE_UNKNOWN (external/boringssl/src/ssl/tls_record.cc)",
+        )
+        val message = activationFailureMessage(error, 36, "16")
+        assertTrue(message.contains("配对成功"))
+        assertTrue(message.contains("证书"))
+        assertTrue(message.contains("Android 16 / API 36"))
+        assertTrue(message.contains("Shizuku"))
+        assertFalse(message.contains("CERTIFICATE_UNKNOWN"))
+    }
+
+    @Test
+    fun certificateDetectionWalksCauseChain() {
+        assertTrue(isCertificateRejected(RuntimeException("wrapper", SSLProtocolException("certificate_unknown"))))
+        assertFalse(isCertificateRejected(RuntimeException("Connection refused")))
     }
 
     @Test

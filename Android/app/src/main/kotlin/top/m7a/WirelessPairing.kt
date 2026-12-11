@@ -44,6 +44,22 @@ internal fun normalizePairingCode(vararg candidates: CharSequence?): String =
  * 通知里只给人话，不再把 Java 异常原文（NoSuchMethodError / 堆栈）贴出来。
  * 原始异常由调用方写进 Log，反馈文本里能查到，排障信息不丢。
  */
+/**
+ * adbd 在 TLS 握手时不信任客户端证书：alert 文本藏在 SSLProtocolException.message 里，
+ * 也可能被包一层 RuntimeException，沿 cause 链找一遍。
+ */
+internal fun isCertificateRejected(error: Throwable): Boolean {
+    var current: Throwable? = error
+    while (current != null) {
+        val text = current.message.orEmpty()
+        if (text.contains("CERTIFICATE_UNKNOWN", ignoreCase = true) ||
+            text.contains("certificate_unknown", ignoreCase = true)
+        ) return true
+        current = current.cause
+    }
+    return false
+}
+
 internal fun activationFailureMessage(error: Throwable, sdkInt: Int, release: String): String = when (error) {
     is kotlinx.coroutines.TimeoutCancellationException ->
         "等待超时：请确认无线调试仍开着、已连上 Wi-Fi，然后重新点「使用配对码配对设备」"
@@ -51,9 +67,14 @@ internal fun activationFailureMessage(error: Throwable, sdkInt: Int, release: St
     is AdbPairingKeyMaterialException ->
         (error.message ?: "系统不支持本机无线调试配对") +
             "。可改用 Shizuku、Root 或电脑 ADB 命令授权"
-    else ->
+    else -> if (isCertificateRejected(error)) {
+        "配对成功，但系统无线调试拒绝了这次连接（客户端证书还没被信任）：配对后连接端口会刷新，" +
+            "已自动重新找端口重试 3 次。仍失败请关掉「无线调试」再打开、重新点「使用配对码配对设备」拿新码；" +
+            "也可改用 Shizuku、Root 或电脑 ADB 命令授权（Android $release / API $sdkInt）。"
+    } else {
         "激活失败：本机无线调试在这台手机上没能完成（Android $release / API $sdkInt）。" +
             "可重试，或改用 Shizuku、Root、电脑 ADB 命令授权；详细原因已写入反馈日志。"
+    }
 }
 
 data class WirelessPairingState(
@@ -191,18 +212,42 @@ object WirelessPairing {
                     return@launch
                 }
                 _state.value = _state.value.copy(phase = WirelessPhase.STARTING, message = "配对成功，正在启动设备端服务…")
-                WirelessLog.log("connect.wait", "timeout=90s currentConnectPort=${_state.value.connectPort}")
-                val connectPort = withTimeout(90_000) { awaitConnectPort() }
-                WirelessLog.log("connect.port", "port=$connectPort")
-                WirelessLog.log("adb.shell.full",
-                    shellCommand.replace(Regex("--token [^ ]+"), "--token ***"))
-                AdbClient(adbKey, connectPort, "127.0.0.1").use { client ->
-                    client.connect()
-                    client.shellCommand(shellCommand)
-                    // 给 app_process 一点启动时间，再把它的 stdout/stderr 抓回来。
-                    delay(2_000)
-                    readDeviceLog(client, "device.log.afterStart")
+                WirelessLog.log("adb.key", "sha256=${adbKey.certificateFingerprint().take(16)}")
+                // 真机日志（v2026.12.20 / HONOR Android 16）：pair.done ok=true 之后，
+                // 连配对前缓存的 33073 端口时 adbd 回 SSLV3_ALERT_CERTIFICATE_UNKNOWN。
+                // 原因是配对成功会把公钥写进 adb_keys 并重启 TLS 监听端口，旧端口上的
+                // 实例还没信任新公钥；而 mDNS 已 accepted=true 不再播报新端口。
+                // 这里每轮强制重新发现端口 + 最多 3 次，绝不再复用旧端口。
+                var activePort = -1
+                var lastError: Throwable? = null
+                for (attempt in 1..3) {
+                    _state.value = _state.value.copy(connectPort = -1)
+                    connectDns?.rediscover()
+                    // 给 adbd 写 adb_keys / 重启监听器的时间。
+                    delay(1_200)
+                    val port = withTimeout(30_000) { awaitConnectPort() }
+                    WirelessLog.log("connect.attempt", "attempt=$attempt port=$port")
+                    try {
+                        WirelessLog.log("adb.shell.full",
+                            shellCommand.replace(Regex("--token [^ ]+"), "--token ***"))
+                        AdbClient(adbKey, port, "127.0.0.1").use { client ->
+                            client.connect()
+                            client.shellCommand(shellCommand)
+                            // 给 app_process 一点启动时间，再把它的 stdout/stderr 抓回来。
+                            delay(2_000)
+                            readDeviceLog(client, "device.log.afterStart")
+                        }
+                        activePort = port
+                        break
+                    } catch (error: Throwable) {
+                        lastError = error
+                        WirelessLog.log("connect.attemptFailed",
+                            "attempt=$attempt port=$port certRejected=${isCertificateRejected(error)}", error)
+                        if (attempt < 3) delay(800)
+                    }
                 }
+                if (activePort < 0) throw lastError ?: IllegalStateException("无线调试连接端口重试 3 次仍失败")
+                WirelessLog.log("connect.port", "port=$activePort connected")
                 var polls = 0
                 withTimeout(60_000) {
                     while (!reachable()) {
@@ -211,7 +256,7 @@ object WirelessPairing {
                             WirelessLog.log("service.wait", "polls=$polls ~${polls * 0.4}s")
                             // 每 10 秒再读一次：能看出 app_process 是在反复秒退、还是根本没被拉起。
                             runCatching {
-                                AdbClient(adbKey, connectPort, "127.0.0.1").use { probe ->
+                                AdbClient(adbKey, activePort, "127.0.0.1").use { probe ->
                                     probe.connect()
                                     readDeviceLog(probe, "device.log.wait")
                                 }

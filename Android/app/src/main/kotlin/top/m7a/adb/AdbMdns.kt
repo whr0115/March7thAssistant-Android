@@ -60,6 +60,28 @@ class AdbMdns(
         if (discovery == Discovery.IDLE) discover()
     }
 
+    /**
+     * 配对成功后 adbd 会重启 `_adb-tls-connect` 监听端口并重新加载 adb_keys。
+     * 已 accepted 的发现不会再播报新端口，必须强制清掉缓存重新发现，
+     * 否则会拿配对前的旧端口连到还没信任新公钥的旧实例（certificate_unknown）。
+     */
+    fun rediscover() = onMain {
+        if (!running) {
+            start()
+            return@onMain
+        }
+        WirelessLog.log("mdns.rediscover", "type=$serviceType wasAccepted=$accepted")
+        serviceName = null
+        accepted = false
+        attempts = 0
+        reset()
+        when (discovery) {
+            Discovery.ACTIVE -> stopDiscovery()
+            Discovery.IDLE -> discover()
+            else -> Unit // STARTING / STOPPING 会在回调里自动回到 IDLE 后重新 discover
+        }
+    }
+
     fun stop() = onMain {
         WirelessLog.log("mdns.stop", "type=$serviceType running=$running")
         if (!running) return@onMain
