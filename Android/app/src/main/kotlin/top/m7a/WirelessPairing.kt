@@ -105,10 +105,16 @@ object WirelessPairing {
     private var pairDns: AdbMdns? = null
     private var connectDns: AdbMdns? = null
     private var work: Job? = null
+    /** 重新发现期间所有 listening 的 connect 端口，按发现顺序保存。 */
+    private val connectCandidates = mutableListOf<Int>()
+    /** 前台持流的 ADB 连接：只要它活着，设备端 shell 服务就不会被 adbd 回收。 */
+    private var streamClient: AdbClient? = null
+    private var streamJob: Job? = null
 
     fun start(context: Context, shell: String) {
         appContext = context.applicationContext
-        shellCommand = shell
+        // 幂等：无论调用方传原始 adbDirectCommand 还是已转换的命令，落库的一定是前台版本。
+        shellCommand = shellFromCommand(shell)
         WirelessLog.attach(context)
         WirelessLog.begin(context)
         val before = _state.value
@@ -155,6 +161,12 @@ object WirelessPairing {
         }.also { it.indefinite = true; it.start() }
         connectDns = AdbMdns(ctx, AdbMdns.TLS_CONNECT) { port ->
             WirelessLog.log("mdns.connect", "port=$port phase=${_state.value.phase}")
+            // 配对后 adbd 会同时广播旧实例和新实例的端口，最后一个解析到的不一定
+            // 是已信任公钥的那个。全部记下来，连接时逐个试。
+            if (port > 0) synchronized(connectCandidates) {
+                connectCandidates.remove(port)
+                connectCandidates.add(port)
+            }
             _state.value = _state.value.copy(connectPort = port)
         }.also { it.indefinite = true; it.start() }
     }
@@ -191,6 +203,7 @@ object WirelessPairing {
         WirelessLog.log("code.submit",
             "codeLen=6 portHint=$portHint pairingPort=${_state.value.pairingPort} phase=${_state.value.phase}")
         work?.cancel()
+        closeStream()
         work = scope.launch {
             try {
                 _state.value = _state.value.copy(phase = WirelessPhase.PAIRING, message = "正在配对，请勿关闭无线调试页面…")
@@ -213,54 +226,65 @@ object WirelessPairing {
                 }
                 _state.value = _state.value.copy(phase = WirelessPhase.STARTING, message = "配对成功，正在启动设备端服务…")
                 WirelessLog.log("adb.key", "sha256=${adbKey.certificateFingerprint().take(16)}")
-                // 真机日志（v2026.12.20 / HONOR Android 16）：pair.done ok=true 之后，
-                // 连配对前缓存的 33073 端口时 adbd 回 SSLV3_ALERT_CERTIFICATE_UNKNOWN。
-                // 原因是配对成功会把公钥写进 adb_keys 并重启 TLS 监听端口，旧端口上的
-                // 实例还没信任新公钥；而 mDNS 已 accepted=true 不再播报新端口。
-                // 这里每轮强制重新发现端口 + 最多 3 次，绝不再复用旧端口。
+                // v2026.12.21 真机日志：证书重试已经能让 adb.connect.ok、adb.shell.ok，
+                // 但设备端日志文件被第一行 `: >` 清空成 0 字节，ps -A 里连
+                // sh / app_process / nohup / sleep 都没有，50 秒里 27333 始终不监听。
+                // 结论：`&` 起的后台进程组在 adbd 关流时被这台 HONOR 整机清理，
+                // setsid / nohup / 写文件都扛不住。改为「前台持流」：shell 服务不返回，
+                // 客户端保持 ADB stream 不关，adbd 就不会回收它；输出直接回传。
                 var activePort = -1
                 var lastError: Throwable? = null
                 for (attempt in 1..3) {
                     _state.value = _state.value.copy(connectPort = -1)
+                    synchronized(connectCandidates) { connectCandidates.clear() }
                     connectDns?.rediscover()
-                    // 给 adbd 写 adb_keys / 重启监听器的时间。
-                    delay(1_200)
-                    val port = withTimeout(30_000) { awaitConnectPort() }
-                    WirelessLog.log("connect.attempt", "attempt=$attempt port=$port")
-                    try {
-                        WirelessLog.log("adb.shell.full",
-                            shellCommand.replace(Regex("--token [^ ]+"), "--token ***"))
-                        AdbClient(adbKey, port, "127.0.0.1").use { client ->
+                    // 给 adbd 写 adb_keys / 重启监听器、并让 mDNS 把新旧端口都播完。
+                    delay(1_500)
+                    val ports = synchronized(connectCandidates) { connectCandidates.toList().distinct() }
+                        .ifEmpty { listOfNotNull(_state.value.connectPort.takeIf { it > 0 }) }
+                    WirelessLog.log("connect.candidates", "attempt=$attempt ports=$ports")
+                    for (port in ports) {
+                        val client = AdbClient(adbKey, port, "127.0.0.1")
+                        try {
                             client.connect()
-                            client.shellCommand(shellCommand)
-                            // 给 app_process 一点启动时间，再把它的 stdout/stderr 抓回来。
-                            delay(2_000)
-                            readDeviceLog(client, "device.log.afterStart")
+                            val fg = shellFromCommand(shellCommand)
+                            WirelessLog.log("adb.shell.full",
+                                fg.replace(Regex("--token [^ ]+"), "--token ***"))
+                            // command() 会一直读到 A_CLSE；app_process 常驻就不返回。
+                            // 这个 client 故意不 close，交给 object 成员持有。
+                            streamClient = client
+                            streamJob = scope.launch {
+                                try {
+                                    client.shellCommand(fg) { bytes ->
+                                        val text = bytes.toString(Charsets.UTF_8).trim().takeLast(1500)
+                                            .lines().joinToString("\n    ")
+                                        if (text.isNotBlank()) WirelessLog.log("device.stdout", text)
+                                    }
+                                } catch (error: Throwable) {
+                                    WirelessLog.log("device.streamEnded", "port=$port", error)
+                                }
+                            }
+                            activePort = port
+                            break
+                        } catch (error: Throwable) {
+                            lastError = error
+                            WirelessLog.log("connect.attemptFailed",
+                                "attempt=$attempt port=$port certRejected=${isCertificateRejected(error)}", error)
+                            runCatching { client.close() }
                         }
-                        activePort = port
-                        break
-                    } catch (error: Throwable) {
-                        lastError = error
-                        WirelessLog.log("connect.attemptFailed",
-                            "attempt=$attempt port=$port certRejected=${isCertificateRejected(error)}", error)
-                        if (attempt < 3) delay(800)
                     }
+                    if (activePort > 0) break
+                    if (attempt < 3) delay(800)
                 }
                 if (activePort < 0) throw lastError ?: IllegalStateException("无线调试连接端口重试 3 次仍失败")
-                WirelessLog.log("connect.port", "port=$activePort connected")
+                WirelessLog.log("connect.port", "port=$activePort streamHeld=true")
                 var polls = 0
                 withTimeout(60_000) {
                     while (!reachable()) {
                         polls++
                         if (polls % 25 == 0) {
-                            WirelessLog.log("service.wait", "polls=$polls ~${polls * 0.4}s")
-                            // 每 10 秒再读一次：能看出 app_process 是在反复秒退、还是根本没被拉起。
-                            runCatching {
-                                AdbClient(adbKey, activePort, "127.0.0.1").use { probe ->
-                                    probe.connect()
-                                    readDeviceLog(probe, "device.log.wait")
-                                }
-                            }.onFailure { WirelessLog.log("device.log.waitFailed", "", it) }
+                            WirelessLog.log("service.wait",
+                                "polls=$polls ~${polls * 0.4}s streamAlive=${streamJob?.isActive == true}")
                         }
                         delay(400)
                     }
@@ -269,6 +293,7 @@ object WirelessPairing {
                 _state.value = _state.value.copy(phase = WirelessPhase.READY, message = "已就绪：服务由小助手自己启动，可以回首页开始任务")
                 stopDns()
             } catch (error: Throwable) {
+                closeStream()
                 Log.w(TAG, "本机无线调试激活失败", error)
                 WirelessLog.log("activation.failed",
                     "phase=${_state.value.phase} pairingPort=${_state.value.pairingPort} connectPort=${_state.value.connectPort}", error)
@@ -281,7 +306,8 @@ object WirelessPairing {
     fun restart(context: Context, shell: String) {
         WirelessLog.log("state.restart", "phase=${_state.value.phase}")
         appContext = context.applicationContext
-        shellCommand = shell
+        // 幂等：无论调用方传原始 adbDirectCommand 还是已转换的命令，落库的一定是前台版本。
+        shellCommand = shellFromCommand(shell)
         work?.cancel()
         _state.value = WirelessPairingState(
             phase = WirelessPhase.DISCOVERING,
@@ -299,6 +325,7 @@ object WirelessPairing {
     fun stop() {
         WirelessLog.log("state.stop", "phase=${_state.value.phase}")
         work?.cancel(); work = null
+        closeStream()
         stopDns()
     }
 
@@ -306,19 +333,22 @@ object WirelessPairing {
     fun isActive(): Boolean = appContext != null && pairDns != null
 
     /**
-     * adbDirectCommand 外面包了一层 "adb shell \"…\""，这里剥壳给 adbd 的 sh -c 用。
+     * 把 `adb shell "nohup sh -c '…' >/dev/null 2>&1 &"` 改成 ADB shell 前台常驻命令。
      *
-     * 真机日志（v2026.12.18）显示：SPAKE2、TLS、ADB CNXN、shell 下发全成功，
-     * 但 27333 端口 50 秒都没起来。原因是 `nohup … &` 起的后台进程仍留在
-     * ADB shell 的会话/进程组里，adbd 一关流就把它一起清掉；而且输出全丢进
-     * /dev/null，连 app_process 报什么都看不到。
+     * 真机日志（v2026.12.21 / HONOR ELN2-W09 Android 16）：配对、TLS、shell 下发
+     * 全部成功，但日志文件被第一行 `: >` 清空成 0 字节、ps -A 里连 sh / app_process /
+     * sleep 都没有，50 秒里 27333 一直不监听。也就是说 `&` 起的后台进程组在 adbd
+     * 关闭 stream 时被整机清理，setsid / nohup / 文件重定向都没用。
      *
-     * 这里只加固「小助手自己走无线调试」这一条路径，不动引导页给用户复制的命令：
-     *  · setsid（存在时）让进程脱离会话；
-     *  · 输出改写到可读文件，启动后回读进无线调试独立日志；
-     *  · 每轮先清空该文件，避免读到上一次的旧报错。
+     * 这里去掉 `&` / nohup / setsid / /dev/null，让 sh 前台跑；输出 `2>&1` 走
+     * ADB stream 直接回传，stdin 切 `</dev/null`。客户端保持连接不关，adbd
+     * 就不会回收这个 shell 服务，设备端服务因此存活。
+     *
+     * 只用于「小助手自己走无线调试」这条路径；引导页给用户复制的命令不变。
+     * 幂等：resume / 重复调用时已是前台命令就原样返回。
      */
     fun shellFromCommand(command: String): String {
+        if (command.contains("</dev/null") && !command.trimEnd().endsWith("&")) return command
         val quote = 34.toChar().toString()
         val backslash = 92.toChar().toString()
         val dollar = 36.toChar().toString()
@@ -326,49 +356,18 @@ object WirelessPairing {
             .removePrefix("adb shell " + quote)
             .removeSuffix(quote)
             .replace(backslash + dollar, dollar)
-        // 外层重定向必须保持 /dev/null：v19 把它改成写 /data/local/tmp，在部分
-        // Android 16 / 厂商 SELinux 设备上该文件不可写，重定向失败会让整条后台命令
-        // 根本不执行（日志里就是「文件为空 + 27333 不监听」）。日志改到 sh -c 内部做并容错。
-        val withInnerLog = inner.replace(
-            "nohup sh -c '",
-            "nohup sh -c 'LOG=$WIRELESS_DEVICE_LOG; " +
-                "if : > \"\$LOG\" 2>/dev/null; then exec >>\"\$LOG\" 2>&1; " +
-                "else exec >/dev/null 2>&1; fi; ",
-        )
-        val s = "\$S"
-        return ": > $WIRELESS_DEVICE_LOG 2>/dev/null; " +
-            "if command -v setsid >/dev/null 2>&1; then S=setsid; else S=; fi; " +
-            "$s $withInnerLog"
+        return inner
+            .removePrefix("nohup ")
+            .removeSuffix(" &")
+            .replace(">/dev/null 2>&1", "2>&1 </dev/null")
     }
 
-    /** 通过同一个 ADB 连接把设备端日志读回来，续行缩进 4 空格，保持一行一步的格式。 */
-    private fun readDeviceLog(client: AdbClient, tag: String) {
-        runCatching {
-            val out = StringBuilder()
-            // 带 2>&1：文件不存在 / 权限拒绝时能看到真实报错，v19 被 /dev/null 吞成了「空」。
-            client.shellCommand("tail -c 4096 $WIRELESS_DEVICE_LOG 2>&1") { bytes ->
-                if (out.length < 8192) out.append(bytes.toString(Charsets.UTF_8))
-            }
-            val text = out.toString().takeLast(4000).trim()
-                .ifBlank { "（设备端日志为空：app_process 没有输出）" }
-                .lines().joinToString("\n    ")
-            WirelessLog.log(tag, text)
-            // 再加一组环境诊断，区分「命令根本没执行」「app_process 秒退」「起来了但没监听」。
-            val pkg = appContext?.packageName ?: "top.m7a"
-            val diag = StringBuilder()
-            client.shellCommand(
-                "echo ===FILE===; ls -l $WIRELESS_DEVICE_LOG 2>&1; " +
-                    "echo ===PROC===; ps -A 2>&1 | grep -E 'app_process|m7a'; " +
-                    "echo ===APK===; pm path $pkg 2>&1; " +
-                    "echo ===SELINUX===; getenforce 2>&1",
-            ) { bytes -> if (diag.length < 8192) diag.append(bytes.toString(Charsets.UTF_8)) }
-            WirelessLog.log(
-                "$tag.diag",
-                diag.toString().trim().takeLast(3000)
-                    .ifBlank { "（诊断命令无输出）" }
-                    .lines().joinToString("\n    "),
-            )
-        }.onFailure { WirelessLog.log("$tag.failed", "", it) }
+    /** 关闭前台持流的 ADB 连接；只在重新配对、主动停止、激活失败时调用。 */
+    private fun closeStream() {
+        streamJob?.cancel()
+        streamJob = null
+        runCatching { streamClient?.close() }
+        streamClient = null
     }
 
     private fun fail(message: String) {

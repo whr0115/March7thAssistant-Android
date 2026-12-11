@@ -25,14 +25,22 @@ class WirelessShellCommandTest {
     }
 
     @Test
-    fun detachesFromAdbSessionAndKeepsDeviceOutput() {
+    fun runsInForegroundAndKeepsStreamOpen() {
         val out = WirelessPairing.shellFromCommand(command)
-        assertTrue(out.startsWith(": > $WIRELESS_DEVICE_LOG"))
-        assertTrue(out.contains("command -v setsid"))
-        // 外层仍用 /dev/null：日志改到 sh -c 内部容错写，文件不可写也不会阻断启动。
-        assertTrue(out.contains("done' >/dev/null 2>&1 &"))
-        assertTrue(out.contains("if : > \"\$LOG\" 2>/dev/null"))
-        assertTrue(out.contains("exec >>\"\$LOG\" 2>&1"))
-        assertTrue(out.contains("else exec >/dev/null 2>&1; fi"))
+        assertFalse("不能再用 & 起后台", out.trimEnd().endsWith("&"))
+        assertFalse(out.contains("nohup"))
+        assertFalse(out.contains("setsid"))
+        assertFalse(out.contains(">/dev/null"))
+        assertTrue(out.contains("sh -c"))
+        assertTrue(out.contains("app_process"))
+        assertTrue(out.contains("--port 27333"))
+        assertTrue(out.contains("2>&1"))
+        assertTrue(out.contains("</dev/null"))
+    }
+
+    @Test
+    fun conversionIsIdempotent() {
+        val once = WirelessPairing.shellFromCommand(command)
+        assertTrue(WirelessPairing.shellFromCommand(once) == once)
     }
 }
