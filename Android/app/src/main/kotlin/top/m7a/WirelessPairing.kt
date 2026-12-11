@@ -110,6 +110,8 @@ object WirelessPairing {
     /** 前台持流的 ADB 连接：只要它活着，设备端 shell 服务就不会被 adbd 回收。 */
     private var streamClient: AdbClient? = null
     private var streamJob: Job? = null
+    /** 当前持流用的 connect 端口，recover() 优先拿它重连。 */
+    private var streamPort = -1
 
     fun start(context: Context, shell: String) {
         appContext = context.applicationContext
@@ -128,8 +130,13 @@ object WirelessPairing {
             WirelessLog.log("state.unsupported", "sdk=${Build.VERSION.SDK_INT}")
             return
         }
-        if (_state.value.phase == WirelessPhase.READY && reachable()) {
-            WirelessLog.log("state.alreadyReady", "port=$ADB_DIRECT_PORT")
+        // READY 之后引导页重组 / 点通知回 App 都会再发一次 ACTION_START。
+        // 绝不能把已就绪的状态机打回 DISCOVERING：以前靠 reachable() 判断，
+        // 设备端 app_process 一瞬断就会重置，用户看到的就是「像重启一样」。
+        if (_state.value.phase == WirelessPhase.READY) {
+            WirelessLog.log("state.alreadyReady",
+                "port=$ADB_DIRECT_PORT streamAlive=${streamJob?.isActive == true}")
+            recover()
             return
         }
         stopDns()
@@ -247,25 +254,10 @@ object WirelessPairing {
                         val client = AdbClient(adbKey, port, "127.0.0.1")
                         try {
                             client.connect()
-                            val fg = shellFromCommand(shellCommand)
-                            WirelessLog.log("adb.shell.full",
-                                fg.replace(Regex("--token [^ ]+"), "--token ***"))
-                            // command() 会一直读到 A_CLSE；app_process 常驻就不返回。
-                            // 这个 client 故意不 close，交给 object 成员持有。
-                            streamClient = client
-                            streamJob = scope.launch {
-                                try {
-                                    client.shellCommand(fg) { bytes ->
-                                        val text = bytes.toString(Charsets.UTF_8).trim().takeLast(1500)
-                                            .lines().joinToString("\n    ")
-                                        if (text.isNotBlank()) WirelessLog.log("device.stdout", text)
-                                    }
-                                } catch (error: Throwable) {
-                                    WirelessLog.log("device.streamEnded", "port=$port", error)
-                                }
+                            if (holdStream(client, port)) {
+                                activePort = port
+                                break
                             }
-                            activePort = port
-                            break
                         } catch (error: Throwable) {
                             lastError = error
                             WirelessLog.log("connect.attemptFailed",
@@ -309,8 +301,10 @@ object WirelessPairing {
         // 幂等：无论调用方传原始 adbDirectCommand 还是已转换的命令，落库的一定是前台版本。
         shellCommand = shellFromCommand(shell)
         work?.cancel()
+        closeStream()
+        // 必须先退出 READY，否则 start() 会走 recover 分支而不是重新配对。
         _state.value = WirelessPairingState(
-            phase = WirelessPhase.DISCOVERING,
+            phase = WirelessPhase.IDLE,
             message = "正在重新寻找配对端口…",
         )
         start(context, shell)
@@ -329,8 +323,75 @@ object WirelessPairing {
         stopDns()
     }
 
-    /** 前台服务判断状态机是否还活着（进程回收后会被 RemoteInput 重新拉起）。 */
-    fun isActive(): Boolean = appContext != null && pairDns != null
+    /** 状态机是否还活着。READY 之后 mDNS 已停，靠持流 Job 判定，不能只看 pairDns。 */
+    fun isActive(): Boolean = appContext != null &&
+        (pairDns != null || (_state.value.phase == WirelessPhase.READY && streamJob?.isActive == true))
+
+    /**
+     * READY 之后任何一次「回到应用」都会调到这里：状态机不重置，只检查持流。
+     * 断了就用已知端口重新建 ADB 连接并把前台命令重新跑起来，不需要再配对。
+     */
+    fun recover() {
+        val ctx = appContext ?: return
+        if (_state.value.phase != WirelessPhase.READY) return
+        if (streamJob?.isActive == true && reachable()) {
+            WirelessLog.log("recover.healthy", "port=$streamPort")
+            return
+        }
+        WirelessLog.log("recover.begin",
+            "streamAlive=${streamJob?.isActive == true} reachable=${reachable()} port=$streamPort")
+        closeStream()
+        val adbKey = key(ctx)
+        val ports = buildList {
+            if (streamPort > 0) add(streamPort)
+            synchronized(connectCandidates) { addAll(connectCandidates) }
+            val current = _state.value.connectPort
+            if (current > 0) add(current)
+        }.distinct()
+        WirelessLog.log("recover.ports", "ports=$ports")
+        scope.launch {
+            for (port in ports) {
+                val client = AdbClient(adbKey, port, "127.0.0.1")
+                try {
+                    client.connect()
+                    if (holdStream(client, port)) {
+                        WirelessLog.log("recover.ok", "port=$port")
+                        return@launch
+                    }
+                } catch (error: Throwable) {
+                    WirelessLog.log("recover.failedPort", "port=$port", error)
+                    runCatching { client.close() }
+                }
+            }
+            WirelessLog.log("recover.failed", "ports=$ports")
+        }
+    }
+
+    /** 在已连接的 client 上跑前台常驻命令并保持 stream 不关。 */
+    private fun holdStream(client: AdbClient, port: Int): Boolean = try {
+        val fg = shellFromCommand(shellCommand)
+        WirelessLog.log("adb.shell.full", fg.replace(Regex("--token [^ ]+"), "--token ***"))
+        // command() 会一直读到 A_CLSE；app_process 常驻就不返回。
+        // 这个 client 故意不 close，交给 object 成员持有。
+        streamClient = client
+        streamPort = port
+        streamJob = scope.launch {
+            try {
+                client.shellCommand(fg) { bytes ->
+                    val text = bytes.toString(Charsets.UTF_8).trim().takeLast(1500)
+                        .lines().joinToString("\n    ")
+                    if (text.isNotBlank()) WirelessLog.log("device.stdout", text)
+                }
+            } catch (error: Throwable) {
+                WirelessLog.log("device.streamEnded", "port=$port", error)
+            }
+        }
+        true
+    } catch (error: Throwable) {
+        WirelessLog.log("hold.failed", "port=$port", error)
+        runCatching { client.close() }
+        false
+    }
 
     /**
      * 把 `adb shell "nohup sh -c '…' >/dev/null 2>&1 &"` 改成 ADB shell 前台常驻命令。

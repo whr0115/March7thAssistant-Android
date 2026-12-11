@@ -121,7 +121,14 @@ class WirelessPairingService : Service() {
 
     private fun ensureStarted(intent: Intent?) {
         val shell = savedShell(intent)
-        WirelessLog.log("service.ensureStarted", "active=${WirelessPairing.isActive()} shellLen=${shell.length}")
+        val phase = WirelessPairing.state.value.phase
+        WirelessLog.log("service.ensureStarted",
+            "active=${WirelessPairing.isActive()} phase=$phase shellLen=${shell.length}")
+        // 已就绪时点通知回 App 会再发 ACTION_START：只检查/恢复持流，绝不重新配对。
+        if (phase == WirelessPhase.READY) {
+            WirelessPairing.recover()
+            return
+        }
         if (!WirelessPairing.isActive() && shell.isNotBlank()) {
             WirelessPairing.start(this, shell)
         }
@@ -137,9 +144,11 @@ class WirelessPairingService : Service() {
                     "phase=${state.phase} pairingPort=${state.pairingPort} connectPort=${state.connectPort} message=${state.message.take(200)}")
                 notifications.notify(NOTIFICATION_ID, notificationFor(state))
                 if (state.phase == WirelessPhase.READY) {
-                    // 通知保留（点它回应用），但前台服务可以退了，不给旧手机留常驻负担。
-                    runCatching { stopForeground(STOP_FOREGROUND_DETACH) }
-                    stopSelf()
+                    // 前台服务必须留着：设备端服务靠 App 进程里的 ADB stream 活着。
+                    // 一退前台服务，HONOR 就会回收进程/Activity → stream 断开 →
+                    // adbd 关流 → 27333 死；用户点通知回 App 还会像冷启动一样
+                    // 弹「非官方二改免责提示」。就绪通知上给一个「停止」action 主动断。
+                    WirelessLog.log("notify.keepForeground", "phase=READY")
                 }
             }
         }
@@ -224,7 +233,9 @@ class WirelessPairingService : Service() {
 
     private fun readyNotification(): Notification =
         builder(tr(R.string.wireless_notify_ready_title), tr(R.string.wireless_notify_ready_text))
-            .setAutoCancel(true)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(stopAction())
             .build()
 
     private fun replyAction(port: Int): Notification.Action {

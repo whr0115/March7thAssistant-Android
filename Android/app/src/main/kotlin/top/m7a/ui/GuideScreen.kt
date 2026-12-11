@@ -315,8 +315,16 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
         bringUpNotification()
     }
     // 只有真正离开引导页 / 切换授权方式才停服务；按 Home 去系统设置不会停。
+    // READY 之后绝不能再发 STOP：WirelessPairing.stop() 会 closeStream()，
+    // adbd 一关流设备端服务当场就没，27333 立刻不通（点授权就没反应）。
     DisposableEffect(Unit) {
-        onDispose { runCatching { context.startService(WirelessPairingService.stopIntent(context)) } }
+        onDispose {
+            if (WirelessPairing.state.value.phase != WirelessPhase.READY) {
+                runCatching { context.startService(WirelessPairingService.stopIntent(context)) }
+            } else {
+                WirelessLog.log("guide.disposeKeepService", "phase=READY")
+            }
+        }
     }
 
     Notice(tr(R.string.wireless_self_contained_notice), tone = Tone.SUCCESS)
