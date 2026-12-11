@@ -326,12 +326,12 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
                 }
             }
 
-    @delegate:RequiresApi(Build.VERSION_CODES.R)
     /** 证书公钥指纹，写进独立日志便于核对配对与连接用的是不是同一把钥匙。 */
     fun certificateFingerprint(): String = MessageDigest.getInstance("SHA-256")
         .digest(certificate.publicKey.encoded)
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
+    @delegate:RequiresApi(Build.VERSION_CODES.R)
     val sslContext: SSLContext by lazy {
         val sslContext = SSLContext.getInstance("TLSv1.3")
         sslContext.init(arrayOf(keyManager), arrayOf(trustManager), SecureRandom())
