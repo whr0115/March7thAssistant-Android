@@ -1,6 +1,7 @@
 package top.m7a.ui
 
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,9 +37,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.m7a.FeedbackFrame
 import top.m7a.R
@@ -62,6 +66,7 @@ import top.m7a.ReportState
 import top.m7a.RunRecord
 import top.m7a.StepStatus
 import top.m7a.TaskState
+import top.m7a.WirelessLog
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -169,6 +174,27 @@ internal fun FeedbackScreen(
                 )
             }
             Notice(tr(R.string.feedback_privacy), icon = M7Icons.Shield)
+            val feedbackContext = LocalContext.current
+            val exportScope = rememberCoroutineScope()
+            OutlinedButton(
+                {
+                    exportScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { WirelessLog.export(feedbackContext) }
+                        }
+                        val text = result.fold(
+                            onSuccess = { "无线调试日志已保存：$it" },
+                            onFailure = { "导出失败：${it.message}" },
+                        )
+                        Toast.makeText(feedbackContext, text, Toast.LENGTH_LONG).show()
+                    }
+                },
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Icon(M7Icons.Download, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("保存无线调试日志到 Download")
+            }
             if (failed != null) Notice(failureText(failed), tone = Tone.ERROR, icon = M7Icons.Warning)
 
             Spacer(Modifier.height(4.dp))

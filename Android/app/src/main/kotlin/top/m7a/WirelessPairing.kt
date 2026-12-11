@@ -85,31 +85,52 @@ object WirelessPairing {
     fun start(context: Context, shell: String) {
         appContext = context.applicationContext
         shellCommand = shell
+        WirelessLog.attach(context)
+        WirelessLog.begin(context)
+        val before = _state.value
+        WirelessLog.log("state.start",
+            "sdk=${Build.VERSION.SDK_INT} shellLen=${shell.length} before=${before.phase}/${before.pairingPort}/${before.connectPort}")
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             _state.value = WirelessPairingState(
                 phase = WirelessPhase.FAILED,
                 message = "当前系统低于 Android 11，没有无线调试。请改用 Shizuku 或最底部的命令直连。",
             )
+            WirelessLog.log("state.unsupported", "sdk=${Build.VERSION.SDK_INT}")
             return
         }
-        if (_state.value.phase == WirelessPhase.READY && reachable()) return
+        if (_state.value.phase == WirelessPhase.READY && reachable()) {
+            WirelessLog.log("state.alreadyReady", "port=$ADB_DIRECT_PORT")
+            return
+        }
         stopDns()
         _state.value = WirelessPairingState(phase = WirelessPhase.DISCOVERING, message = "正在寻找无线调试的配对端口…")
         val ctx = appContext ?: return
         pairDns = AdbMdns(ctx, AdbMdns.TLS_PAIRING) { port ->
-            _state.value = _state.value.copy(
-                pairingPort = port,
-                message = if (port > 0) "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码"
-                          else "配对端口已消失，请重新点「使用配对码配对设备」",
-            )
-            // 失败后只要弹窗还开着（端口还在），就允许在通知里直接重输，别把用户赶回系统页。
-            if (port > 0 && _state.value.phase in setOf(
-                    WirelessPhase.DISCOVERING, WirelessPhase.WAITING_CODE, WirelessPhase.FAILED)) {
-                _state.value = _state.value.copy(phase = WirelessPhase.WAITING_CODE,
-                    message = "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码")
+            val phase = _state.value.phase
+            WirelessLog.log("mdns.pairing", "port=$port phase=$phase")
+            // 配对码弹窗收起时端口会消失。正在配对 / 启动设备端服务时不能把进度文案
+            // 覆盖成「端口已消失」，否则用户会看到「正在配对并连接」配着这句失败提示。
+            val waiting = phase in setOf(
+                WirelessPhase.IDLE, WirelessPhase.DISCOVERING,
+                WirelessPhase.WAITING_CODE, WirelessPhase.FAILED)
+            if (waiting) {
+                _state.value = _state.value.copy(
+                    pairingPort = port,
+                    message = if (port > 0) "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码"
+                              else "配对端口已消失，请重新点「使用配对码配对设备」",
+                )
+                // 失败后只要弹窗还开着（端口还在），就允许在通知里直接重输，别把用户赶回系统页。
+                if (port > 0 && phase in setOf(
+                        WirelessPhase.DISCOVERING, WirelessPhase.WAITING_CODE, WirelessPhase.FAILED)) {
+                    _state.value = _state.value.copy(phase = WirelessPhase.WAITING_CODE,
+                        message = "已找到配对端口 $port，请在通知栏里输入系统显示的 6 位配对码")
+                }
+            } else {
+                _state.value = _state.value.copy(pairingPort = port)
             }
         }.also { it.indefinite = true; it.start() }
         connectDns = AdbMdns(ctx, AdbMdns.TLS_CONNECT) { port ->
+            WirelessLog.log("mdns.connect", "port=$port phase=${_state.value.phase}")
             _state.value = _state.value.copy(connectPort = port)
         }.also { it.indefinite = true; it.start() }
     }
@@ -125,11 +146,13 @@ object WirelessPairing {
         start(context, shell)
         _state.value = saved
         Log.i(TAG, "服务恢复，保留已发现端口 ${saved.pairingPort}")
+        WirelessLog.log("state.resume", "phase=${saved.phase} pairingPort=${saved.pairingPort} connectPort=${saved.connectPort}")
     }
 
     /** 通知没把码送过来时给一句明确提示，不再静默重发输入框。 */
     fun reportMissingCode() {
         Log.w(TAG, "RemoteInput 没带回来配对码")
+        WirelessLog.log("code.missing", "phase=${_state.value.phase} pairingPort=${_state.value.pairingPort}")
         fail("没收到配对码：请点通知上的「填配对码」输入 6 位数字后点右侧发送；若仍不行，回应用里用「兜底输入框」")
     }
 
@@ -137,9 +160,12 @@ object WirelessPairing {
     fun submitCode(code: String, portHint: Int = -1) {
         val ctx = appContext
         if (ctx == null || code.length != 6 || !code.all(Char::isDigit)) {
+            WirelessLog.log("code.rejected", "len=${code.length} hasContext=${ctx != null}")
             reportMissingCode()
             return
         }
+        WirelessLog.log("code.submit",
+            "codeLen=6 portHint=$portHint pairingPort=${_state.value.pairingPort} phase=${_state.value.phase}")
         work?.cancel()
         work = scope.launch {
             try {
@@ -152,26 +178,38 @@ object WirelessPairing {
                     _state.value.pairingPort > 0 -> _state.value.pairingPort
                     else -> withTimeout(90_000) { awaitPairingPort() }
                 }
+                WirelessLog.log("pair.begin", "host=127.0.0.1 port=$pairingPort")
                 _state.value = _state.value.copy(message = "正在连配对端口 $pairingPort 完成 SPAKE2 配对…")
                 val adbKey = key(ctx)
                 val ok = AdbPairingClient("127.0.0.1", pairingPort, code, adbKey).use { it.start() }
+                WirelessLog.log("pair.result", "ok=$ok port=$pairingPort")
                 if (!ok) {
                     fail("配对失败：系统没有接受这个码。请保持「与设备配对」弹窗开着，重新点一次「使用配对码配对设备」拿新码再试")
                     return@launch
                 }
                 _state.value = _state.value.copy(phase = WirelessPhase.STARTING, message = "配对成功，正在启动设备端服务…")
+                WirelessLog.log("connect.wait", "timeout=90s currentConnectPort=${_state.value.connectPort}")
                 val connectPort = withTimeout(90_000) { awaitConnectPort() }
+                WirelessLog.log("connect.port", "port=$connectPort")
                 AdbClient(adbKey, connectPort, "127.0.0.1").use { client ->
                     client.connect()
                     client.shellCommand(shellCommand)
                 }
+                var polls = 0
                 withTimeout(60_000) {
-                    while (!reachable()) delay(400)
+                    while (!reachable()) {
+                        polls++
+                        if (polls % 25 == 0) WirelessLog.log("service.wait", "polls=$polls ~${polls * 0.4}s")
+                        delay(400)
+                    }
                 }
+                WirelessLog.log("service.ready", "polls=$polls port=$ADB_DIRECT_PORT")
                 _state.value = _state.value.copy(phase = WirelessPhase.READY, message = "已就绪：服务由小助手自己启动，可以回首页开始任务")
                 stopDns()
             } catch (error: Throwable) {
                 Log.w(TAG, "本机无线调试激活失败", error)
+                WirelessLog.log("activation.failed",
+                    "phase=${_state.value.phase} pairingPort=${_state.value.pairingPort} connectPort=${_state.value.connectPort}", error)
                 fail(activationFailureMessage(error, Build.VERSION.SDK_INT, Build.VERSION.RELEASE))
             }
         }
@@ -179,6 +217,7 @@ object WirelessPairing {
 
     /** 重新发现端口（通知里的「重试」/ 应用内兜底输入框都会用）。 */
     fun restart(context: Context, shell: String) {
+        WirelessLog.log("state.restart", "phase=${_state.value.phase}")
         appContext = context.applicationContext
         shellCommand = shell
         work?.cancel()
@@ -196,6 +235,7 @@ object WirelessPairing {
     }
 
     fun stop() {
+        WirelessLog.log("state.stop", "phase=${_state.value.phase}")
         work?.cancel(); work = null
         stopDns()
     }
@@ -216,6 +256,7 @@ object WirelessPairing {
 
     private fun fail(message: String) {
         Log.w(TAG, message)
+        WirelessLog.log("state.failed", message.take(300))
         _state.value = _state.value.copy(phase = WirelessPhase.FAILED, message = message)
     }
 

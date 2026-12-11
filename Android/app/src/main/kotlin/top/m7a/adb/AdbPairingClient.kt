@@ -13,6 +13,7 @@ import java.nio.ByteOrder
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 import javax.net.ssl.SSLSocket
+import top.m7a.WirelessLog
 
 private const val TAG = "AdbPairClient"
 
@@ -77,6 +78,7 @@ private fun exportKeyingMaterial(
             problems += "$className: 类不可用(${error.javaClass.simpleName})"
             continue
         }
+        WirelessLog.log("pair.keymaterial.class", className)
         val methods = try {
             cls.declaredMethods.filter { it.name == "exportKeyingMaterial" && Modifier.isStatic(it.modifiers) }
         } catch (error: Throwable) {
@@ -95,11 +97,13 @@ private fun exportKeyingMaterial(
             }
             if (result != null && result.size >= length) {
                 Log.d(TAG, "密钥材料导出成功：$className (${method.parameterTypes.joinToString { it.simpleName }})")
+                WirelessLog.log("pair.keymaterial.ok", "$className args=${method.parameterTypes.joinToString { it.simpleName }}")
                 return result.copyOf(length)
             }
         }
     }
     Log.w(TAG, "所有 exportKeyingMaterial 候选均失败：${problems.joinToString("; ")}")
+    WirelessLog.log("pair.keymaterial.failed", problems.joinToString("; "))
     throw AdbPairingKeyMaterialException(
         "这台手机的系统 TLS 实现不支持导出无线调试配对密钥" +
             "（Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}）。" +
@@ -273,29 +277,40 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
     private var state: State = State.Ready
 
     fun start(): Boolean {
-        setupTlsConnection()
+        WirelessLog.log("pair.start", "host=$host port=$port")
+        return try {
+            setupTlsConnection()
+            WirelessLog.log("pair.tls.ready", "port=$port")
 
-        state = State.ExchangingMsgs
+            state = State.ExchangingMsgs
+            if (!doExchangeMsgs()) {
+                WirelessLog.log("pair.spake2.failed", "port=$port")
+                state = State.Stopped
+                return false
+            }
+            WirelessLog.log("pair.spake2.ok", "port=$port")
 
-        if (!doExchangeMsgs()) {
+            state = State.ExchangingPeerInfo
+            if (!doExchangePeerInfo()) {
+                WirelessLog.log("pair.peerinfo.failed", "port=$port")
+                state = State.Stopped
+                return false
+            }
+            WirelessLog.log("pair.peerinfo.ok", "port=$port")
+
             state = State.Stopped
-            return false
+            WirelessLog.log("pair.done", "port=$port ok=true")
+            true
+        } catch (error: Throwable) {
+            WirelessLog.log("pair.exception", "state=$state host=$host port=$port", error)
+            throw error
         }
-
-        state = State.ExchangingPeerInfo
-
-        if (!doExchangePeerInfo()) {
-            state = State.Stopped
-            return false
-        }
-
-        state = State.Stopped
-        return true
     }
 
     private fun setupTlsConnection() {
         // 旧代码 Socket(host, port) 没设超时：TLS 握手一挂，通知永远停在「正在配对」，
         // 系统自然也不会记下已配对设备。连接 5 秒、读写 15 秒，超时就明确报错。
+        WirelessLog.log("pair.tls.connect", "host=$host port=$port timeout=5000ms")
         socket = Socket()
         socket.connect(InetSocketAddress(host, port), 5_000)
         socket.soTimeout = 15_000
@@ -305,6 +320,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
         val sslSocket = sslContext.socketFactory.createSocket(socket, host, port, true) as SSLSocket
         sslSocket.startHandshake()
         Log.d(TAG, "Handshake succeeded.")
+        WirelessLog.log("pair.tls.handshake", "cipher=${runCatching { sslSocket.session.cipherSuite }.getOrDefault("?")}")
 
         inputStream = DataInputStream(sslSocket.inputStream)
         outputStream = DataOutputStream(sslSocket.outputStream)
@@ -318,6 +334,7 @@ class AdbPairingClient(private val host: String, private val port: Int, private 
         val pairingContext = PairingContext.create(passwordBytes)
         checkNotNull(pairingContext) { "Unable to create PairingContext." }
         this.pairingContext = pairingContext
+        WirelessLog.log("pair.context", "passwordLen=${passwordBytes.size} keyMaterialLen=${keyMaterial.size}")
     }
 
     private fun createHeader(type: PairingPacketHeader.Type, payloadSize: Int): PairingPacketHeader {

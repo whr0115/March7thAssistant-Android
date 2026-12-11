@@ -13,6 +13,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
+import top.m7a.WirelessLog
 
 /**
  * Finds this device's own adbd service of [serviceType] over mDNS and reports its port to
@@ -51,6 +52,7 @@ class AdbMdns(
     private var generation = 0
 
     fun start() = onMain {
+        WirelessLog.log("mdns.start", "type=$serviceType running=$running")
         if (running) return@onMain
         running = true
         attempts = 0
@@ -59,6 +61,7 @@ class AdbMdns(
     }
 
     fun stop() = onMain {
+        WirelessLog.log("mdns.stop", "type=$serviceType running=$running")
         if (!running) return@onMain
         running = false
         serviceName = null
@@ -78,6 +81,7 @@ class AdbMdns(
     }
 
     private fun discover() {
+        WirelessLog.log("mdns.discover", "type=$serviceType attempts=$attempts")
         discovery = Discovery.STARTING
         runCatching {
             nsdManager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
@@ -137,6 +141,7 @@ class AdbMdns(
     }
 
     private fun onStartDiscoveryFailed() {
+        WirelessLog.log("mdns.discoverFailed", "type=$serviceType")
         discovery = Discovery.IDLE
         retryDiscovery()
     }
@@ -163,6 +168,7 @@ class AdbMdns(
     private fun onServiceLost(info: NsdServiceInfo) {
         if (!running) return
         pending.removeAll { it.serviceName == info.serviceName }
+        WirelessLog.log("mdns.serviceLost", "type=$serviceType name=${info.serviceName} accepted=$accepted")
         if (info.serviceName == serviceName) {
             serviceName = null
             accepted = false
@@ -185,6 +191,7 @@ class AdbMdns(
     }
 
     private fun onResolveFailed(gen: Int, info: NsdServiceInfo, errorCode: Int) {
+        WirelessLog.log("mdns.resolveFailed", "type=$serviceType error=$errorCode name=${info.serviceName}")
         if (gen != generation) return
         resolving = null
         Log.v(TAG, "onResolveFailed: ${info.serviceName}, $errorCode")
@@ -207,7 +214,11 @@ class AdbMdns(
         resolveFailures = 0
         if (!running) return
 
-        if (isOwnHost(info) && isPortListening(info.port)) {
+        val own = isOwnHost(info)
+        val listening = isPortListening(info.port)
+        WirelessLog.log("mdns.resolved",
+            "type=$serviceType name=${info.serviceName} port=${info.port} own=$own listening=$listening")
+        if (own && listening) {
             serviceName = info.serviceName
             accepted = true
             observer(info.port)

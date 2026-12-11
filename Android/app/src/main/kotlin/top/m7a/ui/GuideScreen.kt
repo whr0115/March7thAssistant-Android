@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -44,12 +46,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import top.m7a.BundledShizuku
 import top.m7a.GuideMethod
 import top.m7a.PermissionState
 import top.m7a.Privilege
 import top.m7a.R
 import top.m7a.TaskState
+import top.m7a.WirelessLog
 import top.m7a.WirelessPairing
 import top.m7a.WirelessPairingService
 import top.m7a.WirelessPhase
@@ -276,6 +282,7 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
     val pairing by WirelessPairing.state.collectAsStateWithLifecycle()
     var code by rememberSaveable { mutableStateOf("") }
     var showFallback by rememberSaveable { mutableStateOf(false) }
+    val exportScope = rememberCoroutineScope()
     val ready = permission == PermissionState.READY || pairing.phase == WirelessPhase.READY
 
     val shell = remember(actions.adbDirectCommand) {
@@ -378,6 +385,29 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
         StepButton(tr(R.string.wireless_recheck), actions.requestPermission, enabled = enabled)
     }
     Notice(tr(R.string.wireless_reboot_hint), Modifier.padding(top = 10.dp), tone = Tone.WARNING)
+    OutlinedButton(
+        {
+            exportScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { WirelessLog.export(context) }
+                }
+                val text = result.fold(
+                    onSuccess = { "无线调试日志已保存：$it" },
+                    onFailure = { "导出失败：${it.message}" },
+                )
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            }
+        },
+        Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 48.dp),
+    ) {
+        Icon(M7Icons.Download, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("保存无线调试日志到 Download")
+    }
+    BodyText(
+        "这份日志单独放在应用私有目录，不进反馈包、不上传；连不上时点上面保存到公共 Download，再把文件发给维护者即可。",
+        Modifier.padding(horizontal = 4.dp),
+    )
     if (device.sdk < 30) {
         Notice(tr(R.string.wireless_sdk_too_old), Modifier.padding(top = 8.dp), tone = Tone.ERROR)
     }

@@ -52,6 +52,7 @@ class WirelessPairingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        WirelessLog.log("service.onStartCommand", "action=${intent?.action} phase=${WirelessPairing.state.value.phase}")
         when (intent?.action) {
             ACTION_STOP -> {
                 WirelessPairing.stop()
@@ -72,6 +73,8 @@ class WirelessPairingService : Service() {
                 )
                 val port = intent.getIntExtra(EXTRA_PORT, -1)
                 Log.i(TAG, "收到通知栏配对提交，端口=$port，码长度=${code.length}")
+                WirelessLog.log("notify.reply",
+                    "port=$port codeLen=${code.length} phase=${WirelessPairing.state.value.phase} savedPairingPort=${WirelessPairing.state.value.pairingPort}")
                 if (WirelessPairing.state.value.phase != WirelessPhase.READY) {
                     if (code.isBlank()) {
                         WirelessPairing.reportMissingCode()
@@ -94,9 +97,11 @@ class WirelessPairingService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 error is ForegroundServiceStartNotAllowedException) {
                 Log.w(TAG, "前台服务被限制，退化为普通通知", error)
+                WirelessLog.log("notify.startForegroundLimited", "", error)
                 notifications.notify(NOTIFICATION_ID, notification)
             } else {
                 Log.w(TAG, "startForeground 失败", error)
+                WirelessLog.log("notify.startForegroundFailed", "", error)
             }
         }
         collectState()
@@ -116,6 +121,7 @@ class WirelessPairingService : Service() {
 
     private fun ensureStarted(intent: Intent?) {
         val shell = savedShell(intent)
+        WirelessLog.log("service.ensureStarted", "active=${WirelessPairing.isActive()} shellLen=${shell.length}")
         if (!WirelessPairing.isActive() && shell.isNotBlank()) {
             WirelessPairing.start(this, shell)
         }
@@ -127,6 +133,8 @@ class WirelessPairingService : Service() {
         collecting = true
         scope.launch {
             WirelessPairing.state.collect { state ->
+                WirelessLog.log("notify.state",
+                    "phase=${state.phase} pairingPort=${state.pairingPort} connectPort=${state.connectPort} message=${state.message.take(200)}")
                 notifications.notify(NOTIFICATION_ID, notificationFor(state))
                 if (state.phase == WirelessPhase.READY) {
                     // 通知保留（点它回应用），但前台服务可以退了，不给旧手机留常驻负担。

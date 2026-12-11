@@ -24,6 +24,7 @@ import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.net.ssl.SSLSocket
+import top.m7a.WirelessLog
 
 private const val TAG = "AdbClient"
 private const val MAX_PAYLOAD = 1024 * 1024
@@ -46,44 +47,63 @@ class AdbClient(private val key: AdbKey, private val port: Int, private val host
     private val outputStream get() = if (useTls) tlsOutputStream else plainOutputStream
 
     fun connect() {
-        val sock = Socket().also { this.socket = it }
-        sock.connect(InetSocketAddress(host, port), 5000)
-        sock.tcpNoDelay = true
-        sock.soTimeout = 5000
-        plainInputStream = DataInputStream(sock.getInputStream())
-        plainOutputStream = DataOutputStream(sock.getOutputStream())
+        WirelessLog.log("adb.connect.begin", "host=$host port=$port timeout=5000ms")
+        try {
+            val sock = Socket().also { this.socket = it }
+            sock.connect(InetSocketAddress(host, port), 5000)
+            sock.tcpNoDelay = true
+            sock.soTimeout = 5000
+            plainInputStream = DataInputStream(sock.getInputStream())
+            plainOutputStream = DataOutputStream(sock.getOutputStream())
 
-        write(A_CNXN, A_VERSION, A_MAXDATA, "host::")
+            write(A_CNXN, A_VERSION, A_MAXDATA, "host::")
 
-        var message = read()
-        if (message.command == A_STLS) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                error("Connect to adb with TLS is not supported before Android 10")
-            }
-            write(A_STLS, A_STLS_VERSION, 0)
-            val sslContext = key.sslContext
-            tlsSocket = sslContext.socketFactory.createSocket(sock, host, port, true) as SSLSocket
-            tlsSocket.startHandshake()
-            Log.d(TAG, "Handshake succeeded.")
-            tlsInputStream = DataInputStream(tlsSocket.inputStream)
-            tlsOutputStream = DataOutputStream(tlsSocket.outputStream)
-            useTls = true
-            message = read()
-        } else if (message.command == A_AUTH) {
-            if (message.arg0 != ADB_AUTH_TOKEN) error("not A_AUTH ADB_AUTH_TOKEN")
-            write(A_AUTH, ADB_AUTH_SIGNATURE, 0, key.sign(message.data))
-            message = read()
-            if (message.command != A_CNXN) {
-                write(A_AUTH, ADB_AUTH_RSAPUBLICKEY, 0, key.adbPublicKey)
+            var message = read()
+            WirelessLog.log("adb.cnxn.reply", "command=0x${message.command.toString(16)} arg0=${message.arg0}")
+            if (message.command == A_STLS) {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                    error("Connect to adb with TLS is not supported before Android 10")
+                }
+                write(A_STLS, A_STLS_VERSION, 0)
+                val sslContext = key.sslContext
+                tlsSocket = sslContext.socketFactory.createSocket(sock, host, port, true) as SSLSocket
+                tlsSocket.startHandshake()
+                Log.d(TAG, "Handshake succeeded.")
+                WirelessLog.log("adb.tls.handshake",
+                    "cipher=${runCatching { tlsSocket.session.cipherSuite }.getOrDefault("?")}")
+                tlsInputStream = DataInputStream(tlsSocket.inputStream)
+                tlsOutputStream = DataOutputStream(tlsSocket.outputStream)
+                useTls = true
                 message = read()
+                WirelessLog.log("adb.cnxn.afterTls", "command=0x${message.command.toString(16)}")
+            } else if (message.command == A_AUTH) {
+                WirelessLog.log("adb.auth", "type=${message.arg0}")
+                if (message.arg0 != ADB_AUTH_TOKEN) error("not A_AUTH ADB_AUTH_TOKEN")
+                write(A_AUTH, ADB_AUTH_SIGNATURE, 0, key.sign(message.data))
+                message = read()
+                if (message.command != A_CNXN) {
+                    write(A_AUTH, ADB_AUTH_RSAPUBLICKEY, 0, key.adbPublicKey)
+                    message = read()
+                }
             }
+            if (message.command != A_CNXN) error("not A_CNXN")
+            sock.soTimeout = 0
+            WirelessLog.log("adb.connect.ok", "tls=$useTls port=$port")
+        } catch (error: Throwable) {
+            WirelessLog.log("adb.connect.failed", "tls=$useTls host=$host port=$port", error)
+            throw error
         }
-        if (message.command != A_CNXN) error("not A_CNXN")
-        sock.soTimeout = 0
     }
 
     fun shellCommand(cmd: String, listener: ((ByteArray) -> Unit)? = null) {
-        command("shell:$cmd", listener)
+        WirelessLog.log("adb.shell.begin", "cmdLen=${cmd.length} head=${cmd.take(160)}")
+        try {
+            command("shell:$cmd", listener)
+            WirelessLog.log("adb.shell.ok", "cmdLen=${cmd.length}")
+        } catch (error: Throwable) {
+            WirelessLog.log("adb.shell.failed", "cmdLen=${cmd.length}", error)
+            throw error
+        }
     }
 
     private var lastLocalId = 0
