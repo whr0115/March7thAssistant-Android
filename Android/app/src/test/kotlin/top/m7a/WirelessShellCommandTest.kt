@@ -29,7 +29,10 @@ class WirelessShellCommandTest {
         val out = WirelessPairing.shellFromCommand(command)
         assertTrue(out.startsWith(": > $WIRELESS_DEVICE_LOG"))
         assertTrue(out.contains("command -v setsid"))
-        assertTrue(out.contains(">> $WIRELESS_DEVICE_LOG 2>&1"))
-        assertFalse(out.contains("done' >/dev/null"))
+        // 外层仍用 /dev/null：日志改到 sh -c 内部容错写，文件不可写也不会阻断启动。
+        assertTrue(out.contains("done' >/dev/null 2>&1 &"))
+        assertTrue(out.contains("if : > \"\$LOG\" 2>/dev/null"))
+        assertTrue(out.contains("exec >>\"\$LOG\" 2>&1"))
+        assertTrue(out.contains("else exec >/dev/null 2>&1; fi"))
     }
 }
