@@ -51,8 +51,10 @@ internal class AndroidAppUpdater(
             val result = try {
                 var lastProblem = UpdateProblem.NETWORK
                 var ready: UpdatePackageState? = null
+                val tried = mutableListOf<UpdateSource>()
                 for (candidate in order) {
                     ensureActive()
+                    tried.add(candidate)
                     checker.updatePackageState(UpdatePackageState.Connecting(candidate))
                     try {
                         val apk = resolveApk(available.release, candidate)
@@ -69,7 +71,9 @@ internal class AndroidAppUpdater(
                         lastProblem = UpdateProblem.NETWORK
                     }
                 }
-                ready ?: UpdatePackageState.DownloadFailed(order.lastOrNull(), lastProblem, order.size)
+                ready ?: UpdatePackageState.DownloadFailed(
+                    order.lastOrNull(), lastProblem, order.size, tried,
+                )
             } catch (error: CancellationException) {
                 throw error
             }

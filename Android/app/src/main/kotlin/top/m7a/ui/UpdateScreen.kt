@@ -1,6 +1,11 @@
 package top.m7a.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.SystemClock
 import android.text.format.Formatter
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -166,6 +171,12 @@ internal fun UpdateScreen(
                     available, taskBusy, updater::cancelDownload,
                     install = { updater.install(context) }, download = ::download,
                 )
+                val copyHint = tr(R.string.update_link_copied)
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("APK 下载链接", OSS_APK_URL))
+                    Toast.makeText(context, copyHint, Toast.LENGTH_LONG).show()
+                }) { Text(tr(R.string.update_copy_link)) }
                 TextButton(onClick = { openUrl(releaseUrl) }) { Text(tr(R.string.update_open_github)) }
             } else {
                 val checking = state == UpdateState.Checking
@@ -281,10 +292,32 @@ private fun PackageAction(
             val total = state.totalBytes?.takeIf { it > 0 }
             val received = fileSize(state.receivedBytes)
             val progress = if (total == null) received else tr(R.string.update_progress, received, fileSize(total))
+            // 显示真正提供字节流的线路 + 实时速度：选中「阿里云直连」不等于实际走的就是它。
+            val from = state.source?.let { tr(it.title) }
+            var speed by remember(state.source) { mutableStateOf<String?>(null) }
+            val sample = remember(state.source) { mutableStateOf<Pair<Long, Long>?>(null) }
+            LaunchedEffect(state.receivedBytes) {
+                val now = SystemClock.elapsedRealtime()
+                val previous = sample.value
+                if (previous == null) {
+                    sample.value = state.receivedBytes to now
+                } else {
+                    val elapsed = now - previous.second
+                    if (elapsed >= 500) {
+                        val kbps = (state.receivedBytes - previous.first) * 1000.0 / elapsed / 1024.0
+                        speed = "%.0f KB/s".format(kbps)
+                        sample.value = state.receivedBytes to now
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tr(R.string.update_downloading), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    listOfNotNull(from, tr(R.string.update_downloading)).joinToString(" · "),
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 BodyText(progress)
             }
+            speed?.let { BodyText(tr(R.string.update_speed, it)) }
             if (total == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             } else {
@@ -315,6 +348,14 @@ private fun PackageAction(
                 val message = if (failed.attempts > 1) tr(R.string.update_all_channels_failed, failed.attempts)
                 else tr(failed.problem.text)
                 BodyText(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (failed.tried.isNotEmpty()) {
+                    val names = StringBuilder()
+                    for (entry in failed.tried) {
+                        if (names.isNotEmpty()) names.append(" → ")
+                        names.append(tr(entry.title))
+                    }
+                    BodyText(tr(R.string.update_tried_sources, names.toString()))
+                }
             }
             val label = when {
                 failed != null -> tr(R.string.update_retry)

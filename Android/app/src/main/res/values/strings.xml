@@ -946,6 +946,10 @@
     <string name="update_download">下载更新</string>
     <string name="update_download_size">下载更新 · %1$s</string>
     <string name="update_downloading">正在下载</string>
+    <string name="update_speed">当前速度 %1$s</string>
+    <string name="update_tried_sources">已依次尝试：%1$s</string>
+    <string name="update_copy_link">复制阿里云直链</string>
+    <string name="update_link_copied">已复制阿里云直链，可粘贴到浏览器或 Gopeed 下载</string>
     <string name="update_preparing_download">正在准备下载…</string>
     <string name="update_progress">%1$s / %2$s</string>
     <string name="update_verifying">正在校验安装包</string>

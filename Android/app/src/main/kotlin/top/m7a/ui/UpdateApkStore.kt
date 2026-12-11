@@ -70,7 +70,7 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
         val part = partFile(release, candidate.sha256, source)
         try {
             transferApk(candidate, part, source, openConnection) { received, total ->
-                onState(UpdatePackageState.Downloading(received, total))
+                onState(UpdatePackageState.Downloading(received, total, source))
             }
             onState(UpdatePackageState.Verifying)
             validate(part, release, candidate.sha256)

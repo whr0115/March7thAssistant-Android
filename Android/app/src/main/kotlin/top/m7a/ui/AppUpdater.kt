@@ -102,13 +102,20 @@ internal sealed interface UpdatePackageState {
     data object Idle : UpdatePackageState
     /** source 为当前正在尝试的线路，失败自动换下一条时会更新。 */
     data class Connecting(val source: UpdateSource? = null) : UpdatePackageState
-    data class Downloading(val receivedBytes: Long, val totalBytes: Long?) : UpdatePackageState
+    /** source 是当前真正提供字节流的线路，不是用户选中的那一条。 */
+    data class Downloading(
+        val receivedBytes: Long,
+        val totalBytes: Long?,
+        val source: UpdateSource? = null,
+    ) : UpdatePackageState
     data object Verifying : UpdatePackageState
     data object Cancelling : UpdatePackageState
     data class DownloadFailed(
         val source: UpdateSource?,
         val problem: UpdateProblem = UpdateProblem.NETWORK,
         val attempts: Int = 1,
+        /** 实际依次尝试过的线路，用于告诉用户阿里云直连到底有没有命中。 */
+        val tried: List<UpdateSource> = emptyList(),
     ) : UpdatePackageState
     data class Ready(val installStatus: InstallStatus = InstallStatus.READY) : UpdatePackageState
 }

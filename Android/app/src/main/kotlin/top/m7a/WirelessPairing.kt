@@ -24,6 +24,9 @@ import java.net.Socket
 
 private const val TAG = "M7AWireless"
 
+/** 设备端 app_process 的输出落在这里（shell uid 可写），启动后由 App 回读进独立日志。 */
+internal const val WIRELESS_DEVICE_LOG = "/data/local/tmp/m7a-deviceservice.log"
+
 enum class WirelessPhase {
     IDLE, DISCOVERING, WAITING_CODE, PAIRING, STARTING, READY, FAILED,
 }
@@ -191,15 +194,29 @@ object WirelessPairing {
                 WirelessLog.log("connect.wait", "timeout=90s currentConnectPort=${_state.value.connectPort}")
                 val connectPort = withTimeout(90_000) { awaitConnectPort() }
                 WirelessLog.log("connect.port", "port=$connectPort")
+                WirelessLog.log("adb.shell.full",
+                    shellCommand.replace(Regex("--token [^ ]+"), "--token ***"))
                 AdbClient(adbKey, connectPort, "127.0.0.1").use { client ->
                     client.connect()
                     client.shellCommand(shellCommand)
+                    // 给 app_process 一点启动时间，再把它的 stdout/stderr 抓回来。
+                    delay(2_000)
+                    readDeviceLog(client, "device.log.afterStart")
                 }
                 var polls = 0
                 withTimeout(60_000) {
                     while (!reachable()) {
                         polls++
-                        if (polls % 25 == 0) WirelessLog.log("service.wait", "polls=$polls ~${polls * 0.4}s")
+                        if (polls % 25 == 0) {
+                            WirelessLog.log("service.wait", "polls=$polls ~${polls * 0.4}s")
+                            // 每 10 秒再读一次：能看出 app_process 是在反复秒退、还是根本没被拉起。
+                            runCatching {
+                                AdbClient(adbKey, connectPort, "127.0.0.1").use { probe ->
+                                    probe.connect()
+                                    readDeviceLog(probe, "device.log.wait")
+                                }
+                            }.onFailure { WirelessLog.log("device.log.waitFailed", "", it) }
+                        }
                         delay(400)
                     }
                 }
@@ -243,15 +260,46 @@ object WirelessPairing {
     /** 前台服务判断状态机是否还活着（进程回收后会被 RemoteInput 重新拉起）。 */
     fun isActive(): Boolean = appContext != null && pairDns != null
 
-    /** adbDirectCommand 外面包了一层 "adb shell \"…\""，这里剥壳给 adbd 的 sh -c 用。 */
+    /**
+     * adbDirectCommand 外面包了一层 "adb shell \"…\""，这里剥壳给 adbd 的 sh -c 用。
+     *
+     * 真机日志（v2026.12.18）显示：SPAKE2、TLS、ADB CNXN、shell 下发全成功，
+     * 但 27333 端口 50 秒都没起来。原因是 `nohup … &` 起的后台进程仍留在
+     * ADB shell 的会话/进程组里，adbd 一关流就把它一起清掉；而且输出全丢进
+     * /dev/null，连 app_process 报什么都看不到。
+     *
+     * 这里只加固「小助手自己走无线调试」这一条路径，不动引导页给用户复制的命令：
+     *  · setsid（存在时）让进程脱离会话；
+     *  · 输出改写到可读文件，启动后回读进无线调试独立日志；
+     *  · 每轮先清空该文件，避免读到上一次的旧报错。
+     */
     fun shellFromCommand(command: String): String {
         val quote = 34.toChar().toString()
         val backslash = 92.toChar().toString()
         val dollar = 36.toChar().toString()
-        return command
+        val inner = command
             .removePrefix("adb shell " + quote)
             .removeSuffix(quote)
             .replace(backslash + dollar, dollar)
+        val logged = inner.replace(">/dev/null 2>&1", ">> $WIRELESS_DEVICE_LOG 2>&1")
+        val s = "\$S"
+        return ": > $WIRELESS_DEVICE_LOG 2>/dev/null; " +
+            "if command -v setsid >/dev/null 2>&1; then S=setsid; else S=; fi; " +
+            "$s $logged"
+    }
+
+    /** 通过同一个 ADB 连接把设备端日志读回来，续行缩进 4 空格，保持一行一步的格式。 */
+    private fun readDeviceLog(client: AdbClient, tag: String) {
+        runCatching {
+            val out = StringBuilder()
+            client.shellCommand("tail -c 4096 $WIRELESS_DEVICE_LOG 2>/dev/null") { bytes ->
+                if (out.length < 8192) out.append(bytes.toString(Charsets.UTF_8))
+            }
+            val text = out.toString().takeLast(4000).trim()
+                .ifBlank { "（设备端日志为空：app_process 没有输出，或该路径不可写）" }
+                .lines().joinToString("\n    ")
+            WirelessLog.log(tag, text)
+        }.onFailure { WirelessLog.log("$tag.failed", "", it) }
     }
 
     private fun fail(message: String) {
