@@ -281,24 +281,48 @@ object WirelessPairing {
             .removePrefix("adb shell " + quote)
             .removeSuffix(quote)
             .replace(backslash + dollar, dollar)
-        val logged = inner.replace(">/dev/null 2>&1", ">> $WIRELESS_DEVICE_LOG 2>&1")
+        // 外层重定向必须保持 /dev/null：v19 把它改成写 /data/local/tmp，在部分
+        // Android 16 / 厂商 SELinux 设备上该文件不可写，重定向失败会让整条后台命令
+        // 根本不执行（日志里就是「文件为空 + 27333 不监听」）。日志改到 sh -c 内部做并容错。
+        val withInnerLog = inner.replace(
+            "nohup sh -c '",
+            "nohup sh -c 'LOG=$WIRELESS_DEVICE_LOG; " +
+                "if : > \"\$LOG\" 2>/dev/null; then exec >>\"\$LOG\" 2>&1; " +
+                "else exec >/dev/null 2>&1; fi; ",
+        )
         val s = "\$S"
         return ": > $WIRELESS_DEVICE_LOG 2>/dev/null; " +
             "if command -v setsid >/dev/null 2>&1; then S=setsid; else S=; fi; " +
-            "$s $logged"
+            "$s $withInnerLog"
     }
 
     /** 通过同一个 ADB 连接把设备端日志读回来，续行缩进 4 空格，保持一行一步的格式。 */
     private fun readDeviceLog(client: AdbClient, tag: String) {
         runCatching {
             val out = StringBuilder()
-            client.shellCommand("tail -c 4096 $WIRELESS_DEVICE_LOG 2>/dev/null") { bytes ->
+            // 带 2>&1：文件不存在 / 权限拒绝时能看到真实报错，v19 被 /dev/null 吞成了「空」。
+            client.shellCommand("tail -c 4096 $WIRELESS_DEVICE_LOG 2>&1") { bytes ->
                 if (out.length < 8192) out.append(bytes.toString(Charsets.UTF_8))
             }
             val text = out.toString().takeLast(4000).trim()
-                .ifBlank { "（设备端日志为空：app_process 没有输出，或该路径不可写）" }
+                .ifBlank { "（设备端日志为空：app_process 没有输出）" }
                 .lines().joinToString("\n    ")
             WirelessLog.log(tag, text)
+            // 再加一组环境诊断，区分「命令根本没执行」「app_process 秒退」「起来了但没监听」。
+            val pkg = appContext?.packageName ?: "top.m7a"
+            val diag = StringBuilder()
+            client.shellCommand(
+                "echo ===FILE===; ls -l $WIRELESS_DEVICE_LOG 2>&1; " +
+                    "echo ===PROC===; ps -A 2>&1 | grep -E 'app_process|m7a'; " +
+                    "echo ===APK===; pm path $pkg 2>&1; " +
+                    "echo ===SELINUX===; getenforce 2>&1",
+            ) { bytes -> if (diag.length < 8192) diag.append(bytes.toString(Charsets.UTF_8)) }
+            WirelessLog.log(
+                "$tag.diag",
+                diag.toString().trim().takeLast(3000)
+                    .ifBlank { "（诊断命令无输出）" }
+                    .lines().joinToString("\n    "),
+            )
         }.onFailure { WirelessLog.log("$tag.failed", "", it) }
     }
 

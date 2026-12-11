@@ -1,6 +1,7 @@
 package top.m7a.ui
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.SystemClock
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,6 +53,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
@@ -256,36 +261,68 @@ internal fun App(
     BackHandler(page != null) { page = null }
     BackHandler(page == null && tab != Tab.HOME) { tab = Tab.HOME }
 
+    // 平板 / 折叠屏展开：内容居中限宽；大屏横屏改用左侧导航栏。
+    val layout = rememberAppLayout()
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (page == null) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    for (item in Tab.entries) {
-                        NavigationBarItem(
-                            selected = tab == item,
-                            onClick = { tab = item },
-                            icon = { Icon(item.icon, null) },
-                            label = { Text(tr(item.label)) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = if (LocalEvernight.current) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            ),
-                        )
+            if (page == null && !layout.useRail) {
+                // 大屏上底部栏也跟着内容居中限宽，不然几个图标会被拉到屏幕两端。
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    NavigationBar(
+                        modifier = Modifier.fillMaxWidth().adaptiveWidth(layout.maxWidthDp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ) {
+                        for (item in Tab.entries) {
+                            NavigationBarItem(
+                                selected = tab == item,
+                                onClick = { tab = item },
+                                icon = { Icon(item.icon, null) },
+                                label = { Text(tr(item.label)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = if (LocalEvernight.current) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                ),
+                            )
+                        }
                     }
                 }
             }
         },
     ) { padding ->
-        AnimatedContent(
-            targetState = page to tab,
-            modifier = Modifier.fillMaxSize().padding(padding),
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "screen",
-        ) { (currentPage, currentTab) ->
-            Box(Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 640.dp)) {
+        Row(Modifier.fillMaxSize().padding(padding)) {
+            if (layout.useRail && page == null) {
+                NavigationRail(
+                    modifier = Modifier.fillMaxHeight(),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ) {
+                    Spacer(Modifier.size(12.dp))
+                    for (item in Tab.entries) {
+                        NavigationRailItem(
+                            selected = tab == item,
+                            onClick = { tab = item },
+                            icon = { Icon(item.icon, null) },
+                            label = { Text(tr(item.label)) },
+                        )
+                    }
+                }
+            }
+            AnimatedContent(
+                targetState = page to tab,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "screen",
+            ) { (currentPage, currentTab) ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Box(
+                        Modifier
+                            .fillMaxHeight()
+                            .adaptiveWidth(layout.maxWidthDp)
+                            .fillMaxWidth()
+                    ) {
                 pages.SaveableStateProvider(currentPage?.name ?: currentTab.name) {
                     when (currentPage) {
                         SubPage.GUIDE -> GuideScreen(state, device, actions, navigator)
@@ -332,6 +369,8 @@ internal fun App(
                                 onThemeFocused = { focusTheme = false },
                             )
                         }
+                        }
+                    }
                     }
                 }
             }
