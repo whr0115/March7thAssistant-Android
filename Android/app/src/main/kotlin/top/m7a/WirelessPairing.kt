@@ -24,6 +24,8 @@ import java.net.Socket
 
 private const val TAG = "M7AWireless"
 
+private const val READY_MESSAGE = "已就绪：服务由小助手自己启动，可以回首页开始任务"
+
 /** 设备端 app_process 的输出落在这里（shell uid 可写），启动后由 App 回读进独立日志。 */
 internal const val WIRELESS_DEVICE_LOG = "/data/local/tmp/m7a-deviceservice.log"
 
@@ -112,12 +114,26 @@ object WirelessPairing {
     private var streamJob: Job? = null
     /** 当前持流用的 connect 端口，recover() 优先拿它重连。 */
     private var streamPort = -1
+    /** READY 之后的低频看门狗：27333 掉了就自愈或重新持流。 */
+    private var guardJob: Job? = null
+    /** 恢复中标志，避免 guard / 按钮 / ACTION_START 同时开多个 stream。 */
+    private var recovering = false
 
     fun start(context: Context, shell: String) {
         appContext = context.applicationContext
         // 幂等：无论调用方传原始 adbDirectCommand 还是已转换的命令，落库的一定是前台版本。
         shellCommand = shellFromCommand(shell)
         WirelessLog.attach(context)
+        // READY / FAILED 之后回引导页不再另起一段「新一轮」日志，只做恢复，
+        // 用户导出的日志里能连着看到设备端断连与恢复的整个经过。
+        val currentPhase = _state.value.phase
+        if (currentPhase == WirelessPhase.READY || currentPhase == WirelessPhase.FAILED) {
+            WirelessLog.log(
+                if (currentPhase == WirelessPhase.READY) "state.alreadyReady" else "state.failedReturn",
+                "port=$ADB_DIRECT_PORT streamAlive=${streamJob?.isActive == true} streamPort=$streamPort")
+            recover()
+            return
+        }
         WirelessLog.begin(context)
         val before = _state.value
         WirelessLog.log("state.start",
@@ -128,15 +144,6 @@ object WirelessPairing {
                 message = "当前系统低于 Android 11，没有无线调试。请改用 Shizuku 或最底部的命令直连。",
             )
             WirelessLog.log("state.unsupported", "sdk=${Build.VERSION.SDK_INT}")
-            return
-        }
-        // READY 之后引导页重组 / 点通知回 App 都会再发一次 ACTION_START。
-        // 绝不能把已就绪的状态机打回 DISCOVERING：以前靠 reachable() 判断，
-        // 设备端 app_process 一瞬断就会重置，用户看到的就是「像重启一样」。
-        if (_state.value.phase == WirelessPhase.READY) {
-            WirelessLog.log("state.alreadyReady",
-                "port=$ADB_DIRECT_PORT streamAlive=${streamJob?.isActive == true}")
-            recover()
             return
         }
         stopDns()
@@ -282,8 +289,9 @@ object WirelessPairing {
                     }
                 }
                 WirelessLog.log("service.ready", "polls=$polls port=$ADB_DIRECT_PORT")
-                _state.value = _state.value.copy(phase = WirelessPhase.READY, message = "已就绪：服务由小助手自己启动，可以回首页开始任务")
+                _state.value = _state.value.copy(phase = WirelessPhase.READY, message = READY_MESSAGE)
                 stopDns()
+                startGuard()
             } catch (error: Throwable) {
                 closeStream()
                 Log.w(TAG, "本机无线调试激活失败", error)
@@ -301,6 +309,8 @@ object WirelessPairing {
         // 幂等：无论调用方传原始 adbDirectCommand 还是已转换的命令，落库的一定是前台版本。
         shellCommand = shellFromCommand(shell)
         work?.cancel()
+        guardJob?.cancel(); guardJob = null
+        recovering = false
         closeStream()
         // 必须先退出 READY，否则 start() 会走 recover 分支而不是重新配对。
         _state.value = WirelessPairingState(
@@ -319,6 +329,8 @@ object WirelessPairing {
     fun stop() {
         WirelessLog.log("state.stop", "phase=${_state.value.phase}")
         work?.cancel(); work = null
+        guardJob?.cancel(); guardJob = null
+        recovering = false
         closeStream()
         stopDns()
     }
@@ -333,38 +345,140 @@ object WirelessPairing {
      */
     fun recover() {
         val ctx = appContext ?: return
-        if (_state.value.phase != WirelessPhase.READY) return
-        if (streamJob?.isActive == true && reachable()) {
+        val phase = _state.value.phase
+        if (phase != WirelessPhase.READY && phase != WirelessPhase.FAILED) return
+        if (reachable() && streamJob?.isActive == true) {
             WirelessLog.log("recover.healthy", "port=$streamPort")
             return
         }
+        if (recovering) {
+            WirelessLog.log("recover.inFlight", "")
+            return
+        }
+        recovering = true
+        // 点「重新检测并授权」/ 看门狗触发时立刻改文案，引导页绿卡和通知都能看见，
+        // 不再出现「点了没反应」。
+        _state.value = _state.value.copy(message = "无线调试正在恢复连接…")
         WirelessLog.log("recover.begin",
-            "streamAlive=${streamJob?.isActive == true} reachable=${reachable()} port=$streamPort")
-        closeStream()
-        val adbKey = key(ctx)
-        val ports = buildList {
-            if (streamPort > 0) add(streamPort)
-            synchronized(connectCandidates) { addAll(connectCandidates) }
-            val current = _state.value.connectPort
-            if (current > 0) add(current)
-        }.distinct()
-        WirelessLog.log("recover.ports", "ports=$ports")
-        scope.launch {
-            for (port in ports) {
-                val client = AdbClient(adbKey, port, "127.0.0.1")
+            "phase=$phase streamAlive=${streamJob?.isActive == true} reachable=${reachable()} port=$streamPort")
+        if (streamJob?.isActive == true) {
+            // 持流还在：设备端 while 循环每秒会重拉 app_process。真机日志里
+            // service_busy 就是此时又开第二个 stream、两个 app_process 抢 27333。
+            // 等它自愈即可，绝不并发新 stream。
+            scope.launch {
                 try {
-                    client.connect()
-                    if (holdStream(client, port)) {
-                        WirelessLog.log("recover.ok", "port=$port")
-                        return@launch
+                    for (i in 1..8) {
+                        delay(1_000)
+                        if (reachable()) {
+                            WirelessLog.log("recover.selfHealed", "waits=$i")
+                            _state.value = _state.value.copy(
+                                phase = WirelessPhase.READY, message = READY_MESSAGE)
+                            startGuard()
+                            return@launch
+                        }
                     }
-                } catch (error: Throwable) {
-                    WirelessLog.log("recover.failedPort", "port=$port", error)
-                    runCatching { client.close() }
+                    WirelessLog.log("recover.waitTimeout", "port=$streamPort")
+                } finally {
+                    recovering = false
                 }
             }
-            WirelessLog.log("recover.failed", "ports=$ports")
+            return
         }
+        scope.launch {
+            try {
+                val adbKey = key(ctx)
+                val cached = buildList {
+                    if (streamPort > 0) add(streamPort)
+                    synchronized(connectCandidates) { addAll(connectCandidates) }
+                    val current = _state.value.connectPort
+                    if (current > 0) add(current)
+                }.distinct()
+                WirelessLog.log("recover.ports", "ports=$cached")
+
+                fun tryPorts(list: List<Int>): Boolean {
+                    for (port in list) {
+                        val client = AdbClient(adbKey, port, "127.0.0.1")
+                        try {
+                            client.connect()
+                            if (holdStream(client, port)) {
+                                WirelessLog.log("recover.ok", "port=$port")
+                                _state.value = _state.value.copy(
+                                    phase = WirelessPhase.READY, connectPort = port,
+                                    message = READY_MESSAGE)
+                                startGuard()
+                                return true
+                            }
+                        } catch (error: Throwable) {
+                            WirelessLog.log("recover.failedPort", "port=$port", error)
+                            runCatching { client.close() }
+                        }
+                    }
+                    return false
+                }
+
+                if (tryPorts(cached)) return@launch
+                // Xiaomi Android 12 真机日志：40781 直接 ECONNREFUSED —— 系统把
+                // 无线调试的 TLS 监听也关了。配对关系通常还在，重新发现端口即可，
+                // 不用让用户再输一次配对码。
+                val discovered = discoverConnectPorts(ctx)
+                WirelessLog.log("recover.discovered", "ports=$discovered")
+                if (discovered.isNotEmpty() && tryPorts(discovered)) return@launch
+                degrade("无线调试端口已关闭，或设备端服务没能重新起来")
+            } catch (error: Throwable) {
+                WirelessLog.log("recover.error", "", error)
+                degrade("恢复连接时出错：${error.javaClass.simpleName}")
+            } finally {
+                recovering = false
+            }
+        }
+    }
+
+    /** READY 之后的低频看门狗（4 秒一次、300ms 超时的本机 TCP 探测，零常驻广播）。 */
+    private fun startGuard() {
+        guardJob?.cancel()
+        guardJob = scope.launch {
+            while (_state.value.phase == WirelessPhase.READY) {
+                delay(4_000)
+                if (_state.value.phase != WirelessPhase.READY) break
+                if (reachable()) continue
+                WirelessLog.log("guard.degraded",
+                    "streamAlive=${streamJob?.isActive == true} port=$streamPort")
+                recover()
+            }
+        }
+    }
+
+    /** 缓存端口全失效时，临时重新发现一次 `_adb-tls-connect` 端口。 */
+    private suspend fun discoverConnectPorts(ctx: Context): List<Int> {
+        val found = mutableListOf<Int>()
+        val dns = AdbMdns(ctx, AdbMdns.TLS_CONNECT) { port ->
+            if (port > 0) synchronized(found) { if (port !in found) found.add(port) }
+        }.also { it.indefinite = true; it.start() }
+        try {
+            val deadline = System.currentTimeMillis() + 7_000
+            while (System.currentTimeMillis() < deadline) {
+                val size = synchronized(found) { found.size }
+                if (size >= 2) break
+                delay(250)
+            }
+            delay(600)
+        } finally {
+            runCatching { dns.stop() }
+        }
+        return synchronized(found) { found.toList() }.distinct()
+    }
+
+    /** 恢复不了就明说，不再让状态机停在假 READY、通知还写着「可以回首页」。 */
+    private fun degrade(reason: String) {
+        WirelessLog.log("state.degraded", reason)
+        guardJob?.cancel(); guardJob = null
+        closeStream()
+        stopDns()
+        _state.value = _state.value.copy(
+            phase = WirelessPhase.FAILED,
+            message = "无线调试连接已断开：$reason。请确认「开发者选项 → 无线调试」仍开着；" +
+                "若已关闭，重新打开后回本页点「重新检测并授权」，必要时再输一次配对码。",
+        )
     }
 
     /** 在已连接的 client 上跑前台常驻命令并保持 stream 不关。 */

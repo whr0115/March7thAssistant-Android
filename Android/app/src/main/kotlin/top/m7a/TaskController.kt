@@ -379,7 +379,13 @@ class TaskController private constructor(private val context: Context) {
         if (state.value.busy) return
         when (state.value.privilege) {
             Privilege.ROOT -> checkRootPermission()
-            Privilege.ADB_DIRECT -> refreshPermission()
+            Privilege.ADB_DIRECT -> {
+                // 无线调试自己拉起的服务会被系统关掉（真机日志：27333 先掉、
+                // 随后 adbd 的 connect 端口也 ECONNREFUSED）。先恢复再检测，
+                // 否则这一下只是重新读一次 27333 状态，界面毫无反馈。
+                if (state.value.method == GuideMethod.WIRELESS) WirelessPairing.recover()
+                refreshPermission()
+            }
             Privilege.SHIZUKU -> {
                 runCatching { access.requestShizukuPermission() }
                 refreshPermission()

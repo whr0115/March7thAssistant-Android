@@ -157,7 +157,7 @@ class WirelessPairingService : Service() {
     // ---------------- 通知 ----------------
 
     private fun notificationFor(state: WirelessPairingState): Notification = when {
-        state.phase == WirelessPhase.READY -> readyNotification()
+        state.phase == WirelessPhase.READY -> readyNotification(state)
         state.phase == WirelessPhase.FAILED -> failedNotification(state)
         state.phase == WirelessPhase.PAIRING || state.phase == WirelessPhase.STARTING ->
             progressNotification(
@@ -231,8 +231,9 @@ class WirelessPairingService : Service() {
             .build()
     }
 
-    private fun readyNotification(): Notification =
-        builder(tr(R.string.wireless_notify_ready_title), tr(R.string.wireless_notify_ready_text))
+    private fun readyNotification(state: WirelessPairingState): Notification =
+        builder(tr(R.string.wireless_notify_ready_title),
+            state.message.ifBlank { tr(R.string.wireless_notify_ready_text) })
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .addAction(stopAction())
