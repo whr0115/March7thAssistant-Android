@@ -124,9 +124,11 @@ class WirelessPairingService : Service() {
         val phase = WirelessPairing.state.value.phase
         WirelessLog.log("service.ensureStarted",
             "active=${WirelessPairing.isActive()} phase=$phase shellLen=${shell.length}")
-        // 已就绪时点通知回 App 会再发 ACTION_START：只检查/恢复持流，绝不重新配对。
+        // 已就绪时点通知回 App 会再发 ACTION_START。以前这里直接 recover()，
+        // 于是「回应用」这个动作本身就成了恢复风暴的一个入口（真机日志
+        // 21:59:58 / 22:00:05）。恢复交给 guard 和用户按钮，这里只重发通知。
         if (phase == WirelessPhase.READY) {
-            WirelessPairing.recover()
+            WirelessLog.log("service.readyReturn", "phase=READY")
             return
         }
         if (!WirelessPairing.isActive() && shell.isNotBlank()) {

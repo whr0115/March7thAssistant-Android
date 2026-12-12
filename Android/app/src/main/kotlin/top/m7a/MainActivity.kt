@@ -44,7 +44,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -325,19 +324,8 @@ class MainActivity : ComponentActivity() {
         usage.appOpened()
         controller.refreshPermission()
         controller.recover()
-        // 首页权限只看 27333；无线调试那条链路刚配对成功 / 刚被系统关掉时，
-        // 这一次同步读往往早于服务起来。主动恢复并延迟补刷，避免首页永远
-        // 停在「服务未运行」、引导页却报「已就绪」。
-        if (!demoMode && controller.state.value.method == GuideMethod.WIRELESS &&
-            controller.state.value.permission != PermissionState.READY) {
-            WirelessPairing.recover()
-            lifecycleScope.launch {
-                delay(1_500)
-                controller.refreshPermission()
-                delay(3_000)
-                controller.refreshPermission()
-            }
-        }
+        // 探测改成零连接 bind 后，refreshPermission() 不会再踢设备端服务，
+        // 也不需要 v25 那两次延迟补刷；恢复统一交给 guard / 用户按钮。
         refreshNotifications()
         refreshBatteryOptimization()
         refreshDisplayEnvironment()

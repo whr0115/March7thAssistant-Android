@@ -9,9 +9,8 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.security.SecureRandom
-import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.Socket
+import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 enum class Privilege { SHIZUKU, ROOT, ADB_DIRECT }
@@ -79,15 +78,19 @@ internal interface DeviceLease : Closeable {
  * 不尝试自举 ADB 权限，也不碰回环 adbd。
  */
 internal class AdbDirectAccess(private val trace: (String) -> Unit = {}) {
-    private fun reachable(): Boolean = runCatching {
-        Socket().use { socket ->
-            socket.connect(
-                InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), ADB_DIRECT_PORT),
-                300,
-            )
-        }
+    /**
+     * 零连接探测：设备端 app_process 是单会话服务，客户端一断开它就退出、
+     * 由 while 循环 sleep 1 秒重拉。用 Socket.connect() 探一次再关掉，等于
+     * 每次都把服务踢下线 1 秒（v2026.12.25 日志里的恢复风暴就是这个）。
+     * 改成尝试 bind 同一端口：bind 成功说明没人监听，bind 失败说明服务在。
+     * 与 AdbMdns.isPortListening 同一手法，全程不碰设备端服务的连接。
+     */
+    private fun reachable(): Boolean = try {
+        ServerSocket().use { it.bind(InetSocketAddress("127.0.0.1", ADB_DIRECT_PORT), 1) }
+        false
+    } catch (_: IOException) {
         true
-    }.getOrDefault(false)
+    }
 
     fun state(): PermissionState =
         if (reachable()) PermissionState.READY else PermissionState.NOT_RUNNING

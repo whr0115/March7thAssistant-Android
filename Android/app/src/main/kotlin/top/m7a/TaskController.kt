@@ -381,13 +381,12 @@ class TaskController private constructor(private val context: Context) {
             Privilege.ROOT -> checkRootPermission()
             Privilege.ADB_DIRECT -> {
                 // 无线调试自己拉起的服务会被系统关掉（真机日志：27333 先掉、
-                // 随后 adbd 的 connect 端口也 ECONNREFUSED）。先恢复再检测。
-                // 恢复是异步的，紧接着同步读一次 27333 必然还是旧状态，所以
-                // 补两次延迟刷新；用户不用再退出引导页回首页才能看到「已就绪」。
+                // 随后 adbd 的 connect 端口也 ECONNREFUSED）。用户主动点按钮
+                // 属于 force，不受自动节流限制；恢复是异步的，补一次延迟刷新。
+                // 探测已是零连接 bind，多刷不会再把服务踢下线。
                 if (state.value.method == GuideMethod.WIRELESS) {
-                    WirelessPairing.recover()
-                    main.postDelayed({ refreshPermission() }, 1_500)
-                    main.postDelayed({ refreshPermission() }, 4_000)
+                    WirelessPairing.recover(force = true)
+                    main.postDelayed({ refreshPermission() }, 2_500)
                 }
                 refreshPermission()
             }

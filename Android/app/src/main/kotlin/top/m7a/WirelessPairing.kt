@@ -20,7 +20,7 @@ import top.m7a.adb.AdbPairingClient
 import top.m7a.adb.AdbPairingKeyMaterialException
 import top.m7a.adb.PreferenceAdbKeyStore
 import java.net.InetSocketAddress
-import java.net.Socket
+import java.net.ServerSocket
 
 private const val TAG = "M7AWireless"
 
@@ -118,6 +118,8 @@ object WirelessPairing {
     private var guardJob: Job? = null
     /** 恢复中标志，避免 guard / 按钮 / ACTION_START 同时开多个 stream。 */
     private var recovering = false
+    /** 自动恢复的节流时间戳，避免多个入口反复触发恢复流程。 */
+    private var lastRecoverAt = 0L
 
     fun start(context: Context, shell: String) {
         appContext = context.applicationContext
@@ -343,7 +345,8 @@ object WirelessPairing {
      * READY 之后任何一次「回到应用」都会调到这里：状态机不重置，只检查持流。
      * 断了就用已知端口重新建 ADB 连接并把前台命令重新跑起来，不需要再配对。
      */
-    fun recover() {
+    /** force=true 用于用户手动点「重新检测并授权」；自动来源有 8 秒节流。 */
+    fun recover(force: Boolean = false) {
         val ctx = appContext ?: return
         val phase = _state.value.phase
         if (phase != WirelessPhase.READY && phase != WirelessPhase.FAILED) return
@@ -351,16 +354,22 @@ object WirelessPairing {
             WirelessLog.log("recover.healthy", "port=$streamPort")
             return
         }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && now - lastRecoverAt < 8_000) {
+            WirelessLog.log("recover.throttled", "since=${now - lastRecoverAt}ms")
+            return
+        }
         if (recovering) {
             WirelessLog.log("recover.inFlight", "")
             return
         }
+        lastRecoverAt = now
         recovering = true
-        // 点「重新检测并授权」/ 看门狗触发时立刻改文案，引导页绿卡和通知都能看见，
-        // 不再出现「点了没反应」。
-        _state.value = _state.value.copy(message = "无线调试正在恢复连接…")
+        // 持流还在时只是等 while 循环重拉，属于瞬时抖动，不改文案：
+        // v25 每次 recover 都把通知/引导页改成「正在恢复连接…」再改回
+        // 「已就绪」，一秒一跳，用户看着就像在打架。
         WirelessLog.log("recover.begin",
-            "phase=$phase streamAlive=${streamJob?.isActive == true} reachable=${reachable()} port=$streamPort")
+            "phase=$phase force=$force streamAlive=${streamJob?.isActive == true} reachable=${reachable()} port=$streamPort")
         if (streamJob?.isActive == true) {
             // 持流还在：设备端 while 循环每秒会重拉 app_process。真机日志里
             // service_busy 就是此时又开第二个 stream、两个 app_process 抢 27333。
@@ -378,12 +387,14 @@ object WirelessPairing {
                         }
                     }
                     WirelessLog.log("recover.waitTimeout", "port=$streamPort")
+                    _state.value = _state.value.copy(message = "无线调试正在恢复连接…")
                 } finally {
                     recovering = false
                 }
             }
             return
         }
+        _state.value = _state.value.copy(message = "无线调试正在恢复连接…")
         scope.launch {
             try {
                 val adbKey = key(ctx)
@@ -433,16 +444,20 @@ object WirelessPairing {
         }
     }
 
-    /** READY 之后的低频看门狗（4 秒一次、300ms 超时的本机 TCP 探测，零常驻广播）。 */
+    /** READY 之后的低频看门狗（零连接 bind 探测，无常驻广播）。 */
     private fun startGuard() {
         guardJob?.cancel()
         guardJob = scope.launch {
+            var misses = 0
             while (_state.value.phase == WirelessPhase.READY) {
-                delay(4_000)
+                delay(5_000)
                 if (_state.value.phase != WirelessPhase.READY) break
-                if (reachable()) continue
+                if (reachable()) { misses = 0; continue }
+                misses++
+                // 连续 2 次不通才动手，单次波动交给设备端 while 循环自愈。
+                if (misses < 2) continue
                 WirelessLog.log("guard.degraded",
-                    "streamAlive=${streamJob?.isActive == true} port=$streamPort")
+                    "misses=$misses streamAlive=${streamJob?.isActive == true} port=$streamPort")
                 recover()
             }
         }
@@ -572,10 +587,17 @@ object WirelessPairing {
         "March7thAssistant",
     ).also { key = it }
 
-    private fun reachable(): Boolean = runCatching {
-        Socket().use { it.connect(InetSocketAddress("127.0.0.1", ADB_DIRECT_PORT), 300) }
+    /**
+     * 零连接探测（同 AdbDirectAccess）：不能 Socket.connect() 再 close，
+     * 设备端单会话服务会把这次断开当成一轮结束并退出，sleep 1 秒才重拉。
+     * 尝试 bind 27333，bind 失败即说明服务在监听。
+     */
+    private fun reachable(): Boolean = try {
+        ServerSocket().use { it.bind(InetSocketAddress("127.0.0.1", ADB_DIRECT_PORT), 1) }
+        false
+    } catch (_: java.io.IOException) {
         true
-    }.getOrDefault(false)
+    }
 
     private fun stopDns() {
         runCatching { pairDns?.stop() }
