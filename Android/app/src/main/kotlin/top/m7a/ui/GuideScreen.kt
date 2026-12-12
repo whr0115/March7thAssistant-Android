@@ -283,7 +283,10 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
     var code by rememberSaveable { mutableStateOf("") }
     var showFallback by rememberSaveable { mutableStateOf(false) }
     val exportScope = rememberCoroutineScope()
-    val ready = permission == PermissionState.READY || pairing.phase == WirelessPhase.READY
+    // 只认首页同源的 27333 探测结果。以前用 OR 把「配对状态机 READY」也当
+    // 成已授权，于是里面显示已就绪、外面还是待授权，两个页面互相打架。
+    val ready = permission == PermissionState.READY
+    val mismatch = pairing.phase == WirelessPhase.READY && !ready
 
     val shell = remember(actions.adbDirectCommand) {
         WirelessPairing.shellFromCommand(actions.adbDirectCommand)
@@ -378,12 +381,15 @@ private fun WirelessSteps(permission: PermissionState, device: DeviceInfo, enabl
         }
     }
     if (pairing.message.isNotBlank()) {
+        // 状态机说 READY 但首页还没连上 27333 时，不再跟着报喜，明确告诉用户
+        // 该做什么；否则绿卡「已就绪」配着首页「服务未运行」最容易被当成玄学。
         Notice(
-            "${tr(R.string.wireless_status)}：${pairing.message}",
+            "${tr(R.string.wireless_status)}：${if (mismatch) "设备端服务还没连上：首页仍显示「待授权」。点下面「重新检测并授权」刷新；若反复失败，确认开发者选项 → 无线调试仍开着。" else pairing.message}",
             Modifier.padding(top = 8.dp),
-            tone = when (pairing.phase) {
-                WirelessPhase.READY -> Tone.SUCCESS
-                WirelessPhase.FAILED -> Tone.ERROR
+            tone = when {
+                mismatch -> Tone.WARNING
+                pairing.phase == WirelessPhase.READY -> Tone.SUCCESS
+                pairing.phase == WirelessPhase.FAILED -> Tone.ERROR
                 else -> Tone.NEUTRAL
             },
         )

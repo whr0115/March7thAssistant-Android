@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
@@ -80,6 +81,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import top.m7a.CloudStage
+import top.m7a.GuideMethod
+import top.m7a.WirelessPairing
+import top.m7a.WirelessPhase
 import top.m7a.GameClient
 import top.m7a.PerformanceMode
 import top.m7a.GamePreviewSource
@@ -261,6 +265,12 @@ internal fun HomeScreen(
     /** 省电档专用：只用于「临时看一眼」的单帧按钮，不建常驻取帧连接。 */
     singleFrameSource: GamePreviewSource? = null,
 ) {
+    val pairing by WirelessPairing.state.collectAsStateWithLifecycle()
+    // 无线调试方式下，配对已就绪但 27333 还没通时别下「服务未运行」的死结论。
+    val wirelessRecovering = state.method == GuideMethod.WIRELESS &&
+        state.privilege == Privilege.ADB_DIRECT &&
+        state.permission != PermissionState.READY &&
+        pairing.phase == WirelessPhase.READY
     val finished = !state.busy && state.phase in setOf(TaskPhase.SUCCEEDED, TaskPhase.FAILED, TaskPhase.STOPPED)
     val started = state.steps.any { it.status in setOf(StepStatus.DONE, StepStatus.FAILED, StepStatus.STOPPED) }
     // 有步骤失败时结果卡已经说清了情况，不再显示通用的错误卡。
@@ -438,7 +448,8 @@ internal fun HomeScreen(
                     tone = if (ready) Tone.SUCCESS else Tone.WARNING,
                     label = tr(R.string.home_permission),
                     value = tr(state.privilege.title),
-                    status = tr(permissionLabel(state.privilege, state.permission)),
+                    status = if (wirelessRecovering) "无线调试恢复中，点进去刷新" else
+                        tr(permissionLabel(state.privilege, state.permission)),
                     onClick = { navigator.open(SubPage.GUIDE) },
                 )
                 Tile(
