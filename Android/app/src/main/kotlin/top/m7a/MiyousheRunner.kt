@@ -67,7 +67,7 @@ internal class MiyousheRunner(private val context: Context) {
             ).toString()
         } catch (error: Exception) {
             val message = "米游社自动化启动失败：${error.message}"
-            bridge.log(message)
+            bridge.trace(message)
             result.value = Json.encode(mapOf("error" to message))
             return "runtime_error"
         } finally {
