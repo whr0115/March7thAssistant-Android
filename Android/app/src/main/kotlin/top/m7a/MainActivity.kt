@@ -144,6 +144,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)
         telemetryEnabled = usage.enabled
         val demo = demoFrom(intent)
         demoMode = demo != null

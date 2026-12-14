@@ -84,6 +84,7 @@ internal fun SettingsScreen(
     focusTheme: Boolean,
     onThemeFocused: () -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val themeCard = remember { BringIntoViewRequester() }
     LaunchedEffect(focusTheme) {
         if (focusTheme) {
@@ -324,6 +325,44 @@ internal fun SettingsScreen(
                 onClick = actions.openAppSettings,
             )
         }
+
+        SectionLabel(tr(R.string.settings_modules))
+        PanelCard(padding = PaddingValues(0.dp)) {
+            SettingRow(
+                tr(R.string.tab_wish), icon = M7Icons.Gift,
+                summary = tr(R.string.settings_modules_wish),
+                onClick = { navigator.openTab(Tab.WISH) },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.tab_record), icon = M7Icons.Shield,
+                summary = tr(R.string.settings_modules_record),
+                onClick = { navigator.openTab(Tab.RECORD) },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_modules_checkin), icon = M7Icons.Daily,
+                summary = tr(R.string.settings_modules_checkin_summary),
+                onClick = { navigator.open(SubPage.MIYOUSHE) },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.settings_modules_sync), icon = M7Icons.Bolt,
+                summary = tr(R.string.settings_modules_sync_summary),
+                onClick = {
+                    context.startActivity(
+                        android.content.Intent(context, com.example.moongazer.RecordSyncActivity::class.java)
+                    )
+                },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.logs_tab_crash), icon = M7Icons.Logs,
+                summary = tr(R.string.settings_modules_crash),
+                onClick = { navigator.openTab(Tab.LOGS) },
+            )
+        }
+        Notice(tr(R.string.settings_modules_note))
 
         SectionLabel(tr(R.string.settings_about))
         PanelCard(padding = PaddingValues(0.dp)) {

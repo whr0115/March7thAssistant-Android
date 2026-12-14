@@ -111,6 +111,14 @@ internal fun TasksScreen(state: TaskState, catalog: () -> Catalog, actions: AppA
         } else if (plannedSteps(state.task, config, today).idle) {
             Notice(tr(R.string.tasks_idle_warning), tone = Tone.WARNING, icon = M7Icons.Warning)
         }
+        SectionLabel(tr(R.string.tasks_miyoushe))
+        PanelCard(padding = PaddingValues(0.dp)) {
+            SettingRow(
+                tr(R.string.miyoushe_checkin_start), icon = M7Icons.Daily,
+                summary = tr(R.string.miyoushe_checkin_tip),
+                onClick = { navigator.open(SubPage.MIYOUSHE) },
+            )
+        }
         Column {
             SectionLabel(tr(R.string.tasks_settings))
             Text(

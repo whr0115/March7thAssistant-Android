@@ -84,15 +84,19 @@ jobs:
         env:
           APK_VERSION_CODE: ${{ inputs.version-code || 0 }}
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
           ANDROID_RELEASE_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
         run: |
-          # 固定发行签名：AGP 的 debug signingConfig 默认读 $HOME/.android/debug.keystore。
-          # 不注入时每台 runner 会随机生成一份，覆盖安装就报签名不一致；这里统一用私有备份里那份。
+          # 固定发行签名：AGP 每台 runner 会随机生成 debug.keystore，光注入 $HOME/.android
+          # 不一定生效。所以出包后统一用私有备份里那份 keystore 重新签名，证书指纹必然一致。
           : "${ANDROID_RELEASE_KEYSTORE_BASE64:?缺少固定签名密钥}"
           : "${ANDROID_RELEASE_CERT_SHA256:?缺少发行证书 SHA-256}"
-          mkdir -p "$HOME/.android"
-          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
+          umask 077
+          fixed_ks=$(mktemp "$RUNNER_TEMP/m7a-fixed-keystore.XXXXXXXX")
+          trap 'rm -f -- "$fixed_ks"' EXIT
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$fixed_ks"
           cc -Wall -Wextra -Werror -pthread app/src/test/native/launcher_contract.c -o "$RUNNER_TEMP/m7a-launcher-test"
           "$RUNNER_TEMP/m7a-launcher-test"
           cc -Wall -Wextra -Werror -pthread app/src/test/native/service_files_test.c -o "$RUNNER_TEMP/m7a-service-files-test"
@@ -127,10 +131,17 @@ jobs:
             refresh=(--refresh-dependencies)
           done
 
-          # 出包后核对签名证书，防止密钥配错或 AGP 回退到随机 debug key。
+          # 用固定 keystore 重签 debug 包，再核对证书指纹。
           debug_apk=app/build/universal/outputs/apk/debug/app-debug.apk
-          if [[ "$APK_VERSION_CODE" == '0' || "$APK_VERSION_CODE" == '1' ]] && [[ -f "$debug_apk" ]]; then
-            tools="${{ steps.sdk.outputs.tools }}"
+          tools="${{ steps.sdk.outputs.tools }}"
+          if [[ "$APK_VERSION_CODE" == '1' && -f "$debug_apk" ]]; then
+            signed="$RUNNER_TEMP/m7a-fixed-signed.apk"
+            java -jar "$tools/lib/apksigner.jar" sign \
+              --ks "$fixed_ks" --ks-key-alias "$ANDROID_RELEASE_KEY_ALIAS" \
+              --ks-pass env:ANDROID_RELEASE_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_RELEASE_KEY_PASSWORD \
+              --v4-signing-enabled false --out "$signed" "$debug_apk"
+            mv -f "$signed" "$debug_apk"
             certs=$(java -jar "$tools/lib/apksigner.jar" verify --print-certs "$debug_apk" |
               sed -nE 's/^(Signer #[0-9]+ |V[0-9.]+ Signer(:| #[0-9]+:) )certificate SHA-256 digest: ([0-9a-f]{64})\r?$/\3/p' | sort -u)
             expected=$(printf '%s' "$ANDROID_RELEASE_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')

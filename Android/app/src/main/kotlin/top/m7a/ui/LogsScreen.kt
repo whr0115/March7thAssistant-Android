@@ -45,6 +45,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,7 +70,7 @@ import top.m7a.RunRecord
 import top.m7a.TaskPhase
 import top.m7a.TaskState
 
-private enum class LogsSection { LOG, HELP }
+private enum class LogsSection { LOG, MIYOUSHE, CRASH, HELP }
 
 /** 只有出错时才在日志页顶部显示版本和机型，方便截图反馈；重新开始任务、成功或主动停止后隐藏。 */
 internal fun shouldShowRunEnvironment(state: TaskState, lastRun: RunRecord?): Boolean {
@@ -122,7 +124,12 @@ internal fun LogsScreen(
         }
         Spacer(Modifier.height(10.dp))
         Segmented(
-            listOf(LogsSection.LOG to tr(R.string.logs_tab_log), LogsSection.HELP to tr(R.string.logs_tab_help)),
+            listOf(
+                LogsSection.LOG to tr(R.string.logs_tab_log),
+                LogsSection.MIYOUSHE to tr(R.string.logs_tab_miyoushe),
+                LogsSection.CRASH to tr(R.string.logs_tab_crash),
+                LogsSection.HELP to tr(R.string.logs_tab_help),
+            ),
             section, {
                 helpTarget = null
                 section = it
@@ -134,6 +141,8 @@ internal fun LogsScreen(
                 helpTarget = state.errorCode
                 section = LogsSection.HELP
             }
+            LogsSection.MIYOUSHE -> MiyousheLogSection()
+            LogsSection.CRASH -> CrashLogSection()
             LogsSection.HELP -> HelpList(
                 state.errorCode, helpTarget, state.shizukuAndroid17Warning, state.config.gameClient,
                 state.privilege, device, state.shizukuStopped, state.shizukuStopRisk,
@@ -141,6 +150,68 @@ internal fun LogsScreen(
                 navigator.open(SubPage.FEEDBACK)
             }
         }
+    }
+}
+
+/** 米游社签到/战绩的日志统一汇到日志页，不再只留在那个子页面里。 */
+@Composable
+private fun MiyousheLogSection() {
+    val lines by top.m7a.MiyousheLog.lines.collectAsStateWithLifecycle()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                tr(R.string.logs_miyoushe_hint), Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = { top.m7a.MiyousheLog.clear() }, enabled = lines.isNotEmpty()) {
+                Text(tr(R.string.logs_clear))
+            }
+        }
+        if (lines.isEmpty()) {
+            Notice(tr(R.string.logs_miyoushe_empty), tone = Tone.NEUTRAL)
+        }
+        for (line in lines) {
+            PanelCard { Text(line, style = MaterialTheme.typography.bodySmall) }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** 闪退与启动失败的日志单独存放、单独展示，闪退时已自动导出到 Download 并通知。 */
+@Composable
+private fun CrashLogSection() {
+    val context = LocalContext.current
+    val files = remember { top.m7a.CrashLog.crashFiles(context) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Notice(tr(R.string.logs_crash_hint), tone = Tone.NEUTRAL, icon = M7Icons.Info)
+        OutlinedButton(onClick = {
+            val name = top.m7a.CrashLog.exportAll(context)
+            android.widget.Toast.makeText(
+                context,
+                if (name == null) "导出失败" else "已保存到 Download/$name",
+                android.widget.Toast.LENGTH_LONG,
+            ).show()
+        }) { Text(tr(R.string.logs_crash_export)) }
+        if (files.isEmpty()) {
+            Notice(tr(R.string.logs_crash_empty), tone = Tone.NEUTRAL)
+        }
+        for (file in files) {
+            PanelCard {
+                Text(file.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    runCatching { file.readText().takeLast(4000) }.getOrDefault(""),
+                    style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

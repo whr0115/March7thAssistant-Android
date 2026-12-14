@@ -162,6 +162,8 @@ internal class DeviceInfo(
 internal enum class Tab(val label: Int, val icon: ImageVector) {
     HOME(R.string.tab_home, M7Icons.Home),
     TASKS(R.string.tab_tasks, M7Icons.Tasks),
+    WISH(R.string.tab_wish, M7Icons.Gift),
+    RECORD(R.string.tab_record, M7Icons.Shield),
     LOGS(R.string.tab_logs, M7Icons.Logs),
     SETTINGS(R.string.tab_settings, M7Icons.Settings),
 }
@@ -320,7 +322,8 @@ internal fun App(
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .then(if (currentPage == SubPage.MIYOUSHE) Modifier else Modifier.adaptiveWidth(layout.maxWidthDp))
+                            .then(if (currentPage == SubPage.MIYOUSHE || currentTab == Tab.WISH) Modifier
+                                  else Modifier.adaptiveWidth(layout.maxWidthDp))
                             .fillMaxWidth()
                     ) {
                 pages.SaveableStateProvider(currentPage?.name ?: currentTab.name) {
@@ -364,6 +367,8 @@ internal fun App(
                                 device = device,
                             )
                             Tab.TASKS -> TasksScreen(state, catalog, actions, navigator)
+                            Tab.WISH -> WishScreen()
+                            Tab.RECORD -> RecordScreen()
                             Tab.LOGS -> LogsScreen(state, logs, lastRun, device, navigator)
                             Tab.SETTINGS -> SettingsScreen(
                                 state, device, appearance, actions, navigator, telemetryEnabled, focusTheme,

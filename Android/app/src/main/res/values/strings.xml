@@ -67,6 +67,33 @@
     <string name="tab_tasks">任务</string>
     <string name="tab_logs">日志</string>
     <string name="tab_settings">设置</string>
+    <string name="tab_wish">抽卡查询</string>
+    <string name="tab_record">战绩</string>
+    <string name="logs_tab_miyoushe">米游社</string>
+    <string name="logs_tab_crash">闪退</string>
+    <string name="logs_clear">清空</string>
+    <string name="logs_miyoushe_hint">米游社签到、战绩的运行日志统一放这里</string>
+    <string name="logs_miyoushe_empty">还没有米游社运行日志，去任务页点一次签到试试</string>
+    <string name="logs_crash_hint">闪退与启动失败日志单独写进应用私有目录；闪退时会自动导出到 Download 并发通知</string>
+    <string name="logs_crash_empty">目前没有闪退或启动失败日志</string>
+    <string name="logs_crash_export">导出闪退日志到 Download</string>
+    <string name="record_title">战绩</string>
+    <string name="record_no_role">还没有读到该游戏的角色</string>
+    <string name="record_open_sync">登录 / 取数</string>
+    <string name="record_loading">正在读取官方战绩…</string>
+    <string name="record_need_login">还没有米游社登录态，点「登录 / 取数」登录并自动获取参数后再看</string>
+    <string name="record_no_avatar">接口没返回角色明细，先确认登录态与 DS 参数是否匹配当前米游社版本</string>
+    <string name="record_summary_ready">共读到</string>
+    <string name="tasks_miyoushe">米游社签到</string>
+    <string name="settings_modules">功能入口</string>
+    <string name="settings_modules_wish">望月祈愿簿本地网页，整屏铺开，UIGF/SRGF 本地解析</string>
+    <string name="settings_modules_record">三游戏角色与武器图卡，走米游社官方接口</string>
+    <string name="settings_modules_checkin">一键签到三个板块</string>
+    <string name="settings_modules_checkin_summary">在独立竖屏虚拟屏里靠文字命中，不写死按钮坐标</string>
+    <string name="settings_modules_sync">米游社同步与取数</string>
+    <string name="settings_modules_sync_summary">登录态、自动获取参数、ADB 抓抽卡链接、诊断日志</string>
+    <string name="settings_modules_crash">闪退日志单独存放，可在日志页导出</string>
+    <string name="settings_modules_note">这些功能已分别放进底部导航、任务页和日志页，这里只做汇总入口。</string>
 
     <!-- 权限 -->
     <string name="method_adb_direct">ADB 直连</string>

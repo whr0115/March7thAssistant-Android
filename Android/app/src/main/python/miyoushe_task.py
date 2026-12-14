@@ -86,7 +86,8 @@ class Screen:
             raise RuntimeError("设备端返回的帧尺寸不对")
         return Image.frombytes("RGB", (WIDTH, HEIGHT), bytes(payload))
 
-    def lines(self, image=None):
+    def raw_lines(self, image=None):
+        """保留 OCR 行的左右边界：图标栏常被识别成一整行，按文字位置插值才能点到正确图标。"""
         import numpy as np
         img = image if image is not None else self.frame()
         try:
@@ -100,16 +101,30 @@ class Screen:
                 continue
             xs = [float(p[0]) for p in box]
             ys = [float(p[1]) for p in box]
-            out.append((text, (sum(xs) / len(xs), sum(ys) / len(ys))))
+            out.append((text, min(xs), max(xs), sum(ys) / len(ys)))
         return out
 
     @staticmethod
-    def find(lines, words, *, include=True, top=None):
+    def as_lines(raw):
+        return [(t, ((x1 + x2) / 2, y)) for t, x1, x2, y in raw]
+
+    def lines(self, image=None):
+        return self.as_lines(self.raw_lines(image))
+
+    @staticmethod
+    def find(lines, words, *, include=True, top=None, max_len=None, prefer_exact=False):
         for word in words:
+            hits = []
             for text, (x, y) in lines:
                 matched = word in text if include else text == word
-                if matched and (top is None or y <= top):
-                    return text, x, y
+                if matched and (top is None or y <= top) and (max_len is None or len(text) <= max_len):
+                    hits.append((text, x, y))
+            if prefer_exact:
+                for hit in hits:
+                    if hit[0].strip() == word:
+                        return hit
+            if hits:
+                return hits[0]
         return None
 
     def tap(self, x, y, *, reason=""):
@@ -162,21 +177,35 @@ def _dismiss_overlay(screen, lines, *, limit=3):
 
 def _switch_board(screen, lines, board):
     _, words, _ = board
-    hit = Screen.find(lines, words, top=HEIGHT * 0.12)
-    if hit is not None:
+    # 板块名文字在顶部 y≈145（720x1600），滑动也贴着这一行，别去 0.075 那条空白带。
+    row = HEIGHT * 0.09
+
+    def locate(ls):
+        return Screen.find(ls, words, top=HEIGHT * 0.16, prefer_exact=True)
+
+    def enter(hit):
         _, x, y = hit
         screen.tap(x, y, reason=words[0])
         return True
-    # 顶部板块条本身可以横滑；从右向左找下一个板块。
+
+    hit = locate(lines)
+    if hit is not None:
+        return enter(hit)
+    # 绝区零可能排在板块条最右侧：先滑回最左，再逐屏向左找，方向要能来回都覆盖。
     for _ in range(3):
-        screen.swipe(WIDTH * 0.8, HEIGHT * 0.075, WIDTH * 0.2, HEIGHT * 0.075,
+        screen.swipe(WIDTH * 0.2, row, WIDTH * 0.85, row,
+                     reason="把顶部板块条滑回最左")
+        lines = screen.lines()
+        hit = locate(lines)
+        if hit is not None:
+            return enter(hit)
+    for _ in range(6):
+        screen.swipe(WIDTH * 0.85, row, WIDTH * 0.2, row,
                      reason="横滑顶部板块条找板块")
         lines = screen.lines()
-        hit = Screen.find(lines, words, top=HEIGHT * 0.12)
+        hit = locate(lines)
         if hit is not None:
-            _, x, y = hit
-            screen.tap(x, y, reason=words[0])
-            return True
+            return enter(hit)
     return False
 
 
@@ -185,21 +214,31 @@ def _find_icon(screen, lines, words):
     for _ in range(2):
         screen.swipe(WIDTH * 0.15, HEIGHT * 0.15, WIDTH * 0.9, HEIGHT * 0.15,
                      reason="把功能图标栏滑回最左")
-    lines = screen.lines()
     for attempt in range(3):
+        raw = screen.raw_lines()
+        lines = Screen.as_lines(raw)
         for word in words:
-            hit = Screen.find(lines, (word,), top=HEIGHT * 0.26)
+            # 短文本才是图标下的标签；整行合并的长文本留到下面按字符位置插值。
+            hit = Screen.find(lines, (word,), top=HEIGHT * 0.30, max_len=14, prefer_exact=True)
             if hit is not None:
-                # 「签到福利」/「签到」是图标下的文字，点文字正上方一点更贴图标中心。
                 text, x, y = hit
                 if any(bad in text for bad in FORBIDDEN_WORDS):
                     continue
                 return text, x, max(40, y - 70), lines
+        for text, x1, x2, y in raw:
+            if y > HEIGHT * 0.30 or any(bad in text for bad in FORBIDDEN_WORDS):
+                continue
+            for word in words:
+                idx = text.find(word)
+                if idx >= 0:
+                    # OCR 把整排图标名拼成一行时，按词在行内的比例还原它的横坐标。
+                    ratio = (idx + len(word) / 2) / max(1, len(text))
+                    x = x1 + (x2 - x1) * ratio
+                    return text[:20], x, max(40, y - 70), lines
         if attempt == 2:
             break
         screen.swipe(WIDTH * 0.85, HEIGHT * 0.15, WIDTH * 0.15, HEIGHT * 0.15,
                      reason="图标栏向右滑一屏再找签到")
-        lines = screen.lines()
     return None, 0, 0, lines
 
 
@@ -248,10 +287,18 @@ def _checkin_board(screen, board, report):
     # 签到页：点当天高亮格子（找不到就找「签到」文字兜底）。
     image = screen.frame()
     point = _highlight_center(image)
+    cumulative = any("已累计签到" in t for t, _ in lines)
+    already_hint = Screen.find(lines, ALREADY_WORDS) is not None or cumulative
     if point is not None:
         screen.tap(point[0], point[1], reason="当天签到格子")
+    elif already_hint:
+        # 今天已经签过：日历不再有橙色高亮格子，不该报成「没找到可点的地方」。
+        report.append({"board": name, "ok": True, "reason": "今日已签到"})
+        _log(screen.bridge, f"{name}：今日已签到")
+        screen.back()
+        return
     else:
-        hit = Screen.find(lines, ("立即签到", "签到", "领取"), include=True)
+        hit = Screen.find(lines, ("立即签到", "签到", "领取"), include=True, max_len=14)
         if hit is not None:
             _, hx, hy = hit
             screen.tap(hx, hy, reason=hit[0])

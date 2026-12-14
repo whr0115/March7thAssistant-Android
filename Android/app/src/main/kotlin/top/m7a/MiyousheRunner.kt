@@ -92,6 +92,7 @@ internal class MiyousheRunner(private val context: Context) {
 
         private fun append(text: String) {
             lines.value = (lines.value + text).takeLast(160)
+            MiyousheLog.log(text)
         }
     }
 }

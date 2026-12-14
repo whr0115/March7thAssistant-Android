@@ -47,3 +47,7 @@
 -keepclassmembers class top.m7a.MiyousheRunner$Bridge {
     public *;
 }
+# 抽卡查询 Tab 的本地网页同样按 MgBridge 调回原生。
+-keepclassmembers class top.m7a.ui.WishBridge {
+    public *;
+}
