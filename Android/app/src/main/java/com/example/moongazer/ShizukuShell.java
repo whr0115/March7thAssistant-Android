@@ -51,7 +51,7 @@ final class ShizukuShell {
     static void run(final Result cb, final String... cmd) {
         new Thread(() -> {
             try {
-                Process p = Shizuku.newProcess(cmd, null, null);
+                Process p = top.m7a.MoongazerShizuku.openShell(cmd);
                 String out = readAll(p.getInputStream());
                 String err = readAll(p.getErrorStream());
                 boolean done = false;
@@ -75,7 +75,7 @@ final class ShizukuShell {
     static void runBinary(final BinaryResult cb, final String... cmd) {
         new Thread(() -> {
             try {
-                Process p = Shizuku.newProcess(cmd, null, null);
+                Process p = top.m7a.MoongazerShizuku.openShell(cmd);
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 InputStream in = p.getInputStream();
                 byte[] buf = new byte[65536];
@@ -108,7 +108,7 @@ final class ShizukuShell {
      * 用流边读边解压 dex，内存恒定在几 MB。调用方在后台线程使用，用完 destroy 进程。
      */
     static Process openProcess(final String... cmd) {
-        try { return Shizuku.newProcess(cmd, null, null); }
+        try { return top.m7a.MoongazerShizuku.openShell(cmd); }
         catch (Throwable t) { throw new RuntimeException("shell 启动失败：" + shortMsg(t)); }
     }
 
