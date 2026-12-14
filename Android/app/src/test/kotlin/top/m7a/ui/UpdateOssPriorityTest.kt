@@ -1,14 +1,16 @@
 package top.m7a.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateOssPriorityTest {
 
     @Test
-    fun domesticDirectIsAlwaysFirstNoMatterWhichSourceIsSelected() {
+    fun userSelectedSourceIsAlwaysFirst() {
         UpdateSource.entries.forEach { source ->
-            assertEquals(source.name, UpdateSource.OSS_ALIYUN, downloadOrder(source).first())
+            assertEquals(source.name, source, downloadOrder(source).first())
         }
     }
 
@@ -22,10 +24,18 @@ class UpdateOssPriorityTest {
     }
 
     @Test
-    fun selectedMirrorComesRightAfterDomesticDirect() {
+    fun githubIsLastUnlessUserSelectedIt() {
+        UpdateSource.entries.filter { it != UpdateSource.GITHUB }.forEach { source ->
+            assertEquals(UpdateSource.GITHUB, downloadOrder(source).last())
+        }
+        assertEquals(UpdateSource.GITHUB, downloadOrder(UpdateSource.GITHUB).first())
+    }
+
+    @Test
+    fun domesticDirectIsNotForcedAheadOfUserChoice() {
         val order = downloadOrder(UpdateSource.MIRROR_GHFAST_TOP)
-        assertEquals(UpdateSource.OSS_ALIYUN, order[0])
-        assertEquals(UpdateSource.MIRROR_GHFAST_TOP, order[1])
+        assertEquals(UpdateSource.MIRROR_GHFAST_TOP, order[0])
+        assertTrue(order.indexOf(UpdateSource.OSS_ALIYUN) > 0)
         assertEquals(UpdateSource.GITHUB, order.last())
     }
 
@@ -38,7 +48,7 @@ class UpdateOssPriorityTest {
     }
 
     @Test
-    fun ossDownloadKeepsGithubSizeAndDigest() {
+    fun ossDownloadDoesNotUseGithubSizeOrVerification() {
         val digest = "a".repeat(64)
         val release = UpdateRelease(
             "v2026.12.14", null, "", 165L * 1024 * 1024,
@@ -46,7 +56,11 @@ class UpdateOssPriorityTest {
         )
         val apk = githubApkDownload(release, UpdateSource.OSS_ALIYUN)
         assertEquals(OSS_APK_URL, apk.url.toString())
-        assertEquals(release.sizeBytes, apk.size)
-        assertEquals(digest, apk.sha256)
+        assertFalse("阿里云下完不该再按 GitHub 摘要校验", apk.verified)
+        assertTrue("免校验副本的大小由响应自己给", apk.size < 0)
+        assertEquals(digest, updateCacheKey(release))
+        // GitHub 直连与代理仍然校验
+        assertTrue(githubApkDownload(release, UpdateSource.GITHUB).verified)
+        assertTrue(githubApkDownload(release, UpdateSource.MIRROR_GHFAST_TOP).verified)
     }
 }

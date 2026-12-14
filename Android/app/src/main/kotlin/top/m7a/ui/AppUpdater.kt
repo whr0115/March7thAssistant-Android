@@ -16,8 +16,8 @@ internal const val OSS_PROBE_URL = "https://whrlzy.oss-cn-qingdao.aliyuncs.com/"
 /**
  * 下载线路。OSS_ALIYUN 是国内直连副本，GITHUB 为官方直连，其余是免费加速镜像。
  * 查版本、公告、大小与 SHA-256 始终走 GitHub API，下载线路只提供字节流。
- * 每条线路拿到的包都会用 GitHub 给的 SHA-256 / 大小 / 版本 / 签名校验，
- * 因此国内直连上若还是旧包，会自动回退，不会装错版本。
+ * GitHub 直连与各镜像仍按 GitHub 给的 SHA-256 / 大小 / 版本 / 签名校验；
+ * 阿里云直连副本由维护者同名覆盖、保证永远是最新，故不校验，下完直接安装。
  */
 internal enum class UpdateSource(
     val title: Int,
@@ -42,13 +42,12 @@ internal enum class UpdateSource(
 }
 
 /**
- * 国内直连永远先试；用户选的线路决定后续回退顺序，最后回到 GitHub 官方直连。
- * 抽成纯函数便于单测，也避免每次改动下载逻辑都漏掉「阿里云优先」。
+ * 用户自己选的线路永远先试，其余按枚举顺序回退，最后回到 GitHub 官方直连。
+ * 测速只用来给用户看延迟，不替他改选；抽成纯函数便于单测。
  */
 internal fun downloadOrder(source: UpdateSource): List<UpdateSource> = buildList {
-    add(UpdateSource.OSS_ALIYUN)
     add(source)
-    UpdateSource.entries.filter { it.isMirror && it != source }.forEach(::add)
+    UpdateSource.entries.filter { it != source && it != UpdateSource.GITHUB }.forEach(::add)
     add(UpdateSource.GITHUB)
 }.distinct()
 

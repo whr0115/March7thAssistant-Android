@@ -40,8 +40,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import top.m7a.R
 import top.m7a.UpdatePreferences
 
@@ -62,37 +60,23 @@ internal fun UpdateScreen(
     val available = state as? UpdateState.Available
     val packageState = available?.packageState
     val release = available?.release ?: (state as? UpdateState.Latest)?.release
-    var source by remember(preferences) { mutableStateOf(preferences.fastestMirror ?: preferences.source) }
+    var source by remember(preferences) { mutableStateOf(preferences.source) }
     var confirmMobile by remember { mutableStateOf(false) }
-    var fastest by remember { mutableStateOf(preferences.fastestMirror) }
-    var probing by remember { mutableStateOf(false) }
+    var showProbe by remember { mutableStateOf(false) }
 
-    // 打开更新页时测一次 7 条线路（并发 ≤3、单条 2 秒），把最快的记住并排第一。
-    // 低频请求，不常驻、不轮询；测不到就保持原来的顺序。
-    LaunchedEffect(Unit) {
-        probing = true
-        val probe: suspend (UpdateSource) -> Long? = { candidate ->
-            withContext(Dispatchers.IO) { measureMirror(candidate) }
-        }
-        val latencies = probeMirrorLatencies(UpdateSource.entries.toList(), measure = probe)
-        val winner = rankMirrors(UpdateSource.entries.toList(), latencies)
-            .firstOrNull { latencies.containsKey(it.name) }
-        if (winner != null) {
-            preferences.fastestMirror = winner
-            fastest = winner
-            source = winner
-        }
-        probing = false
-    }
-
-    fun download() {
+    fun startDownload(selected: UpdateSource) {
         if (packageState.busy) return
         // 165 MB 的包：移动数据下先问一次，不擅自替用户决定。
         if (wifiOnlyDownload && !onWifi()) {
             confirmMobile = true
             return
         }
-        updater.download(source)
+        updater.download(selected)
+    }
+
+    // 「更新」先弹测速窗，把 9 条线路延迟摆给用户，由他自己选；不自动选最快。
+    fun download() {
+        if (!packageState.busy) showProbe = true
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -126,10 +110,6 @@ internal fun UpdateScreen(
                 }
             }
             if (packageState !is UpdatePackageState.Ready) {
-                val ordered = remember(fastest) {
-                    fastest?.let { first -> listOf(first) + UpdateSource.entries.filter { it != first } }
-                        ?: UpdateSource.entries.toList()
-                }
                 UpdateSourcePicker(
                     source = source,
                     select = {
@@ -137,13 +117,8 @@ internal fun UpdateScreen(
                         preferences.source = it
                     },
                     packageState = packageState,
-                    ordered = ordered,
                 )
-                if (probing) {
-                    BodyText(tr(R.string.update_mirror_probing))
-                } else {
-                    fastest?.let { BodyText(tr(R.string.update_mirror_fastest, tr(it.title))) }
-                }
+                BodyText(tr(R.string.update_probe_entry_hint))
             }
             if (release != null && (available != null || release.notes.isNotBlank())) {
                 UpdateNotes(
@@ -202,6 +177,17 @@ internal fun UpdateScreen(
             dismissButton = {
                 TextButton(onClick = { confirmMobile = false }) { Text(tr(R.string.cancel)) }
             },
+        )
+    }
+    if (showProbe) {
+        UpdateSourceProbeDialog(
+            onSelect = { selected ->
+                showProbe = false
+                source = selected
+                preferences.source = selected
+                startDownload(selected)
+            },
+            onDismiss = { showProbe = false },
         )
     }
 }

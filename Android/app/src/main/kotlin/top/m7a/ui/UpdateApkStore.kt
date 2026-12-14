@@ -37,15 +37,17 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
     }
 
     suspend fun restore(release: UpdateRelease?): Boolean = useCache {
-        val digest = release?.sha256?.let(::normalizeUpdateSha256)
-        if (release == null || digest == null) {
+        if (release == null) {
             directory.listFiles()?.filter(File::isFile)?.forEach(File::delete)
             readyDirectory.listFiles()?.filter(File::isFile)?.forEach(File::delete)
             return@useCache false
         }
+        val digest = updateCacheKey(release)
         val file = destination(release, digest)
         prune(release, digest)
         if (!file.exists()) return@useCache false
+        // 免校验副本重启后直接认，不用 GitHub 的摘要再核一遍。
+        if (isUnverified(file.name)) return@useCache true
         try {
             validate(file, release, digest)
             true
@@ -72,8 +74,12 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
             transferApk(candidate, part, source, openConnection) { received, total ->
                 onState(UpdatePackageState.Downloading(received, total, source))
             }
-            onState(UpdatePackageState.Verifying)
-            validate(part, release, candidate.sha256)
+            if (candidate.verified) {
+                onState(UpdatePackageState.Verifying)
+                validate(part, release, candidate.sha256)
+            } else {
+                markUnverified(target.name)
+            }
             if (!part.renameTo(target)) throw UpdateException(UpdateProblem.SPACE)
             directory.listFiles()?.filter { it.isFile && it.name.endsWith(".part") }?.forEach(File::delete)
         } catch (error: Exception) {
@@ -84,10 +90,14 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
         }
     }
 
-    /** 安装前再次校验，系统可能已在等待安装期间清空缓存。 */
+    /** 安装前再次校验，系统可能已在等待安装期间清空缓存；免校验副本只确认文件还在。 */
     suspend fun verifiedApk(release: UpdateRelease): File = useCache {
-        val digest = release.sha256?.let(::normalizeUpdateSha256) ?: throw UpdateException(UpdateProblem.PACKAGE)
+        val digest = updateCacheKey(release)
         val file = destination(release, digest)
+        if (isUnverified(file.name)) {
+            if (!file.isFile) throw UpdateException(UpdateProblem.PACKAGE)
+            return@useCache file
+        }
         try {
             validate(file, release, digest)
             file
@@ -102,9 +112,21 @@ internal class UpdateApkStore(context: Context, private val installedVersion: St
     private fun partFile(release: UpdateRelease, digest: String, source: UpdateSource) =
         File(directory, "${release.version}-$digest.${source.name.lowercase()}.part")
 
+    /** 记下「这个 ready 包来自免校验线路」，重启后 restore / 安装前都不再拿 GitHub 摘要核它。 */
+    private fun unverifiedMarker() = File(directory, "unverified")
+
+    private fun markUnverified(name: String) {
+        runCatching { unverifiedMarker().writeText(name) }
+    }
+
+    private fun isUnverified(name: String): Boolean =
+        runCatching { unverifiedMarker().readText().trim() == name }.getOrDefault(false)
+
     private fun prune(release: UpdateRelease, digest: String) {
         val keepPartial = UpdateSource.entries.map { partFile(release, digest, it).name }.toSet()
-        directory.listFiles()?.filter { it.isFile && it.name !in keepPartial }?.forEach(File::delete)
+        directory.listFiles()?.filter {
+            it.isFile && it.name !in keepPartial && it.name != unverifiedMarker().name
+        }?.forEach(File::delete)
         readyDirectory.listFiles()?.filter { it.isFile && it.name != destination(release, digest).name }?.forEach(File::delete)
     }
 

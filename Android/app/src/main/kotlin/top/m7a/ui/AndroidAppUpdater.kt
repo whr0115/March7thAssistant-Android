@@ -42,7 +42,7 @@ internal class AndroidAppUpdater(
 ) : AppUpdater, UpdateChecker by checker {
     private var transfer: Job? = null
 
-    /** 先试国内直连，再按用户选的线路依次回退所有镜像，最后回到 GitHub 官方直连。 */
+    /** 先试用户自己选的线路，再依次回退其它线路，最后回到 GitHub 官方直连。 */
     override fun download(source: UpdateSource) {
         val available = snapshot.value.state as? UpdateState.Available ?: return
         if (available.packageState.busy || available.packageState is UpdatePackageState.Ready) return

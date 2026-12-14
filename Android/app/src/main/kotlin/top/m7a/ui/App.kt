@@ -240,6 +240,8 @@ internal fun App(
     // 同一版本不再反复弹；出现更新的版本、或任务结束后回到主页面再弹。
     // 在更新页手动检查 / 切频道时 page != null，不会被弹窗盖住。
     var updatePromptVersion by rememberSaveable { mutableStateOf<String?>(null) }
+    /** 「发现新版本」弹窗点确定后先弹测速窗，由用户自己挑下载线路。 */
+    var updateProbeRequested by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(update.state, page, state.busy) {
         val version = shouldPromptUpdate(
             update.state, page == null, state.busy, updatePreferences.promptDismissedVersion,
@@ -383,24 +385,37 @@ internal fun App(
         }
     }
     updatePromptVersion?.let { version ->
-        val available = update.state as? UpdateState.Available
         UpdateAvailableDialog(
             version = version,
             installedVersion = device.version,
             onConfirm = {
                 updatePreferences.promptDismissedVersion = version
                 updatePromptVersion = null
-                // 「确定」＝同意更新：按当前下载线路立刻开始，并跳到更新页看进度。
-                if (available != null && !available.packageState.busy &&
-                    (!state.config.wifiOnlyDownload || actions.onWifi())
-                ) {
-                    updater.download(updatePreferences.source)
-                }
-                navigator.open(SubPage.UPDATE)
+                // 「确定」＝同意更新：先弹测速窗，用户自己选线路后才开始下载。
+                updateProbeRequested = true
             },
             onCancel = {
                 updatePreferences.promptDismissedVersion = version
                 updatePromptVersion = null
+            },
+        )
+    }
+    if (updateProbeRequested) {
+        val probeAvailable = update.state as? UpdateState.Available
+        UpdateSourceProbeDialog(
+            onSelect = { selected ->
+                updateProbeRequested = false
+                updatePreferences.source = selected
+                if (probeAvailable != null && !probeAvailable.packageState.busy &&
+                    (!state.config.wifiOnlyDownload || actions.onWifi())
+                ) {
+                    updater.download(selected)
+                }
+                navigator.open(SubPage.UPDATE)
+            },
+            onDismiss = {
+                updateProbeRequested = false
+                navigator.open(SubPage.UPDATE)
             },
         )
     }

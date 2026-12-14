@@ -952,7 +952,7 @@
     <string name="update_oss_aliyun">阿里云直连（国内）</string>
     <string name="update_oss_benefit">国内直连，优先下载</string>
     <string name="update_oss_detail">从维护者自己的阿里云 OSS 下载同一份 APK，国内直连、支持断点续传。每次点下载都先试这条，失败自动回退加速镜像与 GitHub。</string>
-    <string name="update_oss_notice">不论选了哪条线路，下载都会先从阿里云直连开始。直链上的包由维护者手动上传；App 会用 GitHub 给出的大小、SHA-256、版本号和签名逐项校验，包没更新或不一致就自动换线路，不会装错版本。</string>
+    <string name="update_oss_notice">你选哪条就先从哪条下，失败才依次回退。阿里云直连的包由维护者手动同名覆盖、保证永远是最新版，这条线路下完不校验，直接可装；GitHub 直连与各代理仍按 GitHub 给的大小、SHA-256、版本号和签名逐项校验。</string>
     <string name="update_github_benefit">官方直连，最稳</string>
     <string name="update_github_detail">直接从 GitHub 下载。国内可能较慢，失败时会自动改用加速镜像。</string>
     <string name="update_mirror_benefit">免费加速镜像</string>
@@ -1043,6 +1043,13 @@
     <!-- ===== 镜像测速 ===== -->
     <string name="update_mirror_probing">正在测速各条下载线路…</string>
     <string name="update_mirror_fastest">上次最快：%1$s（已排在第一位）</string>
+    <string name="update_probe_title">选一条下载线路</string>
+    <string name="update_probe_hint">正在测阿里云、GitHub 直连和各个代理的延迟。测完自己点一条，我们不替你选；延迟只是参考，不代表实际下载速度。</string>
+    <string name="update_probe_entry_hint">点下面的更新按钮会先弹出测速窗，列出所有线路的延迟再让你自己选。</string>
+    <string name="update_probe_running">正在测试所有线路…</string>
+    <string name="update_probe_ms">%1$d ms</string>
+    <string name="update_probe_wait">测试中</string>
+    <string name="update_probe_timeout">超时 / 不可达</string>
 
     <!-- ===== 关于本二改 ===== -->
     <string name="settings_preflight">开跑前体检</string>
