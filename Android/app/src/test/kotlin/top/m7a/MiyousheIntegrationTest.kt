@@ -60,7 +60,7 @@ class MiyousheIntegrationTest {
         assertTrue(script.contains("签到福利"))
         assertTrue(script.contains("_dismiss_overlay"))
         assertTrue(script.contains("_record_board"))
-        assertFalse("不能写死按钮坐标", script.contains("screen.tap(360, 640")))
+        assertFalse("不能写死按钮坐标", script.contains("screen.tap(360, 640"))
     }
 
     @Test
