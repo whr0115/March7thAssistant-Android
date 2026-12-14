@@ -69,7 +69,7 @@ private fun createWishWebView(context: Context): WebView = WebView(context).appl
     val bridge = WishBridge(context, this)
     addJavascriptInterface(bridge, "MgBridge")
     setDownloadListener { url, _, _, _, _ ->
-        com.example.moongazer.MgLog.w(context, "EXPORT", "DownloadListener 触发 url=$url internalMode=${bridge.isInternal()}")
+        android.util.Log.w("M7A-EXPORT", "DownloadListener 触发 url=$url internalMode=${bridge.isInternal()}")
         android.widget.Toast.makeText(
             context,
             if (bridge.isInternal()) "导出走的是直链下载，请用下载通知接住" else "请用页面里的「导出 UIGF」按钮，它会直接写出文件",
@@ -144,7 +144,7 @@ private class WishBridge(private val context: Context, private val web: WebView)
     /** 网页「导出 UIGF」：走原生写出真文件，不再用 blob 假下载 */
     @JavascriptInterface
     fun exportFile(text: String?, name: String?) {
-        com.example.moongazer.MgLog.i(context, "EXPORT", "网页调用 exportFile name=$name 字节=${text?.length ?: 0}")
+        android.util.Log.i("M7A-EXPORT", "网页调用 exportFile name=$name 字节=${text?.length ?: 0}")
         main.post { com.example.moongazer.MgExport.save(context, text, name) }
     }
 
