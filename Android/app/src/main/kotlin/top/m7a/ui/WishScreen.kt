@@ -68,6 +68,14 @@ private fun createWishWebView(context: Context): WebView = WebView(context).appl
     webChromeClient = WebChromeClient()
     val bridge = WishBridge(context, this)
     addJavascriptInterface(bridge, "MgBridge")
+    setDownloadListener { url, _, _, _, _ ->
+        com.example.moongazer.MgLog.w(context, "EXPORT", "DownloadListener 触发 url=$url internalMode=${bridge.isInternal()}")
+        android.widget.Toast.makeText(
+            context,
+            if (bridge.isInternal()) "导出走的是直链下载，请用下载通知接住" else "请用页面里的「导出 UIGF」按钮，它会直接写出文件",
+            android.widget.Toast.LENGTH_LONG,
+        ).show()
+    }
     webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
             if (url?.contains("feixiaoqiu.com") == true && bridge.isInternal()) {
@@ -125,10 +133,19 @@ private class WishBridge(private val context: Context, private val web: WebView)
         if (!joined.startsWith("{") && !joined.startsWith("[")) return
         pending = joined
         runCatching { pendingFile().writeText(joined) }
+        // 接住渲染的同时也留一份真文件，别让「导出」变成自产自销
+        com.example.moongazer.MgExport.save(context, joined, "接住-" + (name ?: "uigf.json"))
         main.post {
             internalMode = false
             web.loadUrl(WISH_URL)
         }
+    }
+
+    /** 网页「导出 UIGF」：走原生写出真文件，不再用 blob 假下载 */
+    @JavascriptInterface
+    fun exportFile(text: String?, name: String?) {
+        com.example.moongazer.MgLog.i(context, "EXPORT", "网页调用 exportFile name=$name 字节=${text?.length ?: 0}")
+        main.post { com.example.moongazer.MgExport.save(context, text, name) }
     }
 
     @JavascriptInterface
@@ -160,8 +177,10 @@ private class WishBridge(private val context: Context, private val web: WebView)
     fun hitokoto() {
         Thread {
             val url = "https://v1.hitokoto.cn/?encode=json&charset=utf-8&max_length=30&c=a&c=b&c=c&c=d&c=e&c=f&c=g&c=h&c=i&c=k&c=l"
+            var done = false
             try {
-                repeat(4) {
+                for (attempt in 0 until 4) {
+                    if (done) break
                     val c = URL(url).openConnection() as HttpURLConnection
                     c.requestMethod = "GET"
                     c.connectTimeout = 8000
@@ -174,7 +193,7 @@ private class WishBridge(private val context: Context, private val web: WebView)
                         if (hit.isNotEmpty() && hit.any { it.code in 0x4e00..0x9fff }) {
                             val js = "window.__hitokoto($o)"
                             main.post { web.evaluateJavascript(js, null) }
-                            return
+                            done = true
                         }
                     } finally { c.disconnect() }
                     Thread.sleep(250)

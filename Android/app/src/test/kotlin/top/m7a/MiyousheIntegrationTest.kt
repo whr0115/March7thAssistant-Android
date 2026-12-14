@@ -78,6 +78,33 @@ class MiyousheIntegrationTest {
     }
 
     @Test
+    fun v29ExportFixIsFullyPorted() {
+        val web = read("$app/assets/moongazer/app.js")
+        val index = read("$app/assets/moongazer/index.html")
+        val wish = read("$app/kotlin/top/m7a/ui/WishScreen.kt")
+        val receiver = read("$app/java/com/example/moongazer/DownloadReceiver.java")
+        val activity = read("$app/java/com/example/moongazer/MoongazerActivity.java")
+        val exporter = read("$app/java/com/example/moongazer/MgExport.java")
+        assertTrue("网页导出未走原生桥", web.contains("MgBridge.exportFile(txt, name)"))
+        assertTrue("浏览器/PWA 的导出被误删", web.contains("URL.createObjectURL(blob)"))
+        assertTrue("缺 exportFile 桥", activity.contains("void exportFile(String text, String name)"))
+        assertTrue("抽卡查询 Tab 缺 exportFile 桥", wish.contains("fun exportFile("))
+        assertTrue("未走 MediaStore 公共下载目录", exporter.contains("MediaStore.Downloads.EXTERNAL_CONTENT_URI"))
+        assertTrue("导出目录不是 下载/星历", exporter.contains("DIRECTORY_DOWNLOADS + \"/星历\""))
+        assertTrue("缺 SAF 兜底", File("$app/java/com/example/moongazer/ExportFallbackActivity.java").isFile)
+        assertTrue("缺自导出标记", exporter.contains("SELF_EXPORT_FLAG"))
+        assertTrue("pushDone 未另存文件", activity.contains("MgExport.save(MoongazerActivity.this, text, \"接住-\""))
+        assertTrue("DownloadReceiver 未忽略自导出文件", receiver.contains("MgExport.EXPORT_PREFIX"))
+        assertTrue("handleIntent 未忽略自导出", activity.contains("MgExport.isSelfExport(intent)"))
+        val prefix = Regex("EXPORT_PREFIX = \"([^\"]+)\"").find(exporter)?.groupValues?.get(1)
+        assertEquals("星历-", prefix)
+        // UP 命中、演示数据、装到桌面三块按要求删干净
+        assertFalse("UP 命中没删", index.contains("upCard") || web.contains("upName"))
+        assertFalse("演示数据没删", index.contains("btnDemo") || web.contains("demoJson"))
+        assertFalse("装到桌面没删", index.contains("btnHowInstall") || web.contains("showInstallHelp"))
+    }
+
+    @Test
     fun releaseKeepRulesProtectBothBridges() {
         val rules = read("proguard-rules.pro")
         assertTrue(rules.contains("com.example.moongazer.MoongazerActivity\$Bridge"))

@@ -75,7 +75,7 @@ internal fun RecordScreen() {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         ScreenTitle(tr(R.string.record_title))
         Spacer(Modifier.height(8.dp))
-        Segmented(RecordGame.entries.map { it to it.label }, game) { game = it }
+        Segmented(RecordGame.entries.map { it to it.label }, game, onSelect = { game = it })
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(

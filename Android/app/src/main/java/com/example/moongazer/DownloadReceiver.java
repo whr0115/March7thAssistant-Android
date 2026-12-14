@@ -47,6 +47,9 @@ public class DownloadReceiver extends BroadcastReceiver {
                 }
             }
 
+            // 本 App 自己导出的文件不要接回来，否则「导出」变成自己吃自己
+            if (name.startsWith(MgExport.EXPORT_PREFIX)) return;
+
             if (Build.VERSION.SDK_INT >= 24) {
                 uri = dm.getUriForDownloadedFile(id);
             } else {

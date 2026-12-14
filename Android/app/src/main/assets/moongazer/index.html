@@ -27,11 +27,6 @@
   <div class="badge" id="badge">未导入</div>
 </header>
 
-<div class="install-bar" id="installBar">
-  <span>加到桌面，像 App 一样打开</span>
-  <button class="btn small primary" id="btnInstall">安装</button>
-</div>
-
 <!-- 从取数页接住文件后的提示 -->
 <div class="back-bar" id="backBar">
   <span>👋 接住啦？也可手动选 JSON / 粘贴导入</span>
@@ -56,10 +51,9 @@
         2 · 扫码或链接导入 → 导出 UIGF JSON（文件，不是链接）<br>
         3 · 导出被直接拦下，不落下载目录，自动回本页渲染<br>
         4 · 导入页另有米游社一键（选游戏）与 ADB 取数；星铁仍可用记录站<br>
-        5 · 按返回键可随时回祈愿簿；装到桌面后首次加载过，断网也能看<br>
+        5 · 按返回键可随时回祈愿簿；网页已打包进本机，断网也能看<br>
       </div>
       <div class="btn-row" style="margin-top:14px">
-        <button class="btn small" id="btnDemoHome">载入演示数据</button>
         <button class="btn small" data-goto="me">导入说明</button>
       </div>
     </div>
@@ -107,13 +101,6 @@
 <main class="page" id="page-pools">
   <div id="poolsEmpty" class="empty"><span class="m">🗂</span>还没有数据<br><button class="btn small" data-goto="me" style="margin-top:14px">去导入</button></div>
   <div id="poolList"></div>
-  <div class="card tight" id="upCard" style="display:none">
-    <p class="card-title">UP 命中（手填，仅判最近一次五星）</p>
-    <label class="field" style="margin-top:0">本期 UP 五星名称</label>
-    <input type="text" id="upName" placeholder="例如：玛薇卡 / 流萤，留空不判断">
-    <div id="upResult" class="tiny" style="margin-top:10px"></div>
-    <div class="tiny" style="margin-top:8px">只按名称匹配最近一次五星，跨版本卡池请自己判断；不会联网查卡池。</div>
-  </div>
 </main>
 
 <!-- ============ 记录 ============ -->
@@ -209,17 +196,13 @@
   </div>
 
   <div class="card">
-    <p class="card-title">外观与安装</p>
+    <p class="card-title">外观</p>
     <label class="field" style="margin-top:0">主题</label>
     <select id="themeSel">
       <option value="auto">跟随系统（推荐）</option>
       <option value="dark">始终深色</option>
       <option value="light">始终浅色</option>
     </select>
-    <div class="btn-row" style="margin-top:14px">
-      <button class="btn small" id="btnHowInstall">📲 装到桌面</button>
-      <button class="btn small" id="btnDemo">载入演示数据</button>
-    </div>
     <div class="tiny" style="margin-top:12px" id="swStatus"></div>
   </div>
 

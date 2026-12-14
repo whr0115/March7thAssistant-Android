@@ -90,7 +90,7 @@
 
   var state = {
     records: [], groups: [], meta: {}, activeGroup: 0, analysis: null,
-    theme: 'auto', upName: '', recFilter: 'all', recLimit: 200,
+    theme: 'auto', recFilter: 'all', recLimit: 200,
     parseWarnings: []
   };
 
@@ -98,7 +98,7 @@
     store.set({
       records: state.records,
       meta: { version: state.meta.version, family: state.meta.family, exportApp: state.meta.exportApp, exportTime: state.meta.exportTime },
-      theme: state.theme, upName: state.upName
+      theme: state.theme
     });
   }
 
@@ -200,19 +200,18 @@
     $('#recEmpty').style.display = has ? 'none' : '';
     $('#recWrap').style.display = has ? '' : 'none';
     $('#dataCard').style.display = has ? '' : 'none';
-    $('#upCard').style.display = has ? '' : 'none';
     $('#badge').textContent = has ? MG.fmtCount(state.records.length) + ' 条' : '未导入';
     if (!has) { $('#poolList').innerHTML = ''; return; }
 
     var recs = currentRecords();
-    state.analysis = MG.analyze(recs, state.upName);
+    state.analysis = MG.analyze(recs);
 
     // 账号切换
     $('#groupChips').innerHTML = state.groups.map(function (g, i) {
       return '<button class="chip' + (i === state.activeGroup ? ' on' : '') + '" data-group="' + i + '">' + esc(g.label) + '</button>';
     }).join('');
 
-    renderHome(); renderPools(); renderRecords(); renderDataInfo(); renderUpResult();
+    renderHome(); renderPools(); renderRecords(); renderDataInfo();
   }
 
   function renderHome() {
@@ -288,17 +287,6 @@
     }).join('') || '<div class="empty"><span class="m">🎴</span>没有可统计的卡池</div>';
   }
 
-  function renderUpResult() {
-    var box = $('#upResult'), a = state.analysis;
-    if (!state.upName) { box.textContent = '填一个名字，看看最近那次五星歪没歪。'; return; }
-    if (!a.upResult) { box.textContent = '还没有五星记录，无法判断。'; return; }
-    var u = a.upResult;
-    box.innerHTML = '<b style="color:' + (u.hit ? 'var(--green)' : 'var(--red)') + '">' +
-      (u.hit ? '✅ 命中 UP' : '⚠️ 看起来歪了') + '</b><br>' +
-      '最近五星：' + esc(u.name) + '（' + esc(u.pool) + '，' + esc(u.time) + '）<br>' +
-      '你填的 UP：' + esc(u.up);
-  }
-
   function renderRecords() {
     var a = state.analysis, recs = currentRecords().slice().reverse();
     if (state.recFilter === '5') recs = recs.filter(function (r) { return r.rank === '5'; });
@@ -326,78 +314,6 @@
       '<div><span>文件格式</span><b>' + esc(state.meta.version || '未知') + '</b></div>' +
       '<div><span>导出来源</span><b>' + esc(state.meta.exportApp || '未知') + '</b></div>' +
       '<div><span>存放位置</span><b>本机浏览器</b></div>';
-  }
-
-  /* ---------- 演示数据 ---------- */
-  function demoJson() {
-    // 三游戏 UIGF v4 演示：一点就能看到「米家三件套」全亮
-    var sets = [
-      { g: 'hk4e', uid: '100000001', pools: ['301', '302', '200'], per: 80, cap: 90,
-        f5: ['玛薇卡', '迪卢克', '刻晴', '莫娜'], f4: ['行秋', '香菱', '班尼特', '菲谢尔'], f3: ['神射手之誓', '弹弓'] },
-      { g: 'hkrpg', uid: '800000001', pools: ['11', '12', '1'], per: 70, cap: 90,
-        f5: ['流萤', '黄泉', '景元', '希儿'], f4: ['三月七', '丹恒', '娜塔莎'], f3: ['三星光锥'] },
-      { g: 'nap', uid: '120000001', pools: ['2', '3', '5', '1'], per: 60, cap: 80,
-        f5: ['艾莲', '朱鸢', '星见雅', '丽娜'], f4: ['安比', '妮可', '猫又'], f3: ['三星邦布'] }
-    ];
-    var doc = {
-      info: { version: 'v4.0', export_app: '演示数据', export_app_version: '1.0', export_timestamp: 1700000000 }
-    };
-    var seq = 0, now = new Date(2024, 0, 1, 10, 0, 0);
-    sets.forEach(function (s) {
-      var list = [], p5 = 0, p4 = 0;
-      s.pools.forEach(function (pool) {
-        p5 = 0; p4 = 0;
-        for (var i = 0; i < s.per; i++) {
-          p5++; p4++;
-          var rank, name;
-          if (p5 >= s.cap - 16 || (p5 > 20 && Math.random() < 0.006)) {
-            rank = '5'; name = s.f5[(seq / 90 | 0) % s.f5.length]; p5 = 0; p4 = 0;
-          } else if (p4 >= 10) { rank = '4'; name = s.f4[seq % s.f4.length]; p4 = 0; }
-          else { rank = '3'; name = s.f3[seq % s.f3.length]; }
-          now.setHours(now.getHours() + 3);
-          var d = now, ts = d.getFullYear() + '-' + MG.pad2(d.getMonth() + 1) + '-' + MG.pad2(d.getDate()) + ' ' +
-            MG.pad2(d.getHours()) + ':' + MG.pad2(d.getMinutes()) + ':' + MG.pad2(d.getSeconds());
-          var r = {
-            gacha_type: pool, item_id: String(10000000 + seq), count: '1', time: ts, name: name,
-            item_type: rank === '3' ? '武器' : '角色', rank_type: rank,
-            // 19 位 id 必须当字符串生成，用数字自增会超出 2^53
-            id: '1700000000000000' + ('00000' + seq).slice(-5)
-          };
-          // UIGF v4 的 hk4e 分区要求 uigf_gacha_type
-          if (s.g === 'hk4e') r.uigf_gacha_type = pool;
-          list.push(r); seq++;
-        }
-      });
-      doc[s.g] = [{ uid: s.uid, timezone: 8, lang: 'zh-cn', list: list }];
-    });
-    return JSON.stringify(doc);
-  }
-
-  /* ---------- 安装 / SW ---------- */
-  var deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault(); deferredPrompt = e;
-    $('#installBar').classList.add('show');
-  });
-  window.addEventListener('appinstalled', function () {
-    deferredPrompt = null; $('#installBar').classList.remove('show');
-    toast('已加到桌面 🌙');
-  });
-
-  function showInstallHelp() {
-    var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-    sheet('<h3>装到桌面</h3>' +
-      '<div class="tiny" style="line-height:1.9">' +
-      (isStandalone ? '<b style="color:var(--green)">当前已经是独立窗口运行 ✅</b><br><br>' : '') +
-      '<b>Android 12 / MIUI 14 推荐用 Chrome：</b><br>' +
-      '1 · 用 Chrome 打开这个页面的 <b>https://</b> 地址（本地 file:// 打开时不能安装）<br>' +
-      '2 · 右上角 ⋮ → <b>安装应用</b> / <b>添加到主屏幕</b><br>' +
-      '3 · 桌面出现「星历」图标即可<br><br>' +
-      '<b>MIUI 自带浏览器：</b>菜单 → 添加到桌面。若没有该选项，换 Chrome。<br><br>' +
-      '<b>装完注意：</b>设置 → 应用设置 → 省电策略，把 Chrome 改成「无限制」，否则后台被杀后离线缓存可能失效。<br><br>' +
-      '<b>单文件版：</b>直接用文件管理器打开 HTML 也能算数据，只是不能装到桌面。' +
-      '</div><button class="btn wide primary" id="sheetClose" style="margin-top:16px">知道了</button>');
-    $('#sheetClose').onclick = closeSheet;
   }
 
   function initSW() {
@@ -587,14 +503,6 @@
     ingest(v, false);
   });
   $('#btnReload').addEventListener('click', function () { switchTab('me'); $('#pasteCard').style.display = ''; $('#pasteBox').focus(); });
-  $('#btnDemo').addEventListener('click', loadDemo);
-  $('#btnDemoHome').addEventListener('click', loadDemo);
-  function loadDemo() {
-    ingest(demoJson(), true);
-    state.meta.exportApp = '演示数据'; state.meta.version = 'v3.0 (演示)';
-    save(); renderAll(); toast('已载入三游戏演示记录，米家三件套齐了 🌙');
-  }
-
   $('#btnClear').addEventListener('click', function () {
     sheet('<h3>清空本机记录？</h3><div class="tiny">这会删除保存在这个浏览器里的全部祈愿记录，无法恢复。建议先导出备份。</div>' +
       '<div class="btn-row" style="margin-top:16px"><button class="btn small" id="clrCancel">取消</button>' +
@@ -609,10 +517,17 @@
   $('#btnExport').addEventListener('click', function () {
     try {
       var txt = MG.exportUigf(state.records, state.meta);
+      var name = 'UIGF-v4-' + new Date().toISOString().slice(0, 10) + '.json';
+      // APK 内：交给原生壳写出真文件（WebView 的 blob 下载不会落盘，还会被自己接住）
+      if (window.MgBridge && typeof MgBridge.exportFile === 'function') {
+        MgBridge.exportFile(txt, name);
+        return;
+      }
+      // 浏览器 / PWA：保留原来的 blob 下载
       var blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
-      a.href = url; a.download = 'UIGF-v4-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.href = url; a.download = name;
       document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1000);
       toast('已导出，去「下载」目录找文件');
@@ -635,23 +550,12 @@
     }, 140);
   });
 
-  $('#upName').addEventListener('input', function (e) {
-    state.upName = e.target.value.trim(); save(); state.analysis = MG.analyze(currentRecords(), state.upName); renderUpResult();
-  });
-  $('#upName').value = state.upName;
-
   $('#recAll').addEventListener('click', function () { state.recFilter = 'all'; state.recLimit = 200; renderRecords(); });
   $('#rec5').addEventListener('click', function () { state.recFilter = '5'; state.recLimit = 200; renderRecords(); });
   $('#rec4').addEventListener('click', function () { state.recFilter = '4'; state.recLimit = 200; renderRecords(); });
   $('#recMore').addEventListener('click', function () { state.recLimit += 200; renderRecords(); });
 
   $('#themeSel').addEventListener('change', function (e) { state.theme = e.target.value; applyTheme(); save(); });
-  $('#btnHowInstall').addEventListener('click', showInstallHelp);
-  $('#btnInstall').addEventListener('click', function () {
-    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(function () { deferredPrompt = null; $('#installBar').classList.remove('show'); }); }
-    else showInstallHelp();
-  });
-
   /* ---------- 顶栏一言 ---------- */
   var quoteUuid = '';
   // 原生 APK 由 MgBridge 请求后回调；PWA 直接 fetch。都只收中文句子。
@@ -702,11 +606,9 @@
       state.records = saved.records;
       state.meta = saved.meta || {};
       state.theme = saved.theme || 'auto';
-      state.upName = saved.upName || '';
       var fixed = sanitizeTimes();
       if (fixed) { save(); toast('已修复 ' + fixed + ' 条旧记录的时间显示，建议重新同步一次以恢复完整时间'); }
       rebuildGroups();
-      $('#upName').value = state.upName;
     }
     applyTheme(); renderAll(); initSW();
     // 桌面快捷方式 / PWA shortcut / 系统分享目标落地

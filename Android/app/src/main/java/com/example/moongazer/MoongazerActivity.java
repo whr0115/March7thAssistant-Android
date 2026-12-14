@@ -240,8 +240,13 @@ public class MoongazerActivity extends Activity {
         });
 
         web.setDownloadListener((url, ua, disposition, mime, size) -> {
-            // hook 没拦住时（例如服务端直出 JSON）给个明确引导，不假装成功
-            toast("导出走的是直链下载，请用下载通知或「分享 → 星历」接住");
+            // hook 没拦住时（例如服务端直出 JSON）给个明确引导，不假装成功。
+            // 主页面自己的导出已经改走 exportFile 桥，不该再走到这里。
+            MgLog.w(MoongazerActivity.this, "EXPORT", "DownloadListener 触发 url=" + url
+                    + " internalMode=" + internalMode);
+            toast(internalMode
+                    ? "导出走的是直链下载，请用下载通知或「分享 → 星历」接住"
+                    : "请用页面里的「导出 UIGF」按钮，它会直接写出文件");
         });
     }
 
@@ -283,6 +288,10 @@ public class MoongazerActivity extends Activity {
 
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        if (MgExport.isSelfExport(intent)) {
+            MgLog.i(this, "EXPORT", "忽略自己导出文件的打开意图");
+            return;
+        }
         Uri uri = null;
         String action = intent.getAction();
         if (Intent.ACTION_VIEW.equals(action)) {
@@ -412,9 +421,19 @@ public class MoongazerActivity extends Activity {
                 if (launchDialog != null && launchDialog.isShowing()) launchDialog.dismiss();
                 writePending(text);
                 notifyInbox(name);
+                // 接住渲染的同时也留一份真文件，别让「导出」变成自产自销
+                MgExport.save(MoongazerActivity.this, text, "接住-" + (name == null ? "uigf.json" : name));
                 backToLocal();   // 回到主页面，onPageFinished 会自动 drain 并渲染
-                toast("已直接接住导出文件，正在渲染");
+                toast("已接住并渲染，另存了一份到 下载/星历");
             });
+        }
+
+        /** 网页「导出 UIGF」：走原生写出真文件，不再用 blob 假下载 */
+        @JavascriptInterface
+        public void exportFile(String text, String name) {
+            MgLog.i(MoongazerActivity.this, "EXPORT", "网页调用 exportFile name=" + name
+                    + " 字节=" + (text == null ? 0 : text.length()));
+            main.post(() -> MgExport.save(MoongazerActivity.this, text, name));
         }
 
         private String[] parts;
