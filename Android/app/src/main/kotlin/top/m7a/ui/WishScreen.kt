@@ -175,7 +175,7 @@ private class WishBridge(private val context: Context, private val web: WebView)
     /** 顶栏一言：file:// 页面跨域拿不到 JSON，由原生侧请求后回传；没网网页用本地兜底句。 */
     @JavascriptInterface
     fun hitokoto() {
-        Thread {
+        Thread(Runnable {
             val url = "https://v1.hitokoto.cn/?encode=json&charset=utf-8&max_length=30&c=a&c=b&c=c&c=d&c=e&c=f&c=g&c=h&c=i&c=k&c=l"
             var done = false
             try {
