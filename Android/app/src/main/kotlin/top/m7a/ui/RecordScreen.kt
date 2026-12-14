@@ -37,7 +37,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.m7a.R
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
 import kotlin.random.Random
@@ -150,29 +152,62 @@ private fun RemoteImage(url: String, modifier: Modifier) {
 private fun md5(text: String): String = MessageDigest.getInstance("MD5")
     .digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
+/** 战绩接口（api-takumi-record）用二代 DS：GET 的 b 为空，q 是按键字母序排好的 query。 */
+internal const val RECORD_DS2_SALT = "xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs"
+internal const val RECORD_DS2_SALT_BACKUP = "t0qEgfub6cvueAPgR5m9aQWWVciEer7v"
+
 private fun ds(salt: String): String {
     val t = System.currentTimeMillis() / 1000
-    val r = Random.nextInt(100000, 200000).toString()
+    val r = Random.nextInt(100000, 200000)
     return "$t,$r," + md5("salt=$salt&t=$t&r=$r")
 }
 
-private fun get(context: Context, url: String, cookie: String, salt: String, version: String, fp: String): JSONObject {
+internal fun sortedQuery(raw: String?): String = (raw ?: "").split('&')
+    .filter { it.isNotEmpty() }
+    .map { it.substringBefore('=') to it }
+    .sortedBy { it.first }
+    .joinToString("&") { it.second }
+
+internal fun ds2(salt: String, query: String): String {
+    val t = System.currentTimeMillis() / 1000
+    var r = Random.nextInt(100000, 200000)
+    if (r == 100000) r = 642367
+    return "$t,$r," + md5("salt=$salt&t=$t&r=$r&b=&q=$query")
+}
+
+private class RecordHttpException(val code: Int, val response: String) : IOException("HTTP $code：${response.take(160)}")
+
+private fun get(
+    context: Context, url: String, cookie: String, salt: String, version: String, fp: String,
+    recordSalt: String = RECORD_DS2_SALT,
+): JSONObject {
     val c = URL(url).openConnection() as HttpURLConnection
     c.requestMethod = "GET"
     c.connectTimeout = 10000
     c.readTimeout = 15000
+    val isRecord = url.startsWith(RECORD_BASE)
     c.setRequestProperty("Cookie", cookie)
-    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 miHoYoBBS/$version")
     c.setRequestProperty("x-rpc-client_type", "5")
     c.setRequestProperty("x-rpc-app_version", version)
     c.setRequestProperty("x-rpc-device_fp", fp)
-    c.setRequestProperty("DS", ds(salt))
+    c.setRequestProperty("x-rpc-device_id", md5(fp.ifEmpty { packageKey(context) }))
+    c.setRequestProperty("x-rpc-language", "zh-cn")
+    c.setRequestProperty("X-Requested-With", "com.mihoyo.hyperion")
+    c.setRequestProperty("DS", if (isRecord) ds2(recordSalt, sortedQuery(URI(url).rawQuery)) else ds(salt))
     c.setRequestProperty("Referer", "https://webstatic.mihoyo.com/")
+    c.setRequestProperty("Origin", "https://webstatic.mihoyo.com")
     try {
-        val body = c.inputStream.bufferedReader().use { it.readText() }
-        return JSONObject(body)
+        val code = c.responseCode
+        val body = (if (code in 200..299) c.inputStream else c.errorStream)
+            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) throw RecordHttpException(code, body)
+        return runCatching { JSONObject(body) }
+            .getOrElse { throw RecordHttpException(code, body.take(200)) }
     } finally { c.disconnect() }
 }
+
+private fun packageKey(context: Context): String = context.packageName
 
 private fun loadRecord(context: Context, game: RecordGame): RecordView {
     val p = context.getSharedPreferences("hoyo-config", Context.MODE_PRIVATE)
@@ -195,18 +230,41 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
         val nickname = role?.optString("nickname", "") ?: ""
         if (uid.isEmpty()) return RecordView(message = context.getString(R.string.record_no_role))
         val query = if (region.isEmpty()) "role_id=$uid" else "role_id=$uid&server=$region"
-        val detail = get(context, RECORD_BASE + game.detailPath + "?" + query, cookie, salt, version, fp)
-        if (detail.optInt("retcode", -1) != 0) {
-            return RecordView(uid = uid, nickname = nickname,
-                message = "战绩接口 retcode=${detail.optInt("retcode", -1)}：${detail.optString("message")}")
+        val detailUrl = RECORD_BASE + game.detailPath + "?" + query
+        // DS2 盐跨版本稳定，但官方轮换过一次；内置主盐被拒时自动换备用盐再试一次。
+        val configuredSalt = p.getString("record_salt", "")?.takeIf { it.isNotBlank() }
+        val salts = if (configuredSalt != null) listOf(configuredSalt)
+        else listOf(RECORD_DS2_SALT, RECORD_DS2_SALT_BACKUP)
+        var detail: JSONObject? = null
+        var failure: String? = null
+        for (candidate in salts) {
+            try {
+                val d = get(context, detailUrl, cookie, salt, version, fp, candidate)
+                val code = d.optInt("retcode", -1)
+                if (code == 0) { detail = d; break }
+                failure = recordRetcodeMessage(code, d.optString("message"))
+                if (code != -10001 && code != -10003) break
+            } catch (error: RecordHttpException) {
+                failure = "战绩接口 HTTP ${error.code}：${error.response.take(160)}"
+            }
         }
-        val avatars = parseAvatars(detail)
+        val result = detail ?: return RecordView(uid = uid, nickname = nickname,
+            message = failure ?: "战绩接口暂时没返回数据")
+        val avatars = parseAvatars(result)
         RecordView(uid = uid, nickname = nickname, avatars = avatars,
             message = if (avatars.isEmpty()) context.getString(R.string.record_no_avatar)
                       else context.getString(R.string.record_summary_ready) + " ${avatars.size}")
     } catch (error: Exception) {
         RecordView(message = "读取战绩失败：${error.message}")
     }
+}
+
+/** 把官方 retcode 翻成能照着做的提示，不再把一串 URL 甩给用户。 */
+internal fun recordRetcodeMessage(code: Int, message: String): String = when (code) {
+    -10001, -10003 -> "战绩接口 DS 签名被拒（retcode=$code）：米游社版本或签名盐可能已轮换，去「登录 / 取数」重新自动获取参数"
+    1034, 10041 -> "米游社触发了验证码 / 风控（retcode=$code）：需要设备指纹或重新登录取数"
+    10001, -100, -111 -> "登录态已失效（retcode=$code）：去「登录 / 取数」重新登录米游社"
+    else -> "战绩接口 retcode=$code：${message.ifBlank { "请求未完成" }}"
 }
 
 /** 三家接口字段名不一样，统一抽成图卡数据；认不出的字段留空，不把原始数字堆给用户。 */

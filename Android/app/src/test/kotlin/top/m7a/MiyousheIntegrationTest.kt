@@ -15,7 +15,7 @@ class MiyousheIntegrationTest {
 
     @Test
     fun versionIsBumpedToMajorRelease() {
-        assertEquals("v2027.2.5", read("$root/assets/config/version.txt").trim())
+        assertEquals("v2027.2.6", read("$root/assets/config/version.txt").trim())
     }
 
     @Test
