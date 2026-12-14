@@ -1,0 +1,612 @@
+WHEELS_EXIT=0
+ATTEMPT 1 EXIT=1
+=== RESOLVE DETAIL ===
+52:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/application/com.android.application.gradle.plugin/9.4.0/com.android.application.gradle.plugin-9.4.0.pom]
+53:Downloading https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/9.4.0/com.android.application.gradle.plugin-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download2283645718243803310bin
+54:Resource missing. [HTTP HEAD: https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/9.4.0/com.android.application.gradle.plugin-9.4.0.jar]
+57:Resource missing. [HTTP HEAD: https://repo.maven.apache.org/maven2/com/chaquo/python/com.chaquo.python.gradle.plugin/17.2.0/com.chaquo.python.gradle.plugin-17.2.0.jar]
+60:Resource missing. [HTTP HEAD: https://plugins.gradle.org/m2/org/jetbrains/kotlin/plugin/compose/org.jetbrains.kotlin.plugin.compose.gradle.plugin/2.2.10/org.jetbrains.kotlin.plugin.compose.gradle.plugin-2.2.10.jar]
+62:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/gradle/9.4.0/gradle-9.4.0.pom]
+63:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.4.0/gradle-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download10224158558291896427bin
+64:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.4.0/gradle-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download17111768654716717727bin
+71:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/sdklib/32.4.0/sdklib-32.4.0.pom]
+72:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/gradle-settings-api/9.4.0/gradle-settings-api-9.4.0.pom]
+74:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/androidx/databinding/databinding-common/9.4.0/databinding-common-9.4.0.pom]
+75:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/builder-test-api/9.4.0/builder-test-api-9.4.0.pom]
+76:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/databinding/baseLibrary/9.4.0/baseLibrary-9.4.0.pom]
+77:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/lint/lint-typedef-remover/32.4.0/lint-typedef-remover-32.4.0.pom]
+78:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/ddms/ddmlib/32.4.0/ddmlib-32.4.0.pom]
+79:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/analytics-library/crash/32.4.0/crash-32.4.0.pom]
+80:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/aaptcompiler/9.4.0/aaptcompiler-9.4.0.pom]
+82:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/aapt2-proto/9.4.0-15978811/aapt2-proto-9.4.0-15978811.pom]
+83:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/androidx/databinding/databinding-compiler-common/9.4.0/databinding-compiler-common-9.4.0.pom]
+86:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/repository/32.4.0/repository-32.4.0.pom]
+88:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/sdklib/32.4.0/sdklib-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download466027183474807992bin
+89:Downloading https://plugins.gradle.org/m2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.pom to /home/runner/.gradle/.tmp/gradle_download12706608376205177962bin
+90:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/lint/lint-model/32.4.0/lint-model-32.4.0.pom]
+91:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/utp/gradle-work-action-api/32.4.0/gradle-work-action-api-32.4.0.pom]
+92:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/jetifier/jetifier-processor/1.0.0-beta10/jetifier-processor-1.0.0-beta10.pom]
+94:Downloading https://plugins.gradle.org/m2/com/google/code/gson/gson/2.11.0/gson-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download17101854544564799828bin
+95:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/bundletool/1.18.3/bundletool-1.18.3.pom]
+96:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/sdk-common/32.4.0/sdk-common-32.4.0.pom]
+97:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/builder/9.4.0/builder-9.4.0.pom]
+98:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/builder-model/9.4.0/builder-model-9.4.0.pom]
+99:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.pom to /home/runner/.gradle/.tmp/gradle_download12480890591001410618bin
+102:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/layoutlib/layoutlib-api/32.4.0/layoutlib-api-32.4.0.pom]
+103:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/analytics-library/shared/32.4.0/shared-32.4.0.pom]
+106:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-model/32.4.0/lint-model-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download1173775639853904256bin
+107:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/jetifier/jetifier-core/1.0.0-beta10/jetifier-core-1.0.0-beta10.pom]
+108:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/gradle-api/9.4.0/gradle-api-9.4.0.pom]
+109:Downloading https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-compiler-common/9.4.0/databinding-compiler-common-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download10022577934179345422bin
+110:Downloading https://dl.google.com/dl/android/maven2/com/android/databinding/baseLibrary/9.4.0/baseLibrary-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download839540504683193279bin
+111:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-typedef-remover/32.4.0/lint-typedef-remover-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download9427009599137377872bin
+113:Downloading https://plugins.gradle.org/m2/com/google/code/gson/gson-parent/2.11.0/gson-parent-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download1905142067987987400bin
+116:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/9.4.0/gradle-settings-api-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download8954090118291976074bin
+117:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/9.4.0-15978811/aapt2-proto-9.4.0-15978811.pom to /home/runner/.gradle/.tmp/gradle_download3425397010343370096bin
+119:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-core/1.0.0-beta10/jetifier-core-1.0.0-beta10.pom to /home/runner/.gradle/.tmp/gradle_download16985491475840084917bin
+120:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/9.4.0/builder-test-api-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download1019200648944425330bin
+121:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/9.4.0/aaptcompiler-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download17172158494488006250bin
+122:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/32.4.0/sdk-common-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download1414525320301929366bin
+123:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/crash/32.4.0/crash-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download8609206436036832715bin
+124:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action-api/32.4.0/gradle-work-action-api-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download14908577253736914043bin
+126:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/9.4.0/builder-model-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download12075140936558853866bin
+127:Downloading https://plugins.gradle.org/m2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom to /home/runner/.gradle/.tmp/gradle_download476590368502180552bin
+129:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-parent/3.25.5/protobuf-parent-3.25.5.pom to /home/runner/.gradle/.tmp/gradle_download16375176898919569173bin
+130:Downloading https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-common/9.4.0/databinding-common-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download8428302509425694128bin
+131:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/9.4.0/builder-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download9295463971027454724bin
+132:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-processor/1.0.0-beta10/jetifier-processor-1.0.0-beta10.pom to /home/runner/.gradle/.tmp/gradle_download14719539523620000737bin
+133:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/9.4.0/gradle-api-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download11189746044316192759bin
+134:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-java/3.25.5/protobuf-java-3.25.5.pom to /home/runner/.gradle/.tmp/gradle_download12284383106077894694bin
+135:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/bundletool/1.18.3/bundletool-1.18.3.pom to /home/runner/.gradle/.tmp/gradle_download14998588293199327093bin
+136:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action-api/32.4.0/gradle-work-action-api-32.4.0.module to /home/runner/.gradle/.tmp/gradle_download8215183813703051672bin
+137:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/32.4.0/layoutlib-api-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download17979567840979162371bin
+138:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/ddms/ddmlib/32.4.0/ddmlib-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download13586131101413011595bin
+139:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/repository/32.4.0/repository-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download2223766641226979285bin
+140:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/32.4.0/shared-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download7441889904595953375bin
+142:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/9.4.0/builder-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download13250083397995533037bin
+143:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-processor/1.0.0-beta10/jetifier-processor-1.0.0-beta10.module to /home/runner/.gradle/.tmp/gradle_download2411015298994141892bin
+144:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/9.4.0-15978811/aapt2-proto-9.4.0-15978811.module to /home/runner/.gradle/.tmp/gradle_download6218452967871621414bin
+145:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-core/1.0.0-beta10/jetifier-core-1.0.0-beta10.module to /home/runner/.gradle/.tmp/gradle_download14425361331336306710bin
+146:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-bom/3.25.5/protobuf-bom-3.25.5.pom to /home/runner/.gradle/.tmp/gradle_download10788937444298473457bin
+147:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/9.4.0/aaptcompiler-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download5669926042502521190bin
+148:Downloading https://plugins.gradle.org/m2/com/sun/xml/bind/mvn/jaxb-parent/2.3.2/jaxb-parent-2.3.2.pom to /home/runner/.gradle/.tmp/gradle_download11503229549550696386bin
+149:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/9.4.0/builder-model-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download3820425254296795068bin
+151:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/9.4.0/gradle-settings-api-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download11231768150246242363bin
+152:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/9.4.0/builder-test-api-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download16684930163437150856bin
+157:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/9.4.0/gradle-api-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download3052328034405304940bin
+171:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/gradle-common-api/9.4.0/gradle-common-api-9.4.0.pom]
+172:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-common-api/9.4.0/gradle-common-api-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download1952128567845135861bin
+173:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-common-api/9.4.0/gradle-common-api-9.4.0.module to /home/runner/.gradle/.tmp/gradle_download6019875714436884390bin
+177:Downloading https://plugins.gradle.org/m2/org/junit/junit-bom/5.11.0-M2/junit-bom-5.11.0-M2.pom to /home/runner/.gradle/.tmp/gradle_download3549557856170963403bin
+184:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/common/32.4.0/common-32.4.0.pom]
+185:Downloading https://plugins.gradle.org/m2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.pom to /home/runner/.gradle/.tmp/gradle_download11072888248095786269bin
+187:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/common/32.4.0/common-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download208319576429392011bin
+188:Downloading https://plugins.gradle.org/m2/com/google/guava/guava-parent/33.4.0-jre/guava-parent-33.4.0-jre.pom to /home/runner/.gradle/.tmp/gradle_download17937864581071591264bin
+189:Downloading https://plugins.gradle.org/m2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.module to /home/runner/.gradle/.tmp/gradle_download2866901271874244496bin
+191:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/dvlib/32.4.0/dvlib-32.4.0.pom]
+193:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/dvlib/32.4.0/dvlib-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download968716260587169922bin
+196:Downloading https://plugins.gradle.org/m2/com/google/jimfs/jimfs/1.1/jimfs-1.1.pom to /home/runner/.gradle/.tmp/gradle_download4912437011721652353bin
+198:Downloading https://plugins.gradle.org/m2/com/google/jimfs/jimfs-parent/1.1/jimfs-parent-1.1.pom to /home/runner/.gradle/.tmp/gradle_download2446371756760003535bin
+203:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/annotations/32.4.0/annotations-32.4.0.pom]
+205:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/annotations/32.4.0/annotations-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download10023684484417135619bin
+206:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/analytics-library/protos/32.4.0/protos-32.4.0.pom]
+208:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/protos/32.4.0/protos-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download2879640350723692895bin
+209:Downloading https://plugins.gradle.org/m2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.pom to /home/runner/.gradle/.tmp/gradle_download5524551949782725343bin
+223:Downloading https://plugins.gradle.org/m2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.pom to /home/runner/.gradle/.tmp/gradle_download13370313694976713013bin
+226:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.3.1/error_prone_annotations-2.3.1.pom to /home/runner/.gradle/.tmp/gradle_download17980935806535071599bin
+227:Downloading https://plugins.gradle.org/m2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.pom to /home/runner/.gradle/.tmp/gradle_download18419965512414811233bin
+228:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_parent/2.3.1/error_prone_parent-2.3.1.pom to /home/runner/.gradle/.tmp/gradle_download13873475484906862996bin
+229:Downloading https://plugins.gradle.org/m2/com/google/auto/value/auto-value-parent/1.6.2/auto-value-parent-1.6.2.pom to /home/runner/.gradle/.tmp/gradle_download12811503796563376983bin
+231:Downloading https://plugins.gradle.org/m2/com/google/auto/auto-parent/6/auto-parent-6.pom to /home/runner/.gradle/.tmp/gradle_download18023059723899540852bin
+243:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.18.0/error_prone_annotations-2.18.0.pom to /home/runner/.gradle/.tmp/gradle_download2061421715786102834bin
+244:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_parent/2.18.0/error_prone_parent-2.18.0.pom to /home/runner/.gradle/.tmp/gradle_download8463934872529378522bin
+245:Downloading https://plugins.gradle.org/m2/com/google/j2objc/j2objc-annotations/2.8/j2objc-annotations-2.8.pom to /home/runner/.gradle/.tmp/gradle_download14904706845940572752bin
+246:Downloading https://plugins.gradle.org/m2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom to /home/runner/.gradle/.tmp/gradle_download14996124849941750434bin
+247:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.27.0/error_prone_annotations-2.27.0.pom to /home/runner/.gradle/.tmp/gradle_download5028833150954360134bin
+248:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_parent/2.27.0/error_prone_parent-2.27.0.pom to /home/runner/.gradle/.tmp/gradle_download5389054644931594875bin
+250:Downloading https://plugins.gradle.org/m2/com/google/flatbuffers/flatbuffers-java/1.12.0/flatbuffers-java-1.12.0.pom to /home/runner/.gradle/.tmp/gradle_download11800328871507207073bin
+251:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/apksig/9.4.0/apksig-9.4.0.pom]
+252:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/apkzlib/9.4.0/apkzlib-9.4.0.pom]
+253:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/analytics-library/tracker/32.4.0/tracker-32.4.0.pom]
+254:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/zipflinger/9.4.0/zipflinger-9.4.0.pom]
+255:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/tools/build/manifest-merger/32.4.0/manifest-merger-32.4.0.pom]
+257:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/com/android/signflinger/9.4.0/signflinger-9.4.0.pom]
+258:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/tracker/32.4.0/tracker-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download11852869129965962901bin
+259:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/9.4.0/apksig-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download11802977352353731926bin
+260:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/apkzlib/9.4.0/apkzlib-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download2933014753027484690bin
+261:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/32.4.0/manifest-merger-32.4.0.pom to /home/runner/.gradle/.tmp/gradle_download3861676719797554191bin
+262:Downloading https://dl.google.com/dl/android/maven2/com/android/zipflinger/9.4.0/zipflinger-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download6266983612102822019bin
+263:Downloading https://dl.google.com/dl/android/maven2/com/android/signflinger/9.4.0/signflinger-9.4.0.pom to /home/runner/.gradle/.tmp/gradle_download14160098383221474487bin
+264:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/32.4.0/manifest-merger-32.4.0.module to /home/runner/.gradle/.tmp/gradle_download1407500699152894204bin
+268:Downloading https://plugins.gradle.org/m2/org/apache/commons/commons-parent/71/commons-parent-71.pom to /home/runner/.gradle/.tmp/gradle_download4304265576658635049bin
+272:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.36.0/error_prone_annotations-2.36.0.pom to /home/runner/.gradle/.tmp/gradle_download17240448491753567628bin
+273:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_parent/2.36.0/error_prone_parent-2.36.0.pom to /home/runner/.gradle/.tmp/gradle_download4177630731641983615bin
+274:Downloading https://plugins.gradle.org/m2/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.pom to /home/runner/.gradle/.tmp/gradle_download5306776739731020748bin
+275:Downloading https://plugins.gradle.org/m2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.pom to /home/runner/.gradle/.tmp/gradle_download7496012505561833395bin
+276:Downloading https://plugins.gradle.org/m2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.pom to /home/runner/.gradle/.tmp/gradle_download14670314471469220659bin
+277:Downloading https://plugins.gradle.org/m2/com/google/guava/guava-parent/26.0-android/guava-parent-26.0-android.pom to /home/runner/.gradle/.tmp/gradle_download5549821223615756122bin
+287:Downloading https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-tooling-core/2.2.10/kotlin-tooling-core-2.2.10.pom to /home/runner/.gradle/.tmp/gradle_download814641980152625038bin
+291:Downloading https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-daemon-client/2.2.10/kotlin-daemon-client-2.2.10.pom to /home/runner/.gradle/.tmp/gradle_download6104403032017577010bin
+292:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-api/9.4.0/gradle-api-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download2194846029770876435bin
+293:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/9.4.0/gradle-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15122579813776618296bin
+294:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-common-api/9.4.0/gradle-common-api-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download7553007266926571591bin
+296:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle-settings-api/9.4.0/gradle-settings-api-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download9442513407322514303bin
+302:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-model/32.4.0/lint-model-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download14340036891815142391bin
+303:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/9.4.0/builder-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download7194885402520873830bin
+305:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/manifest-merger/32.4.0/manifest-merger-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download4866485574499057103bin
+306:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/sdklib/32.4.0/sdklib-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download1214953868177252168bin
+307:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/repository/32.4.0/repository-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15251698877404699350bin
+308:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/sdk-common/32.4.0/sdk-common-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download13718575960316947023bin
+309:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-test-api/9.4.0/builder-test-api-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download877464604886295212bin
+310:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aaptcompiler/9.4.0/aaptcompiler-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download7436176307144488695bin
+311:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/ddms/ddmlib/32.4.0/ddmlib-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download16236755213916899779bin
+312:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/bundletool/1.18.3/bundletool-1.18.3.jar to /home/runner/.gradle/.tmp/gradle_download11809291869857416064bin
+313:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2-proto/9.4.0-15978811/aapt2-proto-9.4.0-15978811.jar to /home/runner/.gradle/.tmp/gradle_download17921231755353158236bin
+314:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/crash/32.4.0/crash-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download14130941603397243067bin
+315:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/tracker/32.4.0/tracker-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download4799957682892846265bin
+316:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/shared/32.4.0/shared-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download3052827364294815993bin
+317:Downloading https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-compiler-common/9.4.0/databinding-compiler-common-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download7682651465084311047bin
+318:Downloading https://dl.google.com/dl/android/maven2/androidx/databinding/databinding-common/9.4.0/databinding-common-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download16187882327462990183bin
+319:Downloading https://dl.google.com/dl/android/maven2/com/android/databinding/baseLibrary/9.4.0/baseLibrary-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15491214557792384909bin
+320:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/32.4.0/layoutlib-api-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download12849531835997123337bin
+321:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/lint/lint-typedef-remover/32.4.0/lint-typedef-remover-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download4002654969574828969bin
+322:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/utp/gradle-work-action-api/32.4.0/gradle-work-action-api-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download14508641813946144263bin
+323:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-processor/1.0.0-beta10/jetifier-processor-1.0.0-beta10.jar to /home/runner/.gradle/.tmp/gradle_download14253162232544660558bin
+324:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/builder-model/9.4.0/builder-model-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15544571349038413014bin
+325:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/jetifier/jetifier-core/1.0.0-beta10/jetifier-core-1.0.0-beta10.jar to /home/runner/.gradle/.tmp/gradle_download5827015626849816148bin
+326:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/dvlib/32.4.0/dvlib-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download7022413951855748907bin
+327:Downloading https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-reflect/2.2.10/kotlin-reflect-2.2.10.jar to /home/runner/.gradle/.tmp/gradle_download16000965178550285755bin
+328:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/common/32.4.0/common-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download14182543021140027710bin
+335:Downloading https://plugins.gradle.org/m2/org/apache/commons/commons-compress/1.27.1/commons-compress-1.27.1.jar to /home/runner/.gradle/.tmp/gradle_download13829650236350399855bin
+345:Downloading https://plugins.gradle.org/m2/com/google/crypto/tink/tink/1.7.0/tink-1.7.0.jar to /home/runner/.gradle/.tmp/gradle_download5099337280918111745bin
+346:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/analytics-library/protos/32.4.0/protos-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15779544543071527734bin
+347:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-java-util/3.25.5/protobuf-java-util-3.25.5.jar to /home/runner/.gradle/.tmp/gradle_download10593789605080118539bin
+348:Downloading https://plugins.gradle.org/m2/com/google/protobuf/protobuf-java/3.25.5/protobuf-java-3.25.5.jar to /home/runner/.gradle/.tmp/gradle_download9057817207709441236bin
+350:Downloading https://plugins.gradle.org/m2/com/google/code/gson/gson/2.11.0/gson-2.11.0.jar to /home/runner/.gradle/.tmp/gradle_download4053671486184449385bin
+351:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/apkzlib/9.4.0/apkzlib-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download13436416809759921773bin
+352:Downloading https://plugins.gradle.org/m2/com/google/jimfs/jimfs/1.1/jimfs-1.1.jar to /home/runner/.gradle/.tmp/gradle_download2316452775122868358bin
+354:Downloading https://plugins.gradle.org/m2/com/google/guava/guava/33.4.0-jre/guava-33.4.0-jre.jar to /home/runner/.gradle/.tmp/gradle_download3357513158145520045bin
+356:Downloading https://plugins.gradle.org/m2/com/google/dagger/dagger/2.28.3/dagger-2.28.3.jar to /home/runner/.gradle/.tmp/gradle_download17541211826417800602bin
+362:Downloading https://plugins.gradle.org/m2/org/apache/httpcomponents/httpcore/4.4.16/httpcore-4.4.16.jar to /home/runner/.gradle/.tmp/gradle_download1748551658550313550bin
+364:Downloading https://dl.google.com/dl/android/maven2/com/android/signflinger/9.4.0/signflinger-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15451022562503823252bin
+366:Downloading https://dl.google.com/dl/android/maven2/com/android/zipflinger/9.4.0/zipflinger-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download15255138035775245759bin
+367:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/annotations/32.4.0/annotations-32.4.0.jar to /home/runner/.gradle/.tmp/gradle_download17076593843725916359bin
+370:Downloading https://plugins.gradle.org/m2/com/googlecode/juniversalchardet/juniversalchardet/1.0.3/juniversalchardet-1.0.3.jar to /home/runner/.gradle/.tmp/gradle_download17565896142992281013bin
+373:Downloading https://plugins.gradle.org/m2/com/sun/istack/istack-commons-runtime/3.0.8/istack-commons-runtime-3.0.8.jar to /home/runner/.gradle/.tmp/gradle_download13605789935026461715bin
+376:Downloading https://plugins.gradle.org/m2/com/google/auto/value/auto-value-annotations/1.6.2/auto-value-annotations-1.6.2.jar to /home/runner/.gradle/.tmp/gradle_download9746319855835638340bin
+377:Downloading https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.36.0/error_prone_annotations-2.36.0.jar to /home/runner/.gradle/.tmp/gradle_download3715992277930692832bin
+386:Downloading https://plugins.gradle.org/m2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar to /home/runner/.gradle/.tmp/gradle_download16182225668129151360bin
+387:Downloading https://plugins.gradle.org/m2/com/google/j2objc/j2objc-annotations/3.0.0/j2objc-annotations-3.0.0.jar to /home/runner/.gradle/.tmp/gradle_download1523906460281889415bin
+388:Downloading https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/9.4.0/apksig-9.4.0.jar to /home/runner/.gradle/.tmp/gradle_download8002924497410778511bin
+390:Downloading https://plugins.gradle.org/m2/com/google/flatbuffers/flatbuffers-java/1.12.0/flatbuffers-java-1.12.0.jar to /home/runner/.gradle/.tmp/gradle_download18406987355845664206bin
+393:Downloading https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-native-utils/2.2.10/kotlin-native-utils-2.2.10.jar to /home/runner/.gradle/.tmp/gradle_download12831274033357146345bin
+397:Downloading https://plugins.gradle.org/m2/com/google/guava/failureaccess/1.0.2/failureaccess-1.0.2.jar to /home/runner/.gradle/.tmp/gradle_download8260424039925128515bin
+398:Downloading https://plugins.gradle.org/m2/com/google/guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar to /home/runner/.gradle/.tmp/gradle_download16743437196959783186bin
+510:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.android.tools/dvlib/32.4.0/ddf23cd64ef10c248076fc4d7011c7d8250385cd/dvlib-32.4.0.jar because:
+522:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar because:
+561:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.squareup/javapoet/1.13.0/d6562d385049f35eb50403fa86bb11cce76b866a/javapoet-1.13.0.jar because:
+564:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.crypto.tink/tink/1.7.0/668b57f109d32349b2870448f06ae6f202713edc/tink-1.7.0.jar because:
+567:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java-util/3.25.5/38cc5ce479603e36466feda2a9f1dfdb2210ef00/protobuf-java-util-3.25.5.jar because:
+570:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java/3.25.5/5ae5c9ec39930ae9b5a61b32b93288818ec05ec1/protobuf-java-3.25.5.jar because:
+576:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.11.0/527175ca6d81050b53bdd4c457a6d6e017626b0e/gson-2.11.0.jar because:
+588:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.jimfs/jimfs/1.1/8fbd0579dc68aba6186935cc1bee21d2f3e7ec1c/jimfs-1.1.jar because:
+594:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.4.0-jre/3fcc0a259f724c7de54a6a55ea7e26d3d5c0cac/guava-33.4.0-jre.jar because:
+597:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.dagger/dagger/2.28.3/10d83810ef9e19714116ed518896c90c6606d633/dagger-2.28.3.jar because:
+636:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.googlecode.juniversalchardet/juniversalchardet/1.0.3/cd49678784c46aa8789c060538e0154013bb421b/juniversalchardet-1.0.3.jar because:
+657:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.auto.value/auto-value-annotations/1.6.2/ed193d86e0af90cc2342aedbe73c5d86b03fa09b/auto-value-annotations-1.6.2.jar because:
+660:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.36.0/227d4d4957ccc3dc5761bd897e3a0ee587e750a7/error_prone_annotations-2.36.0.jar because:
+687:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar because:
+690:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/3.0.0/7399e65dd7e9ff3404f4535b2f017093bdb134c7/j2objc-annotations-3.0.0.jar because:
+696:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.flatbuffers/flatbuffers-java/1.12.0/8201cc7b511177a37071249e891f2f2fea4b32e9/flatbuffers-java-1.12.0.jar because:
+711:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-tooling-core/2.2.10/685151c03e638207a3b5045002411fbef78fdeb/kotlin-tooling-core-2.2.10.jar because:
+723:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar because:
+726:Caching disabled for InstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.2/c4a06a64e650562f30b7bf9aaec1bfed43aca12b/failureaccess-1.0.2.jar because:
+939:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/9.6.0/transforms/45f3ffcfbc503021bac050e68a848215/transformed/merge/instrumentation-dependencies.bin because:
+1266:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.android.tools/dvlib/32.4.0/ddf23cd64ef10c248076fc4d7011c7d8250385cd/dvlib-32.4.0.jar because:
+1272:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.android.tools/dvlib/32.4.0/ddf23cd64ef10c248076fc4d7011c7d8250385cd/dvlib-32.4.0.jar because:
+1323:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar because:
+1329:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.9.0/9beade4c1c1569e4f36cbd2c37e02e3e41502601/kotlinx-coroutines-core-jvm-1.9.0.jar because:
+1392:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/9.6.0/transforms/51f136eec1462435030ce69d6543cdc6/transformed/merge/instrumentation-dependencies.bin because:
+1413:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/9.6.0/transforms/c1cd0157fffd68eb678a97b25030751b/transformed/merge/instrumentation-dependencies.bin because:
+1515:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.squareup/javapoet/1.13.0/d6562d385049f35eb50403fa86bb11cce76b866a/javapoet-1.13.0.jar because:
+1533:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java-util/3.25.5/38cc5ce479603e36466feda2a9f1dfdb2210ef00/protobuf-java-util-3.25.5.jar because:
+1536:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.squareup/javapoet/1.13.0/d6562d385049f35eb50403fa86bb11cce76b866a/javapoet-1.13.0.jar because:
+1551:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.crypto.tink/tink/1.7.0/668b57f109d32349b2870448f06ae6f202713edc/tink-1.7.0.jar because:
+1560:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java-util/3.25.5/38cc5ce479603e36466feda2a9f1dfdb2210ef00/protobuf-java-util-3.25.5.jar because:
+1596:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.11.0/527175ca6d81050b53bdd4c457a6d6e017626b0e/gson-2.11.0.jar because:
+1602:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.crypto.tink/tink/1.7.0/668b57f109d32349b2870448f06ae6f202713edc/tink-1.7.0.jar because:
+1608:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.11.0/527175ca6d81050b53bdd4c457a6d6e017626b0e/gson-2.11.0.jar because:
+1614:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java/3.25.5/5ae5c9ec39930ae9b5a61b32b93288818ec05ec1/protobuf-java-3.25.5.jar because:
+1650:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.jimfs/jimfs/1.1/8fbd0579dc68aba6186935cc1bee21d2f3e7ec1c/jimfs-1.1.jar because:
+1671:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.jimfs/jimfs/1.1/8fbd0579dc68aba6186935cc1bee21d2f3e7ec1c/jimfs-1.1.jar because:
+1680:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.4.0-jre/3fcc0a259f724c7de54a6a55ea7e26d3d5c0cac/guava-33.4.0-jre.jar because:
+1695:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.dagger/dagger/2.28.3/10d83810ef9e19714116ed518896c90c6606d633/dagger-2.28.3.jar because:
+1701:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.dagger/dagger/2.28.3/10d83810ef9e19714116ed518896c90c6606d633/dagger-2.28.3.jar because:
+1743:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.protobuf/protobuf-java/3.25.5/5ae5c9ec39930ae9b5a61b32b93288818ec05ec1/protobuf-java-3.25.5.jar because:
+1788:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.4.0-jre/3fcc0a259f724c7de54a6a55ea7e26d3d5c0cac/guava-33.4.0-jre.jar because:
+1881:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.googlecode.juniversalchardet/juniversalchardet/1.0.3/cd49678784c46aa8789c060538e0154013bb421b/juniversalchardet-1.0.3.jar because:
+1887:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.googlecode.juniversalchardet/juniversalchardet/1.0.3/cd49678784c46aa8789c060538e0154013bb421b/juniversalchardet-1.0.3.jar because:
+1977:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.auto.value/auto-value-annotations/1.6.2/ed193d86e0af90cc2342aedbe73c5d86b03fa09b/auto-value-annotations-1.6.2.jar because:
+1983:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.auto.value/auto-value-annotations/1.6.2/ed193d86e0af90cc2342aedbe73c5d86b03fa09b/auto-value-annotations-1.6.2.jar because:
+1995:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.36.0/227d4d4957ccc3dc5761bd897e3a0ee587e750a7/error_prone_annotations-2.36.0.jar because:
+2007:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.errorprone/error_prone_annotations/2.36.0/227d4d4957ccc3dc5761bd897e3a0ee587e750a7/error_prone_annotations-2.36.0.jar because:
+2136:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/3.0.0/7399e65dd7e9ff3404f4535b2f017093bdb134c7/j2objc-annotations-3.0.0.jar because:
+2145:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.j2objc/j2objc-annotations/3.0.0/7399e65dd7e9ff3404f4535b2f017093bdb134c7/j2objc-annotations-3.0.0.jar because:
+2151:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar because:
+2169:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.flatbuffers/flatbuffers-java/1.12.0/8201cc7b511177a37071249e891f2f2fea4b32e9/flatbuffers-java-1.12.0.jar because:
+2172:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.findbugs/jsr305/3.0.2/25ea2e8b0c338a877313bd4672d3fe056ea78f0d/jsr305-3.0.2.jar because:
+2190:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.flatbuffers/flatbuffers-java/1.12.0/8201cc7b511177a37071249e891f2f2fea4b32e9/flatbuffers-java-1.12.0.jar because:
+2241:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-tooling-core/2.2.10/685151c03e638207a3b5045002411fbef78fdeb/kotlin-tooling-core-2.2.10.jar because:
+2250:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-tooling-core/2.2.10/685151c03e638207a3b5045002411fbef78fdeb/kotlin-tooling-core-2.2.10.jar because:
+2292:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.2/c4a06a64e650562f30b7bf9aaec1bfed43aca12b/failureaccess-1.0.2.jar because:
+2304:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.2/c4a06a64e650562f30b7bf9aaec1bfed43aca12b/failureaccess-1.0.2.jar because:
+2310:Caching disabled for MergeInstrumentationAnalysisTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar because:
+2316:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/listenablefuture/9999.0-empty-to-avoid-conflict-with-guava/b421526c5f297295adef1c886e5246c39d4ac629/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar because:
+2373:Caching disabled for ExternalDependencyInstrumentingArtifactTransform: /home/runner/.gradle/caches/9.6.0/transforms/5c2e5e80f0509ee4484e07b403163f1d/transformed/merge/instrumentation-dependencies.bin because:
+2578:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/json/json/20240303/json-20240303.pom]
+2579:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/junit/junit/4.13.2/junit-4.13.2.pom]
+2580:Downloading https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.pom to /home/runner/.gradle/.tmp/gradle_download2992178247434308945bin
+2581:Downloading https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.pom to /home/runner/.gradle/.tmp/gradle_download17918853048285441868bin
+2582:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.pom]
+2583:Downloading https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.pom to /home/runner/.gradle/.tmp/gradle_download10406707697070404857bin
+2584:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/hamcrest/hamcrest-parent/1.3/hamcrest-parent-1.3.pom]
+2585:Downloading https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-parent/1.3/hamcrest-parent-1.3.pom to /home/runner/.gradle/.tmp/gradle_download16550922869080491466bin
+2586:Downloading https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar to /home/runner/.gradle/.tmp/gradle_download4023632780169951649bin
+2587:Downloading https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar to /home/runner/.gradle/.tmp/gradle_download17608054082726959171bin
+2588:Downloading https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar to /home/runner/.gradle/.tmp/gradle_download848598724444467430bin
+2859:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/io/github/vvb2060/ndk/boringssl/20251124/boringssl-20251124.pom]
+2860:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/hidden/compat/4.4.0/compat-4.4.0.pom]
+2861:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.11.0/lifecycle-runtime-compose-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download2267641933196979578bin
+2862:Resource missing. [HTTP HEAD: https://dl.google.com/dl/android/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom]
+2863:Downloading https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.pom to /home/runner/.gradle/.tmp/gradle_download16904681089902340565bin
+2864:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/bouncycastle/bcprov-jdk18on/1.84/bcprov-jdk18on-1.84.pom]
+2865:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.pom]
+2866:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.10.2/kotlinx-coroutines-android-1.10.2.pom]
+2867:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/bouncycastle/bcpkix-jdk18on/1.84/bcpkix-jdk18on-1.84.pom]
+2868:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/lsposed/libcxx/libcxx/29.0.14206865/libcxx-29.0.14206865.pom]
+2869:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/2026.09.00/compose-bom-2026.09.00.pom to /home/runner/.gradle/.tmp/gradle_download9855273131816189444bin
+2870:Downloading https://repo.maven.apache.org/maven2/dev/rikka/hidden/compat/4.4.0/compat-4.4.0.pom to /home/runner/.gradle/.tmp/gradle_download15572132434882626445bin
+2871:Downloading https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/1.13.0/activity-compose-1.13.0.module to /home/runner/.gradle/.tmp/gradle_download8846355765809700091bin
+2872:Found locally available resource with matching checksum: [https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom, /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.2.10/2f34b52588b445a17411fd383cdba240a5f6c4fe/kotlin-stdlib-2.2.10.pom]
+2873:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose/2.11.0/lifecycle-runtime-compose-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download63142571808211064bin
+2874:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.pom to /home/runner/.gradle/.tmp/gradle_download11606237264115874327bin
+2875:Downloading https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.84/bcprov-jdk18on-1.84.pom to /home/runner/.gradle/.tmp/gradle_download3119983205853621528bin
+2876:Downloading https://repo.maven.apache.org/maven2/io/github/vvb2060/ndk/boringssl/20251124/boringssl-20251124.pom to /home/runner/.gradle/.tmp/gradle_download17674346441234724880bin
+2877:Downloading https://repo.maven.apache.org/maven2/org/bouncycastle/bcpkix-jdk18on/1.84/bcpkix-jdk18on-1.84.pom to /home/runner/.gradle/.tmp/gradle_download12705576574967873893bin
+2878:Downloading https://repo.maven.apache.org/maven2/org/lsposed/libcxx/libcxx/29.0.14206865/libcxx-29.0.14206865.pom to /home/runner/.gradle/.tmp/gradle_download18424037124384401704bin
+2879:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.10.2/kotlinx-coroutines-android-1.10.2.pom to /home/runner/.gradle/.tmp/gradle_download3029528698243854446bin
+2880:Downloading https://repo.maven.apache.org/maven2/dev/rikka/hidden/compat/4.4.0/compat-4.4.0.module to /home/runner/.gradle/.tmp/gradle_download11572088259303190748bin
+2881:Found locally available resource with matching checksum: [https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.module, /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.2.10/2011d055243f3ac8845b6b6bba8e4300f1b75602/kotlin-stdlib-2.2.10.module]
+2882:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.module to /home/runner/.gradle/.tmp/gradle_download10524266157239901074bin
+2883:Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/io/github/vvb2060/ndk/boringssl/20251124/boringssl-20251124.module]
+2884:Downloading https://repo.maven.apache.org/maven2/org/lsposed/libcxx/libcxx/29.0.14206865/libcxx-29.0.14206865.module to /home/runner/.gradle/.tmp/gradle_download16232342512764335297bin
+2885:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.10.2/kotlinx-coroutines-bom-1.10.2.pom]
+2886:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.pom]
+2887:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.10.2/kotlinx-coroutines-bom-1.10.2.pom to /home/runner/.gradle/.tmp/gradle_download8825640415043553153bin
+2888:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.pom to /home/runner/.gradle/.tmp/gradle_download1465294962042074377bin
+2889:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.10.2/kotlinx-coroutines-android-1.10.2.module to /home/runner/.gradle/.tmp/gradle_download9099451779116398969bin
+2890:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.module to /home/runner/.gradle/.tmp/gradle_download12925257041432106900bin
+2891:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom]
+2892:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom to /home/runner/.gradle/.tmp/gradle_download8624679989147888802bin
+2893:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.pom]
+2894:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.pom]
+2895:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.pom to /home/runner/.gradle/.tmp/gradle_download14126228988020130728bin
+2896:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.pom to /home/runner/.gradle/.tmp/gradle_download8049551725264119635bin
+2897:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.pom to /home/runner/.gradle/.tmp/gradle_download16596034513616632474bin
+2898:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.module to /home/runner/.gradle/.tmp/gradle_download264649089664883281bin
+2899:Downloading https://repo.maven.apache.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.module to /home/runner/.gradle/.tmp/gradle_download3603143394816930264bin
+2900:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.module to /home/runner/.gradle/.tmp/gradle_download10475302113625891842bin
+2901:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2/kotlinx-coroutines-core-1.10.2.pom]
+2902:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2/kotlinx-coroutines-core-1.10.2.pom to /home/runner/.gradle/.tmp/gradle_download8003232816055468774bin
+2903:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core/1.10.2/kotlinx-coroutines-core-1.10.2.module to /home/runner/.gradle/.tmp/gradle_download6842746279960116215bin
+2904:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation/1.12.1/foundation-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download3366160257285023422bin
+2905:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation/1.12.1/foundation-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download11030664534054924761bin
+2906:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3/1.4.0/material3-1.4.0.pom to /home/runner/.gradle/.tmp/gradle_download14602844160214832256bin
+2907:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3/1.4.0/material3-1.4.0.module to /home/runner/.gradle/.tmp/gradle_download9453722441580130038bin
+2908:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.12.1/ui-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download7512986155286915227bin
+2909:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui/1.12.1/ui-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download13660254557683178138bin
+2910:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.9.4/lifecycle-runtime-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download3090939325725594544bin
+2911:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.9.4/lifecycle-common-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download17152456297929120612bin
+2912:Downloading https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.pom to /home/runner/.gradle/.tmp/gradle_download12444648180141562373bin
+2913:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.9.4/lifecycle-viewmodel-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download11889591262759061797bin
+2914:Downloading https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.2.1/savedstate-1.2.1.pom to /home/runner/.gradle/.tmp/gradle_download16794471963211367864bin
+2915:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.18.0/core-ktx-1.18.0.pom to /home/runner/.gradle/.tmp/gradle_download393916693660978644bin
+2916:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.0/navigationevent-compose-1.0.0.pom to /home/runner/.gradle/.tmp/gradle_download4831555638758128842bin
+2917:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.9.4/lifecycle-runtime-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download2524793330962618786bin
+2918:Downloading https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.13.0/activity-1.13.0.module to /home/runner/.gradle/.tmp/gradle_download2679288439673462637bin
+2919:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.9.4/lifecycle-common-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download9052067024687323563bin
+2920:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.18.0/core-ktx-1.18.0.module to /home/runner/.gradle/.tmp/gradle_download10018425812024169995bin
+2921:Downloading https://dl.google.com/dl/android/maven2/androidx/savedstate/savedstate/1.2.1/savedstate-1.2.1.module to /home/runner/.gradle/.tmp/gradle_download9742623613236816060bin
+2922:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.9.4/lifecycle-viewmodel-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download14538862631722734050bin
+2923:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose/1.0.0/navigationevent-compose-1.0.0.module to /home/runner/.gradle/.tmp/gradle_download18082576461418718590bin
+2924:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.12.1/runtime-saveable-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download1771300254310664169bin
+2925:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.12.1/runtime-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download1453544454181126877bin
+2926:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable/1.12.1/runtime-saveable-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download8615555526368696342bin
+2927:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime/1.12.1/runtime-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download4775528509081042545bin
+2928:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.11.0/lifecycle-runtime-compose-android-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download6547582817566430261bin
+2929:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-compose-android/2.11.0/lifecycle-runtime-compose-android-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download12732551399133812160bin
+2930:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/bouncycastle/bcutil-jdk18on/1.84/bcutil-jdk18on-1.84.pom]
+2931:Downloading https://repo.maven.apache.org/maven2/org/bouncycastle/bcutil-jdk18on/1.84/bcutil-jdk18on-1.84.pom to /home/runner/.gradle/.tmp/gradle_download8761728760464387783bin
+2932:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core/1.16.0/core-1.16.0.pom to /home/runner/.gradle/.tmp/gradle_download4333909377661932073bin
+2933:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/tools/refine/annotation/4.4.0/annotation-4.4.0.pom]
+2934:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/rikkax/parcelablelist/parcelablelist/2.0.1/parcelablelist-2.0.1.pom]
+2935:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/tools/refine/runtime/4.4.0/runtime-4.4.0.pom]
+2936:Downloading https://repo.maven.apache.org/maven2/dev/rikka/tools/refine/annotation/4.4.0/annotation-4.4.0.pom to /home/runner/.gradle/.tmp/gradle_download10051242762586503457bin
+2937:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core/1.16.0/core-1.16.0.module to /home/runner/.gradle/.tmp/gradle_download8859601323704677433bin
+2938:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/dev/rikka/rikkax/buildcompat/buildcompat/34.0.1/buildcompat-34.0.1.pom]
+2939:Downloading https://repo.maven.apache.org/maven2/dev/rikka/rikkax/parcelablelist/parcelablelist/2.0.1/parcelablelist-2.0.1.pom to /home/runner/.gradle/.tmp/gradle_download18251974351477274184bin
+2940:Downloading https://repo.maven.apache.org/maven2/dev/rikka/tools/refine/runtime/4.4.0/runtime-4.4.0.pom to /home/runner/.gradle/.tmp/gradle_download4460246911595648664bin
+2941:Downloading https://repo.maven.apache.org/maven2/dev/rikka/tools/refine/annotation/4.4.0/annotation-4.4.0.module to /home/runner/.gradle/.tmp/gradle_download3744917702761101251bin
+2942:Downloading https://repo.maven.apache.org/maven2/dev/rikka/rikkax/buildcompat/buildcompat/34.0.1/buildcompat-34.0.1.pom to /home/runner/.gradle/.tmp/gradle_download12307958710862902179bin
+2943:Downloading https://repo.maven.apache.org/maven2/dev/rikka/rikkax/parcelablelist/parcelablelist/2.0.1/parcelablelist-2.0.1.module to /home/runner/.gradle/.tmp/gradle_download9179205040571269573bin
+2944:Downloading https://repo.maven.apache.org/maven2/dev/rikka/tools/refine/runtime/4.4.0/runtime-4.4.0.module to /home/runner/.gradle/.tmp/gradle_download4291902077227502196bin
+2945:Downloading https://repo.maven.apache.org/maven2/dev/rikka/rikkax/buildcompat/buildcompat/34.0.1/buildcompat-34.0.1.module to /home/runner/.gradle/.tmp/gradle_download5144892181150892012bin
+2946:Resource missing. [HTTP GET: https://dl.google.com/dl/android/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.pom]
+2947:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.pom to /home/runner/.gradle/.tmp/gradle_download3019402247755110855bin
+2948:Downloading https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.module to /home/runner/.gradle/.tmp/gradle_download7092363571326163714bin
+2949:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download7432804258478647690bin
+2950:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download16688117090027515973bin
+2951:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.4.0/material3-android-1.4.0.pom to /home/runner/.gradle/.tmp/gradle_download5267897985389721163bin
+2952:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.4.0/material3-android-1.4.0.module to /home/runner/.gradle/.tmp/gradle_download7912056203813955798bin
+2953:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.1/ui-android-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download15279570108086013122bin
+2954:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.12.1/ui-android-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download4888535612250369996bin
+2955:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.8.1/annotation-1.8.1.pom to /home/runner/.gradle/.tmp/gradle_download6249870202029304275bin
+2956:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.8.1/annotation-1.8.1.module to /home/runner/.gradle/.tmp/gradle_download6857246178561930105bin
+2957:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.6.1/lifecycle-viewmodel-savedstate-2.6.1.pom to /home/runner/.gradle/.tmp/gradle_download16756212332925583553bin
+2958:Downloading https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.pom to /home/runner/.gradle/.tmp/gradle_download4256518998320953419bin
+2959:Downloading https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.0.0/tracing-1.0.0.pom to /home/runner/.gradle/.tmp/gradle_download10877297899863414775bin
+2960:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.0/navigationevent-1.0.0.pom to /home/runner/.gradle/.tmp/gradle_download5900460501822904542bin
+2961:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.pom to /home/runner/.gradle/.tmp/gradle_download9781116187197819178bin
+2962:Downloading https://dl.google.com/dl/android/maven2/androidx/profileinstaller/profileinstaller/1.4.0/profileinstaller-1.4.0.module to /home/runner/.gradle/.tmp/gradle_download6025594208507384754bin
+2963:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent/1.0.0/navigationevent-1.0.0.module to /home/runner/.gradle/.tmp/gradle_download11724573240114412930bin
+2964:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.6.1/lifecycle-viewmodel-savedstate-2.6.1.module to /home/runner/.gradle/.tmp/gradle_download17556603709374277669bin
+2965:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core-viewtree/1.0.0/core-viewtree-1.0.0.module to /home/runner/.gradle/.tmp/gradle_download1872569970161543400bin
+2966:Downloading https://dl.google.com/dl/android/maven2/androidx/tracing/tracing/1.0.0/tracing-1.0.0.module to /home/runner/.gradle/.tmp/gradle_download9167165854071526851bin
+2967:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core/1.18.0/core-1.18.0.pom to /home/runner/.gradle/.tmp/gradle_download14863517786694812658bin
+2968:Downloading https://dl.google.com/dl/android/maven2/androidx/core/core/1.18.0/core-1.18.0.module to /home/runner/.gradle/.tmp/gradle_download5685825286292955775bin
+2969:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.9.4/lifecycle-common-jvm-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download1503508627831047454bin
+2970:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common-jvm/2.9.4/lifecycle-common-jvm-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download17817765401472469862bin
+2971:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.9.4/lifecycle-runtime-android-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download4959571676786649925bin
+2972:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-android/2.9.4/lifecycle-runtime-android-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download112047831660346566bin
+2973:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.9.4/lifecycle-viewmodel-android-2.9.4.pom to /home/runner/.gradle/.tmp/gradle_download3802473988675458673bin
+2974:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-android/2.9.4/lifecycle-viewmodel-android-2.9.4.module to /home/runner/.gradle/.tmp/gradle_download16416509906826648267bin
+2975:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.0/navigationevent-compose-android-1.0.0.pom to /home/runner/.gradle/.tmp/gradle_download7365568625872190682bin
+2976:Downloading https://dl.google.com/dl/android/maven2/androidx/navigationevent/navigationevent-compose-android/1.0.0/navigationevent-compose-android-1.0.0.module to /home/runner/.gradle/.tmp/gradle_download11203679708177340720bin
+2977:Downloading https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.1.0/core-common-2.1.0.pom to /home/runner/.gradle/.tmp/gradle_download14512775762252109523bin
+2978:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.1/runtime-android-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download2184840466267549627bin
+2979:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-android/1.12.1/runtime-android-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download9831887302820743559bin
+2980:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.1/runtime-saveable-android-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download8568314777802811859bin
+2981:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/runtime/runtime-saveable-android/1.12.1/runtime-saveable-android-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download18320560156464078154bin
+2982:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.9.1/annotation-1.9.1.pom to /home/runner/.gradle/.tmp/gradle_download2881192822705816455bin
+2983:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.9.1/annotation-1.9.1.module to /home/runner/.gradle/.tmp/gradle_download14702700096495081512bin
+2984:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.11.0/lifecycle-runtime-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download10743802177327092521bin
+2985:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime/2.11.0/lifecycle-runtime-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download6833090198873011377bin
+2986:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.11.0/lifecycle-common-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download10123210202383394818bin
+2987:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.11.0/lifecycle-common-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download15337309143249790821bin
+2988:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.11.0/lifecycle-viewmodel-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download3979826464977236025bin
+2989:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel/2.11.0/lifecycle-viewmodel-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download10427241702640032054bin
+2990:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.11.0/lifecycle-viewmodel-savedstate-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download13823721310516258629bin
+2991:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-savedstate/2.11.0/lifecycle-viewmodel-savedstate-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download11911776897002290813bin
+2992:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.11.0/lifecycle-runtime-ktx-2.11.0.pom to /home/runner/.gradle/.tmp/gradle_download815275399247481902bin
+2993:Downloading https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/2.11.0/lifecycle-runtime-ktx-2.11.0.module to /home/runner/.gradle/.tmp/gradle_download13712431924315902197bin
+2994:Resource missing. [HTTP HEAD: https://dl.google.com/dl/android/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom]
+2995:Found locally available resource with matching checksum: [https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom, /home/runner/.gradle/caches/modules-2/files-2.1/org.jetbrains/annotations/23.0.0/deb853be3c9e05ed99fbbf83e49d349d08a6d10e/annotations-23.0.0.pom]
+2996:Downloading https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.5.0/collection-1.5.0.pom to /home/runner/.gradle/.tmp/gradle_download9263580880406050401bin
+2997:Downloading https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.3.0/emoji2-1.3.0.pom to /home/runner/.gradle/.tmp/gradle_download3585571256017630021bin
+2998:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.pom to /home/runner/.gradle/.tmp/gradle_download16247631225807445939bin
+2999:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout/1.12.1/foundation-layout-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download1281820207980971067bin
+3000:Downloading https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.3.0/emoji2-1.3.0.module to /home/runner/.gradle/.tmp/gradle_download16307683302348137860bin
+3001:Downloading https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.1/annotation-experimental-1.4.1.module to /home/runner/.gradle/.tmp/gradle_download15707268614417118326bin
+3002:Downloading https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.5.0/collection-1.5.0.module to /home/runner/.gradle/.tmp/gradle_download11267379522072492023bin
+3003:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout/1.12.1/foundation-layout-1.12.1.module to /home/runner/.gradle/.tmp/gradle_download6735657535058328725bin
+3004:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text/1.12.1/ui-text-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download441706968639296501bin
+3005:Downloading https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util/1.12.1/ui-util-1.12.1.pom to /home/runner/.gradle/.tmp/gradle_download13615848966923510512bin
+=== ERRORS ===
+8748:> Task :app:compileDebugUnitTestKotlin FAILED
+8749:e: file:///home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/MiyousheIntegrationTest.kt:63:72 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+8759:FAILURE: Build failed with an exception.
+8761:* What went wrong:
+8762:Execution failed for task ':app:compileDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+8764:   > Compilation error. See log for more details
+8778:BUILD FAILED in 2m 19s
+=== TAIL ===
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-zh-rTW/values-zh-rTW.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-zh-rTW_values-zh-rTW.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-am/values-am.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-am_values-am.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-es/values-es.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-es_values-es.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-as/values-as.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-as_values-as.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-night-v8/values-night-v8.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-night-v8_values-night-v8.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-pt-rPT/values-pt-rPT.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-pt-rPT_values-pt-rPT.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-nl/values-nl.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-nl_values-nl.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-fi/values-fi.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-fi_values-fi.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-bn/values-bn.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-bn_values-bn.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-en-rGB/values-en-rGB.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-en-rGB_values-en-rGB.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-sl/values-sl.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-sl_values-sl.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-kk/values-kk.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-kk_values-kk.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-or/values-or.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-or_values-or.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-ta/values-ta.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-ta_values-ta.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-cs/values-cs.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-cs_values-cs.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-tl/values-tl.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-tl_values-tl.arsc.flat
+Compiling XML table /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/incremental/release/mergeReleaseResources/merged.dir/values-en-rAU/values-en-rAU.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/values-en-rAU_values-en-rAU.arsc.flat
+Compiling xml file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/xml/feedback_paths.xml to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/xml_feedback_paths.xml.flat
+Compiling file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/drawable-nodpi/brand_logo.webp to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/drawable-nodpi_brand_logo.webp.flat
+Compiling file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/drawable-nodpi/evey_wide.webp to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/drawable-nodpi_evey_wide.webp.flat
+Compiling file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/drawable-nodpi/evernight_logo.webp to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/drawable-nodpi_evernight_logo.webp.flat
+Compiling file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/drawable-nodpi/evernight_wave.webp to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/drawable-nodpi_evernight_wave.webp.flat
+Compiling file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/res/drawable-nodpi/evernight_ok.webp to /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/merged_res/release/mergeReleaseResources/drawable-nodpi_evernight_ok.webp.flat
+
+> Task :app:compileDebugUnitTestKotlin
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+Caching disabled for IdentityTransform: /home/runner/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar because:
+  Build cache is disabled
+  Caching not enabled.
+Caching disabled for IdentityTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar because:
+  Build cache is disabled
+  Caching not enabled.
+Caching disabled for BuildToolsApiClasspathEntrySnapshotTransform: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/compile_and_runtime_r_class_jar/debug/processDebugResources/R.jar because:
+  Build cache is disabled
+Caching disabled for BuildToolsApiClasspathEntrySnapshotTransform: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/compile_app_classes_jar/debug/bundleDebugClassesToCompileJar/classes.jar because:
+  Build cache is disabled
+Caching disabled for BuildToolsApiClasspathEntrySnapshotTransform: /home/runner/.gradle/caches/modules-2/files-2.1/junit/junit/4.13.2/8ac9e16d933b6fb43bc7f576336b8f4d7eb5ba12/junit-4.13.2.jar because:
+  Build cache is disabled
+Caching disabled for BuildToolsApiClasspathEntrySnapshotTransform: /home/runner/.gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/1.3/42a25dc3219429f0e5d060061f71acb49bf010a0/hamcrest-core-1.3.jar because:
+  Build cache is disabled
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+Custom actions are attached to task ':app:compileDebugUnitTestKotlin'.
+Caching disabled for task ':app:compileDebugUnitTestKotlin' because:
+  Build cache is disabled
+Task ':app:compileDebugUnitTestKotlin' is not up-to-date because:
+  No history is available.
+The input changes require a full rebuild for incremental task ':app:compileDebugUnitTestKotlin'.
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/kotlin', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/testDebug/java', not found
+Kotlin source files: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ShizukuManagerTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ShizukuAccessTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/TaskCleanupTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/IssueReportTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/TaskStepsTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/WirelessShellCommandTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/WakeLockRenewalTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/UpdateOssPriorityTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/UpdateHistoryTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/EvernightTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/LogsScreenTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/AdaptiveLayoutTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/UpdatePromptTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/MiyousheResultTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/HomeScreenTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/ApkUpdateDownloadTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/UpdateCheckTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ui/ErrorInfoTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/TapTapCloudClientTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/WirelessPairingCodeTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/MiyousheIntegrationTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ShizukuCompatibilityTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/OplusPermissionMonitoringTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/UsageTelemetryTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/DisplayScaleAbnormalTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/GameExitDiagnosisTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/RunLogTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/adb/KeyingMaterialTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/BatchFeaturesTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ReportServerTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/RedemptionCodesTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/HonorSmartResolutionTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/PerformanceModeTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/RootAccessTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ProcessExitDiagnosticsTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/TaskModelTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/WirelessPairingFailureTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/FeedbackTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/BundledShizukuTest.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/ShizukuPermissionTest.kt
+Java source files: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/java/top/m7a/DeviceProcessFixture.java
+Script source files: 
+Script file extensions: 
+Using Kotlin/JVM incremental compilation
+[KOTLIN] Kotlin compilation 'jdkHome' argument: /usr/lib/jvm/temurin-21-jdk-amd64
+Options for KOTLIN DAEMON: IncrementalCompilationOptions(super=CompilationOptions(compilerMode=INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0, 3], reportSeverity=2, requestedCompilationResults=[0], kotlinScriptExtensions=[]), sourceChanges=org.jetbrains.kotlin.buildtools.api.SourcesChanges$Unknown@6857295c, classpathChanges=NotAvailableForNonIncrementalRun, workingDir=/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileDebugUnitTestKotlin/cacheable, multiModuleICSettings=MultiModuleICSettings(buildHistoryFile=/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileDebugUnitTestKotlin/local-state/build-history.bin, useModuleDetection=true), icFeatures=IncrementalCompilationFeatures(usePreciseJavaTracking=true, withAbiSnapshot=false, preciseCompilationResultsBackup=true, keepIncrementalCompilationCachesInMemory=true, enableUnsafeIncrementalCompilationForMultiplatform=false, enableMonotonousIncrementalCompileSetExpansion=true), outputFiles=[/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileDebugUnitTestKotlin/cacheable, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileDebugUnitTestKotlin/local-state])
+
+> Task :app:generateReleasePythonMiscAssets
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/runtime/bootstrap/17.2.0/bootstrap-17.2.0.pom to /home/runner/.gradle/.tmp/gradle_download11603474572283730659bin
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/runtime/bootstrap/17.2.0/bootstrap-17.2.0-3.14.imy to /home/runner/.gradle/.tmp/gradle_download7342961584444402145bin
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/runtime/chaquopy/17.2.0/chaquopy-17.2.0.pom to /home/runner/.gradle/.tmp/gradle_download13605827800288401176bin
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/runtime/chaquopy/17.2.0/chaquopy-17.2.0-3.14-x86_64.so to /home/runner/.gradle/.tmp/gradle_download17192785155446569877bin
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/runtime/chaquopy/17.2.0/chaquopy-17.2.0-3.14-arm64-v8a.so to /home/runner/.gradle/.tmp/gradle_download1600762945031759126bin
+Downloading https://plugins.gradle.org/m2/com/chaquo/python/target/3.14.8-0/target-3.14.8-0-stdlib-pyc.zip to /home/runner/.gradle/.tmp/gradle_download3070923422312015527bin
+Caching disabled for task ':app:generateReleasePythonMiscAssets' because:
+  Build cache is disabled
+  Caching has not been enabled for the task
+Task ':app:generateReleasePythonMiscAssets' is not up-to-date because:
+  No history is available.
+Resolve mutations for :app:processReleaseResources (Thread[#121,included builds,5,main]) started.
+:app:processReleaseResources (Thread[#121,included builds,5,main]) started.
+
+> Task :app:compileReleaseKotlin
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+Caching disabled for BuildToolsApiClasspathEntrySnapshotTransform: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/compile_r_class_jar/release/generateReleaseRFile/R.jar because:
+  Build cache is disabled
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+Custom actions are attached to task ':app:compileReleaseKotlin'.
+Caching disabled for task ':app:compileReleaseKotlin' because:
+  Build cache is disabled
+Task ':app:compileReleaseKotlin' is not up-to-date because:
+  No history is available.
+The input changes require a full rebuild for incremental task ':app:compileReleaseKotlin'.
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+file or directory '/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/java', not found
+Kotlin source files: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ShizukuAccess.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/TaskController.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/WakeLockRenewal.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ProcessExitDiagnostics.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/SettingsBackup.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/BundledShizuku.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/Feedback.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/MoongazerShizuku.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/WirelessLog.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/LogsScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateApkStore.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/AndroidAppUpdater.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateNotes.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/App.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/StatusScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/AppUpdater.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/SettingsScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/PlanScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/ApkUpdateDownload.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/RunTimelineScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/FeedbackScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Evernight.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/PreflightScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/GuideScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/SingleFramePreview.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Icons.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/HomeScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/GitHubUpdateHistory.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/TasksScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/MiyousheScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/GitHubUpdateReleases.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/AdaptiveLayout.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Pickers.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateVersion.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/AboutScreen.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/MirrorSpeed.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Components.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/FloatingTapHint.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateCheckController.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UpdateHistory.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Texts.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/GitHubUpdateApi.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/EvernightSky.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/GamePreviewCard.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/UnofficialDisclaimer.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/EvernightArtwork.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ui/Theme.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/GamePreviewSource.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/RunTimeline.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/DeviceProcess.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/Preflight.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/RedemptionCodes.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/DeviceAccess.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/MainActivity.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/UpdatePreferences.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/MiyousheRunner.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/TaskRunnerService.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/GameExitDiagnosis.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/GameClient.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/IssueReport.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/DisplayScaleAbnormal.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/RootAccess.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ZakoShizuku.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/OplusPermissionMonitoring.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbMdns.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbClient.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbPairingClient.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbException.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbKey.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbMessage.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/adb/AdbProtocol.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/HonorSmartResolution.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/WirelessPairingService.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/RunLog.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ShizukuManager.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/TaskModel.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/ShizukuCompatibility.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/UsageTelemetry.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/RunCompleteReceiver.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/TaskSteps.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/Json.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/BatteryGuard.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/WirelessSupport.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/kotlin/top/m7a/WirelessPairing.kt, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/release/kotlin/top/m7a/ui/Demo.kt
+Java source files: /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/HoyoGachaFetch.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/HoyoCookie.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/HoyoRecordSync.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/RecordSyncActivity.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/DownloadReceiver.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/ShizukuShell.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/HoyoConfig.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/Inbox.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/MoongazerActivity.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/MgLog.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/main/java/com/example/moongazer/HoyoAutoConfig.java, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/generated/source/buildConfig/release/top/m7a/BuildConfig.java
+Script source files: 
+Script file extensions: 
+Using Kotlin/JVM incremental compilation
+[KOTLIN] Kotlin compilation 'jdkHome' argument: /usr/lib/jvm/temurin-21-jdk-amd64
+Options for KOTLIN DAEMON: IncrementalCompilationOptions(super=CompilationOptions(compilerMode=INCREMENTAL_COMPILER, targetPlatform=JVM, reportCategories=[0, 3], reportSeverity=2, requestedCompilationResults=[0], kotlinScriptExtensions=[]), sourceChanges=org.jetbrains.kotlin.buildtools.api.SourcesChanges$Unknown@6857295c, classpathChanges=NotAvailableForNonIncrementalRun, workingDir=/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileReleaseKotlin/cacheable, multiModuleICSettings=MultiModuleICSettings(buildHistoryFile=/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileReleaseKotlin/local-state/build-history.bin, useModuleDetection=true), icFeatures=IncrementalCompilationFeatures(usePreciseJavaTracking=true, withAbiSnapshot=false, preciseCompilationResultsBackup=true, keepIncrementalCompilationCachesInMemory=true, enableUnsafeIncrementalCompilationForMultiplatform=false, enableMonotonousIncrementalCompileSetExpansion=true), outputFiles=[/home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/built_in_kotlinc/release/compileReleaseKotlin/classes, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileReleaseKotlin/cacheable, /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/kotlin/compileReleaseKotlin/local-state])
+
+Resolve mutations for :app:generateReleasePythonRequirementsAssets (Thread[#122,Execution worker,5,main]) started.
+:app:generateReleasePythonRequirementsAssets (Thread[#122,Execution worker,5,main]) started.
+
+> Task :app:processReleaseResources
+Caching disabled for AarResourcesCompilerTransform: /home/runner/.gradle/caches/9.6.0/transforms/a75319e3930989bfb583368267f3fc10/transformed/parcelablelist-2.0.1-release because:
+  Build cache is disabled
+Caching disabled for LibrarySymbolTableTransform: /home/runner/.gradle/caches/9.6.0/transforms/a75319e3930989bfb583368267f3fc10/transformed/parcelablelist-2.0.1-release because:
+  Build cache is disabled
+  Caching not enabled.
+Caching disabled for task ':app:processReleaseResources' because:
+  Build cache is disabled
+Task ':app:processReleaseResources' is not up-to-date because:
+  No history is available.
+The input changes require a full rebuild for incremental task ':app:processReleaseResources'.
+Aapt output file /home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/build/universal/intermediates/linked_resources_proto_format/release/processReleaseResources/linked-resources-proto-format-release.ap_
+
+> Task :app:generateReleasePythonRequirementsAssets
+Caching disabled for task ':app:generateReleasePythonRequirementsAssets' because:
+  Build cache is disabled
+  Caching has not been enabled for the task
+Task ':app:generateReleasePythonRequirementsAssets' is not up-to-date because:
+  No history is available.
+
+> Task :app:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/app/src/test/kotlin/top/m7a/MiyousheIntegrationTest.kt:63:72 Syntax error: Unexpected tokens (use ';' to separate expressions on the same line).
+Finished executing kotlin compiler using DAEMON strategy
+
+> Task :app:compileReleaseKotlin
+Finished executing kotlin compiler using DAEMON strategy
+AAPT2 aapt2-9.4.0-15978811-linux Daemon #0: shutdown
+Build bd84499b-6b94-4115-8e2e-808141f70849 is closed
+
+[Incubating] Problems report is available at: file:///home/runner/work/March7thAssistant-Android/March7thAssistant-Android/Android/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestKotlin' (registered by plugin 'com.android.internal.application').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 19s
+75 actionable tasks: 75 executed
