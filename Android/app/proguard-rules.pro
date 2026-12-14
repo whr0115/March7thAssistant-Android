@@ -38,3 +38,12 @@
 -keep class top.m7a.adb.AdbPairingClient { *; }
 -keep class top.m7a.adb.AdbKey { *; }
 -keep class top.m7a.adb.AdbMessage { *; }
+
+# 望月祈愿簿：WebView 按 JS 接口名 MgBridge 调回原生，按 Python 桥名调回社区签到。
+-keepclassmembers class com.example.moongazer.MoongazerActivity$Bridge {
+    public *;
+}
+-keep class com.example.moongazer.** { *; }
+-keepclassmembers class top.m7a.MiyousheRunner$Bridge {
+    public *;
+}

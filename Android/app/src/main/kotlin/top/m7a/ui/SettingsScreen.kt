@@ -163,6 +163,14 @@ internal fun SettingsScreen(
                 onClick = { navigator.open(SubPage.PREFLIGHT) },
             )
             RowDivider()
+            SettingRow(
+                tr(R.string.miyoushe_title),
+                icon = M7Icons.Ticket,
+                iconTone = Tone.ACTIVE,
+                summary = tr(R.string.miyoushe_settings_summary),
+                onClick = { navigator.open(SubPage.MIYOUSHE) },
+            )
+            RowDivider()
             val ready = state.permission == PermissionState.READY
             val permission = tr(
                 R.string.settings_permission_summary,
@@ -336,6 +344,13 @@ internal fun SettingsScreen(
                 icon = M7Icons.Shield,
                 summary = tr(R.string.settings_preflight_summary),
                 onClick = { navigator.open(SubPage.PREFLIGHT) },
+            )
+            RowDivider()
+            SettingRow(
+                tr(R.string.miyoushe_title),
+                icon = M7Icons.Ticket,
+                summary = tr(R.string.miyoushe_settings_summary),
+                onClick = { navigator.open(SubPage.MIYOUSHE) },
             )
             RowDivider()
             SettingRow(

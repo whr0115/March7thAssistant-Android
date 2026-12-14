@@ -1070,4 +1070,30 @@
     <!-- ===== 桌面长按快捷方式 ===== -->
     <string name="shortcut_daily">一键日常</string>
     <string name="shortcut_redeem">一键兑换码</string>
+
+    <!-- 米游社：三游戏签到 / 望月祈愿簿 / 战绩 -->
+    <string name="miyoushe_title">米游社</string>
+    <string name="miyoushe_settings_summary">三游戏签到、祈愿簿与战绩，都在一块独立虚拟屏里跑</string>
+    <string name="miyoushe_home_hint">米游社签到、祈愿簿和战绩已经并入小助手，点右边进去看看</string>
+    <string name="miyoushe_home_action">打开</string>
+    <string name="miyoushe_tab_checkin">签到</string>
+    <string name="miyoushe_tab_wish">祈愿簿</string>
+    <string name="miyoushe_tab_record">战绩</string>
+    <string name="miyoushe_checkin_summary">原神「签到福利」、崩铁「签到」、绝区零「签到」逐个走一遍。图标栏可横滑、按钮会挪位置，所以全程靠文字命中，不写死坐标。</string>
+    <string name="miyoushe_checkin_tip">在独立竖屏虚拟屏里模拟点击，手机主屏不受影响；突然弹出的公告会点下方居中的 X 关掉。</string>
+    <string name="miyoushe_checkin_start">一键签到三个板块</string>
+    <string name="miyoushe_record_start">读取三游戏战绩页</string>
+    <string name="miyoushe_record_summary">在签到那一栏右滑就是战绩入口，打开后把页面上读得到的文字整理成卡片；只读页面看得见的内容。</string>
+    <string name="miyoushe_running">正在虚拟屏里操作…</string>
+    <string name="miyoushe_busy_notice">正在跑游戏任务，等这轮结束再来，免得两块虚拟屏打架。</string>
+    <string name="miyoushe_wish_summary">望月 · 手机祈愿簿已并入本 App：UIGF/SRGF 本地解析、三游戏统计、记录站、米游社一键同步和诊断日志都在。</string>
+    <string name="miyoushe_wish_open">打开祈愿簿</string>
+    <string name="miyoushe_wish_open_summary">本地网页，完全离线；UIGF 文件也能从文件管理器直接分享进来</string>
+    <string name="miyoushe_wish_sync">米游社同步与取数</string>
+    <string name="miyoushe_wish_sync_summary">一键同步、自动获取参数、ADB 抓抽卡链接、诊断日志，入口全开</string>
+    <string name="miyoushe_wish_tip">同步链路需要米游社登录态与匹配的签名参数，参数失效时看诊断日志；数据和日志都只留在本机。</string>
+    <string name="miyoushe_result_title">本次结果</string>
+    <string name="miyoushe_log_title">运行日志</string>
+    <string name="miyoushe_ok">完成</string>
+    <string name="miyoushe_skip">跳过</string>
 </resources>

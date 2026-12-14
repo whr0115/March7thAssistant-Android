@@ -166,7 +166,7 @@ internal enum class Tab(val label: Int, val icon: ImageVector) {
     SETTINGS(R.string.tab_settings, M7Icons.Settings),
 }
 
-internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE }
+internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE, MIYOUSHE }
 
 /** 调试构建用模拟数据预览界面时的输入，见 debug 源集的 demoFrom。 */
 internal class Demo(
@@ -320,7 +320,7 @@ internal fun App(
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .adaptiveWidth(layout.maxWidthDp)
+                            .then(if (currentPage == SubPage.MIYOUSHE) Modifier else Modifier.adaptiveWidth(layout.maxWidthDp))
                             .fillMaxWidth()
                     ) {
                 pages.SaveableStateProvider(currentPage?.name ?: currentTab.name) {
@@ -342,6 +342,7 @@ internal fun App(
                         SubPage.PREFLIGHT -> PreflightScreen(state, device, actions, navigator)
                         SubPage.ABOUT -> AboutScreen(actions, navigator)
                         SubPage.TIMELINE -> RunTimelineScreen(lastRun, navigator)
+                        SubPage.MIYOUSHE -> MiyousheScreen(navigator, state.busy)
                         null -> when (currentTab) {
                             Tab.HOME -> HomeScreen(
                                 state, latestTaskLog, actions, navigator, appearance,

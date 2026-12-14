@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 望月祈愿簿：接收系统下载完成广播、借 Shizuku shell 借权。 -->
+    <uses-permission android:name="android.permission.ACCESS_DOWNLOAD_MANAGER" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API" />
 
     <queries>
         <package android:name="frb.axeron.manager" />
@@ -25,6 +28,7 @@
         <package android:name="com.miHoYo.hkrpg.bilibili" />
         <package android:name="com.HoYoverse.hkrpgoversea" />
         <package android:name="com.oplus.games" />
+        <package android:name="com.mihoyo.hyperion" />
         <package android:name="com.coloros.gamespace" />
         <package android:name="com.heytap.gamespace" />
     </queries>
@@ -72,6 +76,46 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <!-- 望月 · 手机祈愿簿：本地 UIGF 解析 / 米游社同步 / 记录站，全部并入本 App。 -->
+        <activity
+            android:name="com.example.moongazer.MoongazerActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:host="*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="com.example.moongazer.RecordSyncActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <receiver
+            android:name="com.example.moongazer.DownloadReceiver"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
         <receiver
             android:name=".RunCompleteReceiver"
             android:exported="false" />

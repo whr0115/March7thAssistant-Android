@@ -356,6 +356,12 @@ internal fun HomeScreen(
                 actionLabel = tr(R.string.home_preflight_action),
                 onAction = { navigator.open(SubPage.PREFLIGHT) },
             )
+            Notice(
+                tr(R.string.miyoushe_home_hint),
+                tone = Tone.NEUTRAL,
+                actionLabel = tr(R.string.miyoushe_home_action),
+                onAction = { navigator.open(SubPage.MIYOUSHE) },
+            )
             if (state.busy && state.game == GameState.MANUAL_LOGIN) {
                 Notice(tr(R.string.home_manual_login_notice), tone = Tone.WARNING, icon = M7Icons.Warning)
             }

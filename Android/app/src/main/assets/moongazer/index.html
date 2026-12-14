@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1117">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="星历">
+<meta name="format-detection" content="telephone=no">
+<title>星历</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="logo">🌙</div>
+  <div class="quote-box" id="quoteBox" title="点一下可查看这句话的出处">
+    <h1 id="quoteText">愿此行，终抵群星。</h1>
+    <p class="sub" id="quoteFrom">崩坏：星穹铁道</p>
+  </div>
+  <div class="badge" id="badge">未导入</div>
+</header>
+
+<div class="install-bar" id="installBar">
+  <span>加到桌面，像 App 一样打开</span>
+  <button class="btn small primary" id="btnInstall">安装</button>
+</div>
+
+<!-- 从取数页接住文件后的提示 -->
+<div class="back-bar" id="backBar">
+  <span>👋 接住啦？也可手动选 JSON / 粘贴导入</span>
+  <button class="btn small primary" id="backImport">去导入</button>
+</div>
+
+<!-- ============ 概览 ============ -->
+<main class="page active" id="page-home">
+  <div id="homeEmpty">
+    <div class="card drop">
+      <span class="moon">🌙</span>
+      <h2>把祈愿记录装进手机</h2>
+      <p>启动直接进记录站，导出后自动接住返回<br>所有计算都在本机完成</p>
+      <button class="btn primary wide" id="btnGoFXQHome">🌐 前往记录站取数</button>
+      <button class="btn wide" data-goto="me" style="margin-top:9px">手动导入 JSON</button>
+      <div class="tiny" style="margin-top:12px">米家三件套：原神 / 星穹铁道 / 绝区零<br>支持 v2.2 / v3.0 / v4.x、UIGF nap 分区、SRGF、多 UID</div>
+    </div>
+    <div class="card">
+      <p class="card-title">怎么用</p>
+      <div class="tiny">
+        1 · 冷启动自动进入 APK 内嵌的记录站（也可点上面按钮）<br>
+        2 · 扫码或链接导入 → 导出 UIGF JSON（文件，不是链接）<br>
+        3 · 导出被直接拦下，不落下载目录，自动回本页渲染<br>
+        4 · 导入页另有米游社一键（选游戏）与 ADB 取数；星铁仍可用记录站<br>
+        5 · 按返回键可随时回祈愿簿；装到桌面后首次加载过，断网也能看<br>
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn small" id="btnDemoHome">载入演示数据</button>
+        <button class="btn small" data-goto="me">导入说明</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="homeData" style="display:none">
+    <div class="chips" id="groupChips"></div>
+    <div class="hero">
+      <div class="cap">当前账号总抽数</div>
+      <div class="big" id="hTotal">0<small>抽</small></div>
+      <div class="cap" id="hRange" style="margin-top:6px"></div>
+      <div class="rank-row">
+        <div><b class="r5" id="h5">0</b><span>五星 · <i id="h5r">0%</i></span></div>
+        <div><b class="r4" id="h4">0</b><span>四星 · <i id="h4r">0%</i></span></div>
+        <div><b class="r3" id="h3">0</b><span>三星</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">米家三件套</div>
+    <div class="grid three" id="gameCoverage"></div>
+
+    <div class="grid">
+      <div class="stat gold"><div class="k">平均出五星</div><div class="v" id="hAvg5">—<small> 抽</small></div></div>
+      <div class="stat purple"><div class="k">综合运气</div><div class="v" id="hLuck">—</div></div>
+      <div class="stat blue"><div class="k">最非的一次</div><div class="v" id="hMax">—<small> 抽</small></div></div>
+      <div class="stat green"><div class="k">限定池当前垫数</div><div class="v" id="hPity">—<small> 抽</small></div></div>
+    </div>
+
+    <div class="section-title">最近五星</div>
+    <div class="card tight" id="recent5"></div>
+
+    <div class="section-title">按月份</div>
+    <div class="card tight" id="months"></div>
+
+    <div class="card tight" style="margin-top:12px">
+      <div class="tiny">
+        「综合运气」只是拿平均抽数和角色池约 62 抽的期望值做比较，纯娱乐。<br>
+        时间按导出文件里的字符串原样展示，不做时区换算。
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ============ 卡池 ============ -->
+<main class="page" id="page-pools">
+  <div id="poolsEmpty" class="empty"><span class="m">🗂</span>还没有数据<br><button class="btn small" data-goto="me" style="margin-top:14px">去导入</button></div>
+  <div id="poolList"></div>
+  <div class="card tight" id="upCard" style="display:none">
+    <p class="card-title">UP 命中（手填，仅判最近一次五星）</p>
+    <label class="field" style="margin-top:0">本期 UP 五星名称</label>
+    <input type="text" id="upName" placeholder="例如：玛薇卡 / 流萤，留空不判断">
+    <div id="upResult" class="tiny" style="margin-top:10px"></div>
+    <div class="tiny" style="margin-top:8px">只按名称匹配最近一次五星，跨版本卡池请自己判断；不会联网查卡池。</div>
+  </div>
+</main>
+
+<!-- ============ 记录 ============ -->
+<main class="page" id="page-records">
+  <div id="recEmpty" class="empty"><span class="m">📜</span>还没有数据<br><button class="btn small" data-goto="me" style="margin-top:14px">去导入</button></div>
+  <div id="recWrap" style="display:none">
+    <div class="btn-row" style="margin-bottom:12px">
+      <button class="btn small" id="recAll">全部</button>
+      <button class="btn small" id="rec5">只看五星</button>
+      <button class="btn small" id="rec4">只看四星</button>
+    </div>
+    <div class="card tight" id="recList"></div>
+    <button class="btn wide small" id="recMore" style="margin-top:12px;display:none">加载更多</button>
+  </div>
+</main>
+
+<!-- ============ 导入 / 设置 ============ -->
+<main class="page" id="page-me">
+
+  <!-- 两步流程：把外部取数页与本页串起来 -->
+  <div class="card flow">
+    <p class="card-title">启动即取数，接住即返回</p>
+    <div class="step">
+      <div class="step-n">1</div>
+      <div class="step-b">
+        <b>冷启动直接进记录站</b>
+        <div class="tiny">APK 一打开就是内嵌取数页 → 扫码 / 链接导入 → 导出 UIGF JSON 文件</div>
+        <button class="btn small primary" id="btnGoFXQ" style="margin-top:9px">🌐 前往记录站取数</button>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">2</div>
+      <div class="step-b">
+        <b>接住后自动回到本页</b>
+        <div class="tiny">导出的文件被内嵌页直接拦下，不落下载目录；自动返回并渲染统计。也能从下载通知、文件管理器「分享 → 星历」递进来。</div>
+      </div>
+    </div>
+    <div class="warn">⚠️ 祈愿查询链接含授权信息，别复制回传、别发人。我们要的是导出的 <b>JSON 文件</b>，不是那条链接。</div>
+    <div class="tiny" style="margin-top:8px">按系统返回键可随时从取数页回祈愿簿；取数页加载失败也会自动回本页。</div>
+  </div>
+
+  <div class="card" id="gameGuide">
+    <p class="card-title">米家三件套 · 取数路径</p>
+    <div class="tiny" style="line-height:1.85">
+      <b>① 记录站（最简单，不用 ADB、不用米游社参数）</b>：原神 / 星穹铁道在记录站扫码或链接导入 → 导出 UIGF JSON → APK 直接接住并渲染。这条一直留着。<br><br>
+      <b>② 米游社一键（不装 Shizuku 也能用）</b>：登录米游社后按游戏取数 ——<br>
+      · <b>原神</b>：stoken 换 authkey → 官方 getGachaLog 拉全量明细<br>
+      · <b>绝区零</b>：战绩接口拉 <b>1/2/3/5/102/103 六频道</b>明细<br>
+      · <b>星穹铁道</b>：官方接口只给五星 / 垫抽 / 池统计汇总，<b>没有每抽明细</b>，stoken 换出的 authkey 也不适用 → 仍请用记录站或 ADB<br>
+      <span id="syncWrap" style="display:none;margin-top:10px">
+        <button class="btn small primary" id="btnRecordSync">📡 米游社一键同步（选游戏）</button>
+      </span>
+      <b>③ ADB / Shizuku</b>：借 logcat 抓游戏自己生成的 authkey，三游戏都能拉全量明细，不需要米游社 Cookie / DS 参数。<br><br>
+      兜底：也可在电脑用导出工具生成 UIGF v4 JSON，传到手机后从下方「选择 JSON 文件」或系统「分享 → 星历」递进来。<br>
+      接进来后按各频道规则分开统计：独家 / 常驻 <b>90 抽</b>，音擎 / 邦布 <b>80 抽</b>，互不共用保底。
+    </div>
+    <div class="warn" style="margin-top:10px">⚠️ 米游社路线要登录态与 DS 签名参数，这些随米游社客户端版本变化。HoYoGet 当年停更后失效的就是这一层，不是被专门封杀；参数失效时同步页会明确报错，点「自动获取参数」即可，不必重编译 APK。</div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">导入记录</p>
+    <div class="btn-row">
+      <button class="btn primary" id="btnPick">📁 选择 JSON 文件</button>
+      <button class="btn" id="btnPaste">📋 粘贴文本</button>
+    </div>
+    <!-- MIUI 的文件选择器常忽略 accept，这里放宽到 */* ，再自行校验后缀 -->
+    <input type="file" id="fileInput" accept="*/*" style="display:none">
+    <div class="tiny" style="margin-top:12px">
+      支持 UIGF v2.0~v2.3 / v3.0 / v4.0~v4.2、SRGF v1.0，也吃裸记录数组。<br>
+      MIUI 14 若点「选择文件」没反应，把 JSON 用文本编辑器打开、全选复制，用「粘贴文本」更稳。<br>
+      重复导入会按记录 id 自动合并去重，不会算出双份抽数。
+    </div>
+  </div>
+
+  <div class="card" id="pasteCard" style="display:none">
+    <p class="card-title">粘贴 JSON</p>
+    <textarea id="pasteBox" placeholder='把 JSON 全文粘贴到这里，例如 {"info":...,"list":[...]}'></textarea>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn primary small" id="btnParsePaste">解析并导入</button>
+      <button class="btn small" id="btnPasteCancel">收起</button>
+    </div>
+  </div>
+
+  <div class="card" id="dataCard" style="display:none">
+    <p class="card-title">本机数据</p>
+    <div class="kv-list" id="dataInfo"></div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn small" id="btnExport">⬇ 导出 UIGF v4</button>
+      <button class="btn small" id="btnReload">重新导入</button>
+    </div>
+    <div class="hr"></div>
+    <button class="btn small danger wide" id="btnClear">清空本机记录</button>
+  </div>
+
+  <div class="card">
+    <p class="card-title">外观与安装</p>
+    <label class="field" style="margin-top:0">主题</label>
+    <select id="themeSel">
+      <option value="auto">跟随系统（推荐）</option>
+      <option value="dark">始终深色</option>
+      <option value="light">始终浅色</option>
+    </select>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn small" id="btnHowInstall">📲 装到桌面</button>
+      <button class="btn small" id="btnDemo">载入演示数据</button>
+    </div>
+    <div class="tiny" style="margin-top:12px" id="swStatus"></div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">关于</p>
+    <div class="tiny">
+      独立编写的米家三件套（原神 / 星穹铁道 / 绝区零）抽卡记录查看器。<br>
+      不读游戏缓存、不抓 authKey；抽卡记录只存在本机，不上传、不经过第三方服务器。<br>
+      Android 12 / MIUI 14 优先适配；单文件版可直接用文件管理器打开。
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">赞助与致谢</p>
+    <div class="tiny">
+      顶栏句子由 <b>一言（hitokoto.cn）</b> 提供，感谢其长期维护的公益语句接口。<br>
+      取数能力由 <b>非小酋（feixiaoqiu.com）</b> 提供，感谢其长期维护的查询与导出服务。<br>
+      想支持原站，请前往其官网查看赞助方式；本工具与对方无隶属关系，只在本地查看 UIGF 记录。<br><br>
+      应用内统一称其为「记录站」，原名仅在此处保留。
+    </div>
+  </div>
+</main>
+
+<nav class="tabbar">
+  <button class="on" data-tab="home"><span class="ic">🌙</span>概览</button>
+  <button data-tab="pools"><span class="ic">🎴</span>卡池</button>
+  <button data-tab="records"><span class="ic">📜</span>记录</button>
+  <button data-tab="me"><span class="ic">⚙️</span>导入</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="sheet-mask" id="sheetMask">
+  <div class="sheet" id="sheet">
+    <div class="handle"></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
