@@ -44,11 +44,35 @@ import java.net.URL
 import java.security.MessageDigest
 import kotlin.random.Random
 
+private const val ROLE_URL = "https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie"
+
+/** 每家战绩端点的请求方式不一样，写错方法或路径会直接 404。 */
+internal enum class RecordDs { DS1, DS2, NONE }
+
 /** 战绩走米游社官方接口的结构化数据，画成「角色 + 武器」图卡，不再抄页面上的一串数字。 */
-internal enum class RecordGame(val label: String, val biz: String, val roleUrl: String, val detailPath: String) {
-    GENSHIN("原神", "hk4e_cn", "https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie", "game_record/app/genshin/api/characters"),
-    STARRAIL("崩坏：星穹铁道", "hkrpg_cn", "https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie", "game_record/app/hkrpg/api/avatar/info"),
-    ZZZ("绝区零", "nap_cn", "https://api-takumi.mihoyo.com/binding/api/getUserGameRolesByCookie", "event/game_record_zzz/api/zzz/avatars"),
+internal enum class RecordGame(
+    val label: String, val biz: String, val detailUrl: String,
+    val method: String, val ds: RecordDs,
+) {
+    // 原神角色列表是 POST /character（单数），body 里 character_ids 传空数组即拿全部角色。
+    GENSHIN("原神", "hk4e_cn",
+        "https://api-takumi-record.mihoyo.com/game_record/app/genshin/api/character", "POST", RecordDs.DS2),
+    STARRAIL("崩坏：星穹铁道", "hkrpg_cn",
+        "https://api-takumi-record.mihoyo.com/game_record/app/hkrpg/api/avatar/info", "GET", RecordDs.DS2),
+    // 绝区零战绩角色走养成计算器的活动接口，参数是 uid / region，且不需要 DS；旧的 /zzz/avatars 已下线。
+    ZZZ("绝区零", "nap_cn",
+        "https://api-takumi.mihoyo.com/event/nap_cultivate_tool/user/avatar_basic_list", "GET", RecordDs.NONE),
+    ;
+
+    val roleUrl: String get() = ROLE_URL
+}
+
+/** 拼出详情请求的 URL 与 POST body；绝区零的参数名与另外两家不同。 */
+internal fun recordRequest(game: RecordGame, uid: String, region: String): Pair<String, String> = when (game) {
+    RecordGame.GENSHIN -> game.detailUrl to
+        """{"character_ids":[],"role_id":"$uid","server":"$region"}"""
+    RecordGame.STARRAIL -> "${game.detailUrl}?role_id=$uid&server=$region" to ""
+    RecordGame.ZZZ -> "${game.detailUrl}?uid=$uid&region=$region" to ""
 }
 
 internal data class RecordAvatar(
@@ -63,8 +87,6 @@ internal data class RecordView(
     val nickname: String = "",
     val avatars: List<RecordAvatar> = emptyList(),
 )
-
-private const val RECORD_BASE = "https://api-takumi-record.mihoyo.com/"
 
 @Composable
 internal fun RecordScreen() {
@@ -168,46 +190,55 @@ internal fun sortedQuery(raw: String?): String = (raw ?: "").split('&')
     .sortedBy { it.first }
     .joinToString("&") { it.second }
 
-internal fun ds2(salt: String, query: String): String {
+internal fun ds2(salt: String, query: String, body: String = ""): String {
     val t = System.currentTimeMillis() / 1000
     var r = Random.nextInt(100000, 200000)
     if (r == 100000) r = 642367
-    return "$t,$r," + md5("salt=$salt&t=$t&r=$r&b=&q=$query")
+    return "$t,$r," + md5("salt=$salt&t=$t&r=$r&b=$body&q=$query")
 }
 
 private class RecordHttpException(val code: Int, val response: String) : IOException("HTTP $code：${response.take(160)}")
 
-private fun get(
-    context: Context, url: String, cookie: String, salt: String, version: String, fp: String,
+/** 一个请求函数覆盖：角色查询（DS1）、战绩 GET/POST（DS2）、绝区零活动接口（无 DS）。 */
+private fun request(
+    context: Context, url: String, method: String, body: String, dsMode: RecordDs,
+    cookie: String, salt: String, version: String, fp: String,
     recordSalt: String = RECORD_DS2_SALT,
 ): JSONObject {
     val c = URL(url).openConnection() as HttpURLConnection
-    c.requestMethod = "GET"
+    c.requestMethod = method
     c.connectTimeout = 10000
     c.readTimeout = 15000
-    val isRecord = url.startsWith(RECORD_BASE)
     c.setRequestProperty("Cookie", cookie)
     c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 miHoYoBBS/$version")
     c.setRequestProperty("x-rpc-client_type", "5")
     c.setRequestProperty("x-rpc-app_version", version)
     c.setRequestProperty("x-rpc-device_fp", fp)
-    c.setRequestProperty("x-rpc-device_id", md5(fp.ifEmpty { packageKey(context) }))
+    c.setRequestProperty("x-rpc-device_id", md5(fp.ifEmpty { context.packageName }))
     c.setRequestProperty("x-rpc-language", "zh-cn")
     c.setRequestProperty("X-Requested-With", "com.mihoyo.hyperion")
-    c.setRequestProperty("DS", if (isRecord) ds2(recordSalt, sortedQuery(URI(url).rawQuery)) else ds(salt))
-    c.setRequestProperty("Referer", "https://webstatic.mihoyo.com/")
-    c.setRequestProperty("Origin", "https://webstatic.mihoyo.com")
+    val dsValue = when (dsMode) {
+        RecordDs.DS1 -> ds(salt)
+        RecordDs.DS2 -> ds2(recordSalt, sortedQuery(URI(url).rawQuery), body)
+        RecordDs.NONE -> null
+    }
+    if (dsValue != null) c.setRequestProperty("DS", dsValue)
+    c.setRequestProperty("Referer", if (dsMode == RecordDs.NONE) "https://act.mihoyo.com/" else "https://webstatic.mihoyo.com/")
+    c.setRequestProperty("Origin", if (dsMode == RecordDs.NONE) "https://act.mihoyo.com" else "https://webstatic.mihoyo.com")
+    if (method == "POST") {
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json")
+    }
     try {
+        if (method == "POST") c.outputStream.use { it.write(body.toByteArray()) }
         val code = c.responseCode
-        val body = (if (code in 200..299) c.inputStream else c.errorStream)
+        val response = (if (code in 200..299) c.inputStream else c.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) throw RecordHttpException(code, body)
-        return runCatching { JSONObject(body) }
-            .getOrElse { throw RecordHttpException(code, body.take(200)) }
+        if (code !in 200..299) throw RecordHttpException(code, response)
+        return runCatching { JSONObject(response) }
+            .getOrElse { throw RecordHttpException(code, response.take(200)) }
     } finally { c.disconnect() }
 }
-
-private fun packageKey(context: Context): String = context.packageName
 
 private fun loadRecord(context: Context, game: RecordGame): RecordView {
     val p = context.getSharedPreferences("hoyo-config", Context.MODE_PRIVATE)
@@ -219,7 +250,8 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
         return RecordView(message = context.getString(R.string.record_need_login))
     }
     return try {
-        val roles = get(context, "${game.roleUrl}?game_biz=${game.biz}", cookie, salt, version, fp)
+        val roles = request(context, "${game.roleUrl}?game_biz=${game.biz}", "GET", "",
+            RecordDs.DS1, cookie, salt, version, fp)
         if (roles.optInt("retcode", -1) != 0) {
             return RecordView(message = "米游社返回 retcode=${roles.optInt("retcode", -1)}：${roles.optString("message")}")
         }
@@ -229,17 +261,21 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
         val region = role?.optString("region", "") ?: ""
         val nickname = role?.optString("nickname", "") ?: ""
         if (uid.isEmpty()) return RecordView(message = context.getString(R.string.record_no_role))
-        val query = if (region.isEmpty()) "role_id=$uid" else "role_id=$uid&server=$region"
-        val detailUrl = RECORD_BASE + game.detailPath + "?" + query
+        val (detailUrl, detailBody) = recordRequest(game, uid, region)
         // DS2 盐跨版本稳定，但官方轮换过一次；内置主盐被拒时自动换备用盐再试一次。
+        // 绝区零活动接口不发 DS，只试一次。
         val configuredSalt = p.getString("record_salt", "")?.takeIf { it.isNotBlank() }
-        val salts = if (configuredSalt != null) listOf(configuredSalt)
-        else listOf(RECORD_DS2_SALT, RECORD_DS2_SALT_BACKUP)
+        val salts = when {
+            game.ds != RecordDs.DS2 -> listOf(RECORD_DS2_SALT)
+            configuredSalt != null -> listOf(configuredSalt)
+            else -> listOf(RECORD_DS2_SALT, RECORD_DS2_SALT_BACKUP)
+        }
         var detail: JSONObject? = null
         var failure: String? = null
         for (candidate in salts) {
             try {
-                val d = get(context, detailUrl, cookie, salt, version, fp, candidate)
+                val d = request(context, detailUrl, game.method, detailBody, game.ds,
+                    cookie, salt, version, fp, candidate)
                 val code = d.optInt("retcode", -1)
                 if (code == 0) { detail = d; break }
                 failure = recordRetcodeMessage(code, d.optString("message"))
@@ -262,9 +298,17 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
 /** 把官方 retcode 翻成能照着做的提示，不再把一串 URL 甩给用户。 */
 internal fun recordRetcodeMessage(code: Int, message: String): String = when (code) {
     -10001, -10003 -> "战绩接口 DS 签名被拒（retcode=$code）：米游社版本或签名盐可能已轮换，去「登录 / 取数」重新自动获取参数"
-    1034, 10041 -> "米游社触发了验证码 / 风控（retcode=$code）：需要设备指纹或重新登录取数"
+    1034, 10035, 10041 -> "米游社触发了官方验证码 / 风控（retcode=$code）：请先在米游社 App 里打开一次该游戏的战绩页完成验证，或去「登录 / 取数」重新取数；这不是签名问题"
     10001, -100, -111 -> "登录态已失效（retcode=$code）：去「登录 / 取数」重新登录米游社"
     else -> "战绩接口 retcode=$code：${message.ifBlank { "请求未完成" }}"
+}
+
+/** 绝区零的稀有度是 S/A/B 字符串，另外两家是数字星级。 */
+internal fun rarityOf(o: JSONObject): Int = when (o.optString("rarity", "").uppercase()) {
+    "S" -> 5
+    "A" -> 4
+    "B" -> 3
+    else -> o.optInt("rarity", o.optInt("rank", 0))
 }
 
 /** 三家接口字段名不一样，统一抽成图卡数据；认不出的字段留空，不把原始数字堆给用户。 */
@@ -277,15 +321,25 @@ internal fun parseAvatars(root: JSONObject): List<RecordAvatar> {
     val out = mutableListOf<RecordAvatar>()
     for (array in arrays) {
         for (i in 0 until array.length()) {
-            val o = array.optJSONObject(i) ?: continue
+            val entry = array.optJSONObject(i) ?: continue
+            // 绝区零 avatar_basic_list 的每一项是 {avatar:{...}, unlocked:true, ...}
+            if (entry.has("unlocked") && !entry.optBoolean("unlocked", false)) continue
+            val o = entry.optJSONObject("avatar") ?: entry
             val weapon = o.optJSONObject("weapon") ?: o.optJSONObject("equipment")
-            val name = o.optString("name", "").ifEmpty { o.optString("avatar_name", "") }
+            val name = o.optString("name", "")
+                .ifEmpty { o.optString("avatar_name", "") }
+                .ifEmpty { o.optString("name_mi18n", "") }
+                .ifEmpty { o.optString("full_name_mi18n", "") }
             if (name.isEmpty()) continue
+            val icon = o.optString("icon", "")
+                .ifEmpty { o.optString("image", "") }
+                .ifEmpty { o.optString("hollow_icon_path", "") }
+                .ifEmpty { o.optString("group_icon_path", "") }
             out += RecordAvatar(
                 name = name,
                 level = o.optString("level", "?"),
-                rarity = o.optInt("rarity", o.optInt("rank", 0)),
-                icon = o.optString("icon", "").ifEmpty { o.optString("image", "") },
+                rarity = rarityOf(o),
+                icon = icon,
                 weapon = weapon?.optString("name", "") ?: "",
                 weaponIcon = weapon?.optString("icon", "") ?: "",
             )

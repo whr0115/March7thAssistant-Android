@@ -1,8 +1,10 @@
 package top.m7a.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONObject
 import java.security.MessageDigest
 
 class RecordDs2Test {
@@ -28,17 +30,78 @@ class RecordDs2Test {
     }
 
     @Test
-    fun ds1IsOnlyUsedForRoleQueryNotRecordApi() {
+    fun ds2SignsThePostBodyForGenshin() {
+        val body = """{"character_ids":[],"role_id":"343016974","server":"cn_gf01"}"""
+        val (t, r, check) = ds2(RECORD_DS2_SALT, "", body).split(",")
+        assertEquals(md5("salt=${RECORD_DS2_SALT}&t=$t&r=$r&b=$body&q="), check)
+    }
+
+    @Test
+    fun endpointsMatchOfficialMethodPathAndParameters() {
+        // 原神是 POST /character（单数），旧版用 GET /characters 会 404
+        assertEquals("POST", RecordGame.GENSHIN.method)
+        assertTrue(RecordGame.GENSHIN.detailUrl.endsWith("/game_record/app/genshin/api/character"))
+        assertFalse(RecordGame.GENSHIN.detailUrl.endsWith("/characters"))
+        assertEquals(RecordDs.DS2, RecordGame.GENSHIN.ds)
+
+        val (genshinUrl, genshinBody) = recordRequest(RecordGame.GENSHIN, "343016974", "cn_gf01")
+        assertEquals(RecordGame.GENSHIN.detailUrl, genshinUrl)
+        assertEquals("""{"character_ids":[],"role_id":"343016974","server":"cn_gf01"}""", genshinBody)
+
+        // 崩铁是 GET，参数 role_id / server
+        assertEquals("GET", RecordGame.STARRAIL.method)
+        assertEquals(RecordDs.DS2, RecordGame.STARRAIL.ds)
+        val (hsrUrl, hsrBody) = recordRequest(RecordGame.STARRAIL, "171888293", "prod_gf_cn")
+        assertTrue(hsrUrl.endsWith("?role_id=171888293&server=prod_gf_cn"))
+        assertEquals("", hsrBody)
+
+        // 绝区零走养成计算器活动接口，参数 uid / region，且不需要 DS
+        assertEquals("GET", RecordGame.ZZZ.method)
+        assertEquals(RecordDs.NONE, RecordGame.ZZZ.ds)
+        assertTrue(RecordGame.ZZZ.detailUrl.endsWith("/event/nap_cultivate_tool/user/avatar_basic_list"))
+        val (zzzUrl, _) = recordRequest(RecordGame.ZZZ, "48090787", "prod_gf_cn")
+        assertTrue(zzzUrl.endsWith("?uid=48090787&region=prod_gf_cn"))
+    }
+
+    @Test
+    fun dsModeIsChosenPerEndpoint() {
         val screen = java.io.File("src/main/kotlin/top/m7a/ui/RecordScreen.kt").readText()
-        assertTrue("战绩接口没走 DS2", screen.contains("if (isRecord) ds2("))
-        assertTrue("角色接口没留 DS1", screen.contains("else ds(salt)"))
+        assertTrue(screen.contains("RecordDs.DS1 -> ds(salt)"))
+        assertTrue(screen.contains("RecordDs.DS2 -> ds2(recordSalt, sortedQuery(URI(url).rawQuery), body)"))
+        assertTrue(screen.contains("RecordDs.NONE -> null"))
+        assertTrue(screen.contains("if (method == \"POST\")"))
         assertTrue("主盐没内置", screen.contains("xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs"))
         assertTrue("备用盐没内置", screen.contains("t0qEgfub6cvueAPgR5m9aQWWVciEer7v"))
     }
 
     @Test
+    fun zzzNestedAvatarListBecomesCards() {
+        val root = JSONObject("""{"data":{"list":[
+            {"unlocked":true,"avatar":{"id":1171,"level":60,"name_mi18n":"星见雅","rarity":"S","hollow_icon_path":"https://x/y.png"}},
+            {"unlocked":false,"avatar":{"id":1011,"level":1,"name_mi18n":"不该出现","rarity":"A"}}
+        ]}}""")
+        val cards = parseAvatars(root)
+        assertEquals(1, cards.size)
+        assertEquals("星见雅", cards[0].name)
+        assertEquals(5, cards[0].rarity)
+        assertEquals("60", cards[0].level)
+        assertEquals("https://x/y.png", cards[0].icon)
+    }
+
+    @Test
+    fun rarityAcceptsBothNumericAndLetterGrades() {
+        assertEquals(5, rarityOf(JSONObject("""{"rarity":"S"}""")))
+        assertEquals(4, rarityOf(JSONObject("""{"rarity":"A"}""")))
+        assertEquals(3, rarityOf(JSONObject("""{"rarity":"B"}""")))
+        assertEquals(4, rarityOf(JSONObject("""{"rarity":4}""")))
+        assertEquals(0, rarityOf(JSONObject("{}")))
+    }
+
+    @Test
     fun retcodesBecomeActionableHints() {
         assertTrue(recordRetcodeMessage(-10001, "invalid request").contains("DS 签名被拒"))
+        assertTrue(recordRetcodeMessage(10035, "请求未完成").contains("风控"))
+        assertTrue(recordRetcodeMessage(10035, "请求未完成").contains("米游社 App"))
         assertTrue(recordRetcodeMessage(1034, "").contains("验证码"))
         assertTrue(recordRetcodeMessage(10001, "Please login").contains("登录态已失效"))
         assertTrue(recordRetcodeMessage(1008, "用户信息不匹配").contains("1008"))
