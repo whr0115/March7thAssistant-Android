@@ -495,12 +495,16 @@ public class RecordSyncActivity extends Activity {
             return;
         }
         etCookie.setText(cookie);
-        if (etFp.getText().toString().trim().isEmpty()) {
-            String fp = HoyoCookie.deviceFp(cookie);
-            if (!fp.isEmpty()) etFp.setText(fp);
+        // DEVICEFP 每次登录都会换，旧值留着会让养成计算器接口直接判登录失效。
+        String fp = HoyoCookie.deviceFp(cookie);
+        if (!fp.isEmpty() && !fp.equals(etFp.getText().toString().trim())) {
+            etFp.setText(fp);
+            MgLog.i(this, "COOKIE", "已从登录态更新 device_fp（DEVICEFP 发生变化）");
         }
         saveConfig();
-        setStatus("登录态已存到本机：" + HoyoCookie.describe(cookie), 0xFF6FD6A8);
+        setStatus("登录态已存到本机：" + HoyoCookie.describe(cookie)
+                + (fp.isEmpty() ? "（这份 Cookie 没有 DEVICEFP）" : " · device_fp 已同步")
+                + "；建议再点一次「自动获取参数」实测 salt", 0xFF6FD6A8);
         toast("登录态已读取并存到本机，关掉整页也不会丢");
     }
 

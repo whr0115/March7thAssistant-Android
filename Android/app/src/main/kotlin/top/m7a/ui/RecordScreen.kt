@@ -199,6 +199,14 @@ internal fun ds2(salt: String, query: String, body: String = ""): String {
 
 private class RecordHttpException(val code: Int, val response: String) : IOException("HTTP $code：${response.take(160)}")
 
+/** 配置里的 device_fp 可能是空的（自动取数跑在登录之前），直接从 Cookie 的 DEVICEFP 兜底。 */
+internal fun deviceFpFromCookie(cookie: String): String = cookie.split(';')
+    .map { it.trim() }
+    .firstOrNull { it.lowercase().startsWith("devicefp=") }
+    ?.substringAfter('=').orEmpty()
+
+private const val ZZZ_ACT_PAGE = "https://act.mihoyo.com/zzz/gt/character-builder-h/index.html"
+
 /** 一个请求函数覆盖：角色查询（DS1）、战绩 GET/POST（DS2）、绝区零活动接口（无 DS）。 */
 private fun request(
     context: Context, url: String, method: String, body: String, dsMode: RecordDs,
@@ -209,13 +217,15 @@ private fun request(
     c.requestMethod = method
     c.connectTimeout = 10000
     c.readTimeout = 15000
+    val effectiveFp = fp.ifEmpty { deviceFpFromCookie(cookie) }
     c.setRequestProperty("Cookie", cookie)
     c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36 miHoYoBBS/$version")
     c.setRequestProperty("x-rpc-client_type", "5")
     c.setRequestProperty("x-rpc-app_version", version)
-    c.setRequestProperty("x-rpc-device_fp", fp)
-    c.setRequestProperty("x-rpc-device_id", md5(fp.ifEmpty { context.packageName }))
+    c.setRequestProperty("x-rpc-device_fp", effectiveFp)
+    c.setRequestProperty("x-rpc-device_id", md5(effectiveFp.ifEmpty { context.packageName }))
     c.setRequestProperty("x-rpc-language", "zh-cn")
+    c.setRequestProperty("Accept", "application/json, text/plain, */*")
     c.setRequestProperty("X-Requested-With", "com.mihoyo.hyperion")
     val dsValue = when (dsMode) {
         RecordDs.DS1 -> ds(salt)
@@ -223,7 +233,8 @@ private fun request(
         RecordDs.NONE -> null
     }
     if (dsValue != null) c.setRequestProperty("DS", dsValue)
-    c.setRequestProperty("Referer", if (dsMode == RecordDs.NONE) "https://act.mihoyo.com/" else "https://webstatic.mihoyo.com/")
+    // 绝区零养成计算器接口认活动页来源，写根域会被判登录失效。
+    c.setRequestProperty("Referer", if (dsMode == RecordDs.NONE) ZZZ_ACT_PAGE else "https://webstatic.mihoyo.com/")
     c.setRequestProperty("Origin", if (dsMode == RecordDs.NONE) "https://act.mihoyo.com" else "https://webstatic.mihoyo.com")
     if (method == "POST") {
         c.doOutput = true
@@ -278,7 +289,7 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
                     cookie, salt, version, fp, candidate)
                 val code = d.optInt("retcode", -1)
                 if (code == 0) { detail = d; break }
-                failure = recordRetcodeMessage(code, d.optString("message"))
+                failure = recordRetcodeMessage(code, d.optString("message"), game)
                 if (code != -10001 && code != -10003) break
             } catch (error: RecordHttpException) {
                 failure = "战绩接口 HTTP ${error.code}：${error.response.take(160)}"
@@ -296,10 +307,17 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
 }
 
 /** 把官方 retcode 翻成能照着做的提示，不再把一串 URL 甩给用户。 */
-internal fun recordRetcodeMessage(code: Int, message: String): String = when (code) {
-    -10001, -10003 -> "战绩接口 DS 签名被拒（retcode=$code）：米游社版本或签名盐可能已轮换，去「登录 / 取数」重新自动获取参数"
-    1034, 10035, 10041 -> "米游社触发了官方验证码 / 风控（retcode=$code）：请先在米游社 App 里打开一次该游戏的战绩页完成验证，或去「登录 / 取数」重新取数；这不是签名问题"
-    10001, -100, -111 -> "登录态已失效（retcode=$code）：去「登录 / 取数」重新登录米游社"
+internal fun recordRetcodeMessage(code: Int, message: String, game: RecordGame? = null): String = when {
+    code == -10001 || code == -10003 ->
+        "战绩接口 DS 签名被拒（retcode=$code）：米游社版本或签名盐可能已轮换，去「登录 / 取数」重新自动获取参数"
+    code == 1034 || code == 10035 || code == 10041 ->
+        "米游社触发了官方验证码 / 风控（retcode=$code）：请先在米游社 App 里打开一次该游戏的战绩页完成验证，或去「登录 / 取数」重新取数；这不是签名问题"
+    code == -1 && game == RecordGame.GENSHIN ->
+        "原神战绩接口 retcode=-1：当前只有 Web v2 登录态（缺 stoken），原神官方接口不认。去「登录 / 取数」抓抽卡链接取全量记录，或换含 stoken 的完整登录态"
+    code == 10001 || code == -100 || code == -111 -> when (game) {
+        RecordGame.ZZZ -> "绝区零战绩活动接口判定登录失效（retcode=$code）：Web 登录态可能已过期，且该接口要求活动页设备指纹。去「登录 / 取数」重新登录整页 → 点「读取登录态并关闭」→ 再点「自动获取参数」把 DEVICEFP 填进 device_fp"
+        else -> "登录态已失效（retcode=$code）：去「登录 / 取数」重新登录米游社"
+    }
     else -> "战绩接口 retcode=$code：${message.ifBlank { "请求未完成" }}"
 }
 

@@ -106,4 +106,43 @@ class RecordDs2Test {
         assertTrue(recordRetcodeMessage(10001, "Please login").contains("登录态已失效"))
         assertTrue(recordRetcodeMessage(1008, "用户信息不匹配").contains("1008"))
     }
+
+    @Test
+    fun deviceFpIsRecoveredFromCookieWhenConfigIsEmpty() {
+        val cookie = "_MHYUUID=abc; DEVICEFP=38d7f5e9a1b; cookie_token_v2=xyz; ltoken_v2=qq"
+        assertEquals("38d7f5e9a1b", deviceFpFromCookie(cookie))
+        assertEquals("", deviceFpFromCookie("cookie_token_v2=xyz; ltoken_v2=qq"))
+        assertEquals("", deviceFpFromCookie(""))
+    }
+
+    @Test
+    fun zzzLoginFailurePointsAtActivityPageFingerprint() {
+        val hint = recordRetcodeMessage(-100, "登录失效，请重新登录", RecordGame.ZZZ)
+        assertTrue(hint.contains("活动页设备指纹"))
+        assertTrue(hint.contains("自动获取参数"))
+    }
+
+    @Test
+    fun genshinParamErrorExplainsMissingStoken() {
+        val hint = recordRetcodeMessage(-1, "请求未完成", RecordGame.GENSHIN)
+        assertTrue(hint.contains("stoken"))
+        assertTrue(hint.contains("抓抽卡链接"))
+    }
+
+    @Test
+    fun zzzRequestUsesOfficialActivityPageAsReferer() {
+        val screen = java.io.File("src/main/kotlin/top/m7a/ui/RecordScreen.kt").readText()
+        assertTrue(screen.contains("act.mihoyo.com/zzz/gt/character-builder-h/index.html"))
+        assertTrue(screen.contains("deviceFpFromCookie(cookie)"))
+    }
+
+    @Test
+    fun autoConfigRereadsCookieBeforeSaving() {
+        val auto = java.io.File("src/main/java/com/example/moongazer/HoyoAutoConfig.java").readText()
+        val idx = auto.indexOf("private void finish(")
+        assertTrue(idx > 0)
+        assertTrue(auto.indexOf("readCookieAndFp();", idx) < auto.indexOf("HoyoConfig.save", idx))
+        val act = java.io.File("src/main/java/com/example/moongazer/RecordSyncActivity.java").readText()
+        assertTrue(act.contains("已从登录态更新 device_fp"))
+    }
 }

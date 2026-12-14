@@ -130,6 +130,9 @@ final class HoyoAutoConfig {
     }
 
     private void finish(String note, List<String> problems) {
+        // 扫 APK 要 30 秒以上，登录常在这期间才完成；落盘前再读一次，
+        // 否则会把「登录前的空 fp / 空 cookie」写回配置，战绩接口随后一律报登录失效。
+        readCookieAndFp();
         String saved = HoyoConfig.salt(ctx);
         String salt = candidates.isEmpty()
                 ? (HoyoConfig.looksLikeSalt(saved) ? saved : "") : candidates.get(0);
