@@ -83,7 +83,16 @@ jobs:
         working-directory: Android
         env:
           APK_VERSION_CODE: ${{ inputs.version-code || 0 }}
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
         run: |
+          # 固定发行签名：AGP 的 debug signingConfig 默认读 $HOME/.android/debug.keystore。
+          # 不注入时每台 runner 会随机生成一份，覆盖安装就报签名不一致；这里统一用私有备份里那份。
+          : "${ANDROID_RELEASE_KEYSTORE_BASE64:?缺少固定签名密钥}"
+          : "${ANDROID_RELEASE_CERT_SHA256:?缺少发行证书 SHA-256}"
+          mkdir -p "$HOME/.android"
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
           cc -Wall -Wextra -Werror -pthread app/src/test/native/launcher_contract.c -o "$RUNNER_TEMP/m7a-launcher-test"
           "$RUNNER_TEMP/m7a-launcher-test"
           cc -Wall -Wextra -Werror -pthread app/src/test/native/service_files_test.c -o "$RUNNER_TEMP/m7a-service-files-test"
@@ -117,6 +126,20 @@ jobs:
             sleep "$delay"
             refresh=(--refresh-dependencies)
           done
+
+          # 出包后核对签名证书，防止密钥配错或 AGP 回退到随机 debug key。
+          debug_apk=app/build/universal/outputs/apk/debug/app-debug.apk
+          if [[ "$APK_VERSION_CODE" == '0' || "$APK_VERSION_CODE" == '1' ]] && [[ -f "$debug_apk" ]]; then
+            tools="${{ steps.sdk.outputs.tools }}"
+            certs=$(java -jar "$tools/lib/apksigner.jar" verify --print-certs "$debug_apk" |
+              sed -nE 's/^(Signer #[0-9]+ |V[0-9.]+ Signer(:| #[0-9]+:) )certificate SHA-256 digest: ([0-9a-f]{64})\r?$/\3/p' | sort -u)
+            expected=$(printf '%s' "$ANDROID_RELEASE_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+            if [[ "$certs" != "$expected" ]]; then
+              echo "::error::APK 签名证书与固定发行证书不匹配：得到 $certs，期望 $expected"
+              exit 1
+            fi
+            echo "固定发行签名已校验：$certs"
+          fi
 
       - name: Upload CI packages
         if: ${{ !inputs.version-code }}
