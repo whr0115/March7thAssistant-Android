@@ -30,9 +30,9 @@ final class MgLog {
 
     private static File f(Context c) { return new File(c.getFilesDir(), FILE); }
 
-    static void i(Context c, String tag, String msg) { write(c, "I", tag, msg); }
-    static void w(Context c, String tag, String msg) { write(c, "W", tag, msg); }
-    static void e(Context c, String tag, String msg) { write(c, "E", tag, msg); }
+    public static void i(Context c, String tag, String msg) { write(c, "I", tag, msg); }
+    public static void w(Context c, String tag, String msg) { write(c, "W", tag, msg); }
+    public static void e(Context c, String tag, String msg) { write(c, "E", tag, msg); }
 
     private static synchronized void write(Context c, String lv, String tag, String msg) {
         if (c == null) return;
