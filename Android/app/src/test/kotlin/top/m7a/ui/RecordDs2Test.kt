@@ -145,4 +145,60 @@ class RecordDs2Test {
         val act = java.io.File("src/main/java/com/example/moongazer/RecordSyncActivity.java").readText()
         assertTrue(act.contains("已从登录态更新 device_fp"))
     }
+
+    @Test
+    fun verificationEndpointsAndChallengeContext() {
+        assertTrue(CREATE_VERIFICATION_URL.endsWith("/game_record/app/card/wapi/createVerification?is_high=true"))
+        assertTrue(VERIFY_VERIFICATION_URL.endsWith("/game_record/app/card/wapi/verifyVerification"))
+        // 官方头名拼错成 chellange，写对无效
+        assertEquals("x-rpc-chellange", CHALLENGE_HEADER)
+        assertTrue(isRiskCode(1034) && isRiskCode(10035) && isRiskCode(10041))
+        assertFalse(isRiskCode(-10001))
+        val act = java.io.File("src/main/kotlin/top/m7a/ui/RecordVerificationActivity.kt").readText()
+        assertTrue(act.contains("x-rpc-challenge_path"))
+        assertTrue(act.contains("x-rpc-challenge_trace"))
+        assertTrue(act.contains("geetest_challenge") && act.contains("geetest_validate") && act.contains("geetest_seccode"))
+        assertTrue(act.contains("CHALLENGE_HEADER to token"))
+        assertTrue(act.contains("RecordRisk.replay"))
+    }
+
+    @Test
+    fun riskHintNeverAsksUserToOpenMiyousheApp() {
+        val hint = recordRetcodeMessage(10035, "请求未完成")
+        assertTrue(hint.contains("程序自己接极验"))
+        assertFalse(hint.contains("先在米游社 App"))
+    }
+
+    @Test
+    fun ds2CredentialsAreVersionMatchedAndNotMixedWithInstalledClient() {
+        assertEquals("2.75.1", RECORD_APP_VERSION)
+        assertEquals("xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs", RECORD_DS2_SALT)
+        val screen = java.io.File("src/main/kotlin/top/m7a/ui/RecordScreen.kt").readText()
+        assertTrue(screen.contains("RECORD_APP_VERSION, fp, candidate, headers"))
+        assertTrue(screen.contains("RecordDs.DS1, cookie, salt, installedVersion, fp"))
+        assertTrue(screen.contains("RecordRisk.pending = RecordPending"))
+        assertTrue(screen.contains("needsVerification = true"))
+    }
+
+    @Test
+    fun autoConfigVerifiesSaltOnlyAfterLoginStateIsReady() {
+        val auto = java.io.File("src/main/java/com/example/moongazer/HoyoAutoConfig.java").readText()
+        val finish = auto.indexOf("private void finish(")
+        assertTrue(finish > 0)
+        assertTrue(auto.indexOf("readCookieAndFp();", finish) < auto.indexOf("verifySalt();", finish))
+        assertTrue(auto.indexOf("verifySalt();", finish) < auto.indexOf("HoyoConfig.save", finish))
+        assertTrue(auto.contains("落盘前实测="))
+        // 实测请求与真实请求同一套设备上下文
+        assertTrue(auto.contains("x-rpc-device_id"))
+        assertTrue(auto.contains("x-rpc-language"))
+    }
+
+    @Test
+    fun verificationPageIsBundledAndRegistered() {
+        val html = java.io.File("src/main/assets/record_verify.html").readText()
+        assertTrue(html.contains("static.geetest.com/static/tools/gt.js"))
+        assertTrue(html.contains("M7ABridge.onVerify"))
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains(".ui.RecordVerificationActivity"))
+    }
 }

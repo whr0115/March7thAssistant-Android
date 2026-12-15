@@ -20,6 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.security.MessageDigest;
 
 /**
  * 通过 Shizuku 的 shell 身份，把同步页上原本要手填的参数自动取出来。
@@ -103,22 +104,9 @@ final class HoyoAutoConfig {
                 return;
             }
 
-            // 有登录态就逐个实测，挑出真的能过签名的那个
-            if (hasLoginCookie(cookie)) {
-                step = "实测验证候选 salt";
-                p("用真实请求验证 " + candidates.size() + " 个候选…");
-                String hit = verifySalt();
-                MgLog.i(ctx, "AUTO", "实测结果=" + (hit == null ? "无候选通过" : "通过"));
-                candidates.clear();
-                if (hit != null) candidates.add(hit);   // 只留实测通过的，绝不把误判候选写进配置
-                finish(hit != null ? "已实测验证 salt ✅"
-                        : "没实测出可用 salt，已清空候选（不会拿类名当盐）。"
-                        + "确认米游社登录态里有 stoken、版本与 salt 对应；"
-                        + "或直接走「📡 抓抽卡链接取全量记录」，那条不需要 salt。", problems);
-            } else {
-                // 没登录态就没法实测，先给候选但明确标注未验证
-                finish("已填入候选 salt（未实测）：登录米游社并读取登录态后再点一次自动获取。", problems);
-            }
+            // 实测统一放到 finish()：扫 APK 这半分钟里用户常才登录完，
+            // 只有落盘前那一瞬的 (cookie, app_version, device_fp) 才是同一套上下文。
+            finish("", problems);
         } catch (Throwable t) {
             String m = t.getMessage() == null ? t.toString() : t.getMessage();
             MgLog.e(ctx, "AUTO", "异常 step=" + step + " " + m);
@@ -133,9 +121,27 @@ final class HoyoAutoConfig {
         // 扫 APK 要 30 秒以上，登录常在这期间才完成；落盘前再读一次，
         // 否则会把「登录前的空 fp / 空 cookie」写回配置，战绩接口随后一律报登录失效。
         readCookieAndFp();
+        // 关键：salt 实测必须在登录态 / 指纹 / 版本都到齐之后，且用同一时刻的值。
+        // 以前在扫描结束就实测（那时 Cookie 还是空的），把首个候选 IZPg… 当"已填"落盘，
+        // 版本号却是真实客户端版本，三者不同源，请求就不像米游社 → 触发风控。
+        String verified = null;
+        if (!candidates.isEmpty() && HoyoCookie.hasLoginToken(cookie)) {
+            p("登录态就绪，实测候选 salt…");
+            verified = verifySalt();
+            MgLog.i(ctx, "AUTO", "落盘前实测=" + (verified == null ? "无候选通过" : "通过"));
+            if (verified != null) { candidates.clear(); candidates.add(verified); }
+            else candidates.clear();
+            note = verified != null
+                    ? "已用当前登录态、当前 device_fp 与 app_version 实测通过 salt ✅"
+                    : "候选 salt 全部实测未通过，已清空（不会拿类名或未验证候选当盐）。"
+                    + "确认米游社已登录、版本与 salt 对应；或直接走「📡 抓抽卡链接取全量记录」。";
+        } else if (!candidates.isEmpty()) {
+            candidates.clear();
+            note = "还没读到米游社登录态，本次不写入未实测的 salt。先点「🌐 登录米游社（整页）」→"
+                    + "「读取登录态并关闭」，再点一次「② 自动获取参数」实测并落盘。";
+        }
         String saved = HoyoConfig.salt(ctx);
-        String salt = candidates.isEmpty()
-                ? (HoyoConfig.looksLikeSalt(saved) ? saved : "") : candidates.get(0);
+        String salt = fallbackSalt(saved, verified);
         if (version.isEmpty()) version = HoyoConfig.appVersion(ctx);
         if (fp.isEmpty()) fp = HoyoConfig.deviceFp(ctx);
         if (!HoyoCookie.hasLoginToken(cookie)) cookie = HoyoConfig.cookie(ctx);
@@ -151,6 +157,14 @@ final class HoyoAutoConfig {
         if (!problems.isEmpty()) summary += "\n\n各步提示：\n· " + String.join("\n· ", problems);
         if (!miss.isEmpty()) summary += "\n\n仍缺：\n" + miss.trim();
         cb.onDone(summary, salt, version, fp, cookie);
+    }
+
+    /** 没登录态就别动旧配置；有登录态但候选全没实测通过，就把不靠谱的 salt 清掉。 */
+    private String fallbackSalt(String saved, String verified) {
+        if (!candidates.isEmpty()) return candidates.get(0);
+        if (verified != null) return verified;
+        if (HoyoCookie.hasLoginToken(cookie)) return "";
+        return HoyoConfig.looksLikeSalt(saved) ? saved : "";
     }
 
     /** 从 WebView 登录态里拿 Cookie 全串，并抽 DEVICEFP 当 x-rpc-device_fp */
@@ -260,6 +274,15 @@ final class HoyoAutoConfig {
         }
     }
 
+    private static String md5Hex(String s) {
+        try {
+            byte[] d = MessageDigest.getInstance("MD5").digest(s.getBytes("UTF-8"));
+            StringBuilder h = new StringBuilder();
+            for (byte b : d) h.append(String.format("%02x", b & 0xff));
+            return h.toString();
+        } catch (Exception e) { return ""; }
+    }
+
     private static int score(String s) {
         // 含数字的略靠前（部分版本 salt 带数字），但形态判据已挡掉类名/哈希
         return s.matches(".*[0-9].*") ? 1 : 0;
@@ -299,10 +322,19 @@ final class HoyoAutoConfig {
         c.setRequestProperty("Cookie", HoyoCookie.effective(cookie));
         c.setRequestProperty("x-rpc-app_version", version);
         c.setRequestProperty("x-rpc-client_type", String.valueOf(HoyoConfig.CLIENT_TYPE));
-        if (!fp.isEmpty()) c.setRequestProperty("x-rpc-device_fp", fp);
+        // 实测 salt 也必须用同一套设备上下文：DEVICEFP 与由它派生的 device_id 一起发，
+        // 否则实测过了、真正打战绩接口时却因指纹不一致重新触发风控。
+        if (!fp.isEmpty()) {
+            c.setRequestProperty("x-rpc-device_fp", fp);
+            c.setRequestProperty("x-rpc-device_id", md5Hex(fp));
+        }
+        c.setRequestProperty("x-rpc-language", "zh-cn");
+        c.setRequestProperty("Accept", "application/json, text/plain, */*");
+        c.setRequestProperty("X-Requested-With", HoyoConfig.MYS_PACKAGE);
         long t = System.currentTimeMillis() / 1000;
         c.setRequestProperty("DS", HoyoRecordSync.ds(salt, t, String.valueOf(100000 + (t * 31) % 100000)));
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 "
+                + "Chrome/120 Mobile Safari/537.36 miHoYoBBS/" + version);
         c.setRequestProperty("Referer", "https://webstatic.mihoyo.com/");
         try {
             BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));

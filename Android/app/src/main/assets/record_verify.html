@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>米游社战绩验证</title>
+<script src="https://static.geetest.com/static/tools/gt.js"></script>
+<style>
+  body { margin:0; padding:18px; font-family:-apple-system,system-ui,sans-serif; background:#fff; color:#333; }
+  #msg { font-size:14px; line-height:1.6; margin-bottom:16px; }
+  #captcha { width:100%; }
+</style>
+</head>
+<body>
+<div id="msg">正在等待官方验证挑战…</div>
+<div id="captcha"></div>
+<script>
+function showMsg(s){ document.getElementById('msg').textContent = s; }
+function initCaptcha(gt, challenge) {
+  if (typeof initGeetest !== 'function') {
+    showMsg('极验组件没加载到（gt.js 被网络拦了）。检查网络后返回战绩页重试。');
+    return;
+  }
+  initGeetest({
+    gt: gt,
+    challenge: challenge,
+    new_captcha: true,
+    offline: false,
+    product: 'popup',
+    width: '100%',
+    lang: 'zh-cn'
+  }, function (obj) {
+    obj.appendTo('#captcha');
+    obj.onReady(function(){ showMsg('请点下方按钮完成滑块验证，之后由程序自动重发战绩请求。'); });
+    obj.onSuccess(function(){
+      var r = obj.getValidate();
+      showMsg('验证成功，正在提交并重发原请求…');
+      M7ABridge.onVerify(r.geetest_challenge, r.geetest_validate, r.geetest_seccode);
+    });
+    obj.onError(function(){ showMsg('极验组件加载出错，检查网络后返回重试。'); });
+    obj.onClose(function(){ showMsg('验证被关闭，可再点按钮重新验证。'); });
+  });
+}
+</script>
+</body>
+</html>

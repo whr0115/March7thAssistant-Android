@@ -86,14 +86,46 @@ internal data class RecordView(
     val uid: String = "",
     val nickname: String = "",
     val avatars: List<RecordAvatar> = emptyList(),
+    val needsVerification: Boolean = false,
 )
+
+/** 触发风控时把「原请求」完整留下来，验证成功后用同一上下文重发。 */
+internal data class RecordPending(
+    val url: String, val method: String, val body: String, val ds: RecordDs,
+    val cookie: String, val salt: String, val version: String, val fp: String,
+    val recordSalt: String, val traceId: String, val path: String, val game: RecordGame,
+    val uid: String, val nickname: String,
+)
+
+internal data class RecordReplay(val json: String, val uid: String, val nickname: String)
+
+internal object RecordRisk {
+    @Volatile var pending: RecordPending? = null
+    @Volatile var challengeToken: String? = null
+    @Volatile var replay: RecordReplay? = null
+    fun clear() { pending = null; challengeToken = null; replay = null }
+}
+
+internal const val CREATE_VERIFICATION_URL =
+    "https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/createVerification?is_high=true"
+internal const val VERIFY_VERIFICATION_URL =
+    "https://api-takumi-record.mihoyo.com/game_record/app/card/wapi/verifyVerification"
+/** 官方挑战令牌的请求头就是拼错的 chellange，写对了反而无效。 */
+internal const val CHALLENGE_HEADER = "x-rpc-chellange"
+internal fun isRiskCode(code: Int) = code == 1034 || code == 10035 || code == 10041
+
+internal data class RecordResponse(val json: JSONObject, val traceId: String, val path: String)
 
 @Composable
 internal fun RecordScreen() {
     val context = LocalContext.current
     var game by remember { mutableStateOf(RecordGame.GENSHIN) }
+    var reload by remember { mutableStateOf(0) }
     var view by remember { mutableStateOf(RecordView()) }
-    LaunchedEffect(game) {
+    val verifyLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { reload++ }
+    LaunchedEffect(game, reload) {
         view = RecordView(loading = true)
         view = withContext(Dispatchers.IO) { loadRecord(context.applicationContext, game) }
     }
@@ -120,6 +152,11 @@ internal fun RecordScreen() {
             }
             if (view.message.isNotEmpty()) {
                 Notice(view.message, tone = if (view.avatars.isEmpty()) Tone.WARNING else Tone.NEUTRAL, icon = M7Icons.Warning)
+            }
+            if (view.needsVerification) {
+                OutlinedButton(onClick = {
+                    verifyLauncher.launch(Intent(context, RecordVerificationActivity::class.java))
+                }) { Text("完成验证（程序自动重发）") }
             }
             for (avatar in view.avatars) RecordCard(avatar)
             Spacer(Modifier.height(24.dp))
@@ -208,11 +245,12 @@ internal fun deviceFpFromCookie(cookie: String): String = cookie.split(';')
 private const val ZZZ_ACT_PAGE = "https://act.mihoyo.com/zzz/gt/character-builder-h/index.html"
 
 /** 一个请求函数覆盖：角色查询（DS1）、战绩 GET/POST（DS2）、绝区零活动接口（无 DS）。 */
-private fun request(
+internal fun request(
     context: Context, url: String, method: String, body: String, dsMode: RecordDs,
     cookie: String, salt: String, version: String, fp: String,
     recordSalt: String = RECORD_DS2_SALT,
-): JSONObject {
+    extraHeaders: Map<String, String> = emptyMap(),
+): RecordResponse {
     val c = URL(url).openConnection() as HttpURLConnection
     c.requestMethod = method
     c.connectTimeout = 10000
@@ -233,6 +271,7 @@ private fun request(
         RecordDs.NONE -> null
     }
     if (dsValue != null) c.setRequestProperty("DS", dsValue)
+    for ((k, v) in extraHeaders) if (v.isNotEmpty()) c.setRequestProperty(k, v)
     // 绝区零养成计算器接口认活动页来源，写根域会被判登录失效。
     c.setRequestProperty("Referer", if (dsMode == RecordDs.NONE) ZZZ_ACT_PAGE else "https://webstatic.mihoyo.com/")
     c.setRequestProperty("Origin", if (dsMode == RecordDs.NONE) "https://act.mihoyo.com" else "https://webstatic.mihoyo.com")
@@ -246,25 +285,43 @@ private fun request(
         val response = (if (code in 200..299) c.inputStream else c.errorStream)
             ?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (code !in 200..299) throw RecordHttpException(code, response)
-        return runCatching { JSONObject(response) }
+        // 风控响应头里的 x-trace-id 是后续 createVerification 的同上下文凭据。
+        val trace = c.getHeaderField("x-trace-id") ?: c.getHeaderField("x-rpc-trace-id") ?: ""
+        val path = runCatching { URI(url).rawPath }.getOrDefault("")
+        return runCatching { RecordResponse(JSONObject(response), trace, path ?: "") }
             .getOrElse { throw RecordHttpException(code, response.take(200)) }
     } finally { c.disconnect() }
 }
+
+/**
+ * api-takumi-record 的 DS2 盐与 app_version 是绑定的一套（2.75.1），
+ * 不能拿 dumpsys 读到的米游社客户端版本（如 2.119.2）混进来；
+ * 角色查询走 api-takumi.mihoyo.com 的一代 DS，用扫描出的 salt + 客户端版本。
+ */
+internal const val RECORD_APP_VERSION = "2.75.1"
 
 private fun loadRecord(context: Context, game: RecordGame): RecordView {
     val p = context.getSharedPreferences("hoyo-config", Context.MODE_PRIVATE)
     val cookie = p.getString("cookie", "") ?: ""
     val salt = p.getString("salt", "") ?: ""
-    val version = p.getString("app_version", "") ?: ""
+    val installedVersion = p.getString("app_version", "") ?: ""
     val fp = p.getString("device_fp", "") ?: ""
     if (cookie.isBlank() || !cookie.contains("token")) {
         return RecordView(message = context.getString(R.string.record_need_login))
     }
+    // 验证页已经用同一条原请求重发成功，直接消费结果，别再打一次同样被风控的请求。
+    val replay = RecordRisk.replay
+    if (replay != null) {
+        RecordRisk.replay = null
+        return try { render(context, JSONObject(replay.json), replay.uid, replay.nickname) }
+        catch (e: Exception) { RecordView(message = "验证后的数据解析失败：${e.message}") }
+    }
     return try {
         val roles = request(context, "${game.roleUrl}?game_biz=${game.biz}", "GET", "",
-            RecordDs.DS1, cookie, salt, version, fp)
-        if (roles.optInt("retcode", -1) != 0) {
-            return RecordView(message = "米游社返回 retcode=${roles.optInt("retcode", -1)}：${roles.optString("message")}")
+            RecordDs.DS1, cookie, salt, installedVersion, fp).json
+        val roleCode = roles.optInt("retcode", -1)
+        if (roleCode != 0) {
+            return RecordView(message = "米游社返回 retcode=$roleCode：${roles.optString("message")}")
         }
         val list = roles.optJSONObject("data")?.optJSONArray("list")
         val role = list?.optJSONObject(0)
@@ -273,37 +330,51 @@ private fun loadRecord(context: Context, game: RecordGame): RecordView {
         val nickname = role?.optString("nickname", "") ?: ""
         if (uid.isEmpty()) return RecordView(message = context.getString(R.string.record_no_role))
         val (detailUrl, detailBody) = recordRequest(game, uid, region)
-        // DS2 盐跨版本稳定，但官方轮换过一次；内置主盐被拒时自动换备用盐再试一次。
-        // 绝区零活动接口不发 DS，只试一次。
         val configuredSalt = p.getString("record_salt", "")?.takeIf { it.isNotBlank() }
         val salts = when {
             game.ds != RecordDs.DS2 -> listOf(RECORD_DS2_SALT)
             configuredSalt != null -> listOf(configuredSalt)
             else -> listOf(RECORD_DS2_SALT, RECORD_DS2_SALT_BACKUP)
         }
+        // 上次验证拿到的挑战令牌是单次的，附加到这次原请求后清掉。
+        val token = RecordRisk.challengeToken
+        val headers = if (token.isNullOrEmpty()) emptyMap() else mapOf(CHALLENGE_HEADER to token)
         var detail: JSONObject? = null
         var failure: String? = null
         for (candidate in salts) {
             try {
-                val d = request(context, detailUrl, game.method, detailBody, game.ds,
-                    cookie, salt, version, fp, candidate)
+                val resp = request(context, detailUrl, game.method, detailBody, game.ds,
+                    cookie, salt, RECORD_APP_VERSION, fp, candidate, headers)
+                val d = resp.json
                 val code = d.optInt("retcode", -1)
                 if (code == 0) { detail = d; break }
+                if (isRiskCode(code)) {
+                    RecordRisk.pending = RecordPending(detailUrl, game.method, detailBody, game.ds,
+                        cookie, salt, RECORD_APP_VERSION, fp, candidate, resp.traceId, resp.path,
+                        game, uid, nickname)
+                    return RecordView(uid = uid, nickname = nickname, needsVerification = true,
+                        message = "战绩接口触发官方风控（retcode=$code）：这是本 App 发出的请求被验，不是账号被封，也不用去米游社 App 里逛。点「完成验证」由程序自己接极验，并保留原请求 path=${resp.path} 与 x-trace-id 重发。")
+                }
                 failure = recordRetcodeMessage(code, d.optString("message"), game)
                 if (code != -10001 && code != -10003) break
             } catch (error: RecordHttpException) {
                 failure = "战绩接口 HTTP ${error.code}：${error.response.take(160)}"
             }
         }
+        RecordRisk.challengeToken = null
         val result = detail ?: return RecordView(uid = uid, nickname = nickname,
             message = failure ?: "战绩接口暂时没返回数据")
-        val avatars = parseAvatars(result)
-        RecordView(uid = uid, nickname = nickname, avatars = avatars,
-            message = if (avatars.isEmpty()) context.getString(R.string.record_no_avatar)
-                      else context.getString(R.string.record_summary_ready) + " ${avatars.size}")
+        render(context, result, uid, nickname)
     } catch (error: Exception) {
         RecordView(message = "读取战绩失败：${error.message}")
     }
+}
+
+private fun render(context: Context, result: JSONObject, uid: String, nickname: String): RecordView {
+    val avatars = parseAvatars(result)
+    return RecordView(uid = uid, nickname = nickname, avatars = avatars,
+        message = if (avatars.isEmpty()) context.getString(R.string.record_no_avatar)
+                  else context.getString(R.string.record_summary_ready) + " ${avatars.size}")
 }
 
 /** 把官方 retcode 翻成能照着做的提示，不再把一串 URL 甩给用户。 */
@@ -311,7 +382,7 @@ internal fun recordRetcodeMessage(code: Int, message: String, game: RecordGame? 
     code == -10001 || code == -10003 ->
         "战绩接口 DS 签名被拒（retcode=$code）：米游社版本或签名盐可能已轮换，去「登录 / 取数」重新自动获取参数"
     code == 1034 || code == 10035 || code == 10041 ->
-        "米游社触发了官方验证码 / 风控（retcode=$code）：请先在米游社 App 里打开一次该游戏的战绩页完成验证，或去「登录 / 取数」重新取数；这不是签名问题"
+        "米游社触发了官方验证码 / 风控（retcode=$code）：这是本 App 发出的请求被验，不是账号问题。点「完成验证」由程序自己接极验并重发原请求，不需要去米游社 App 里操作"
     code == -1 && game == RecordGame.GENSHIN ->
         "原神战绩接口 retcode=-1：当前只有 Web v2 登录态（缺 stoken），原神官方接口不认。去「登录 / 取数」抓抽卡链接取全量记录，或换含 stoken 的完整登录态"
     code == 10001 || code == -100 || code == -111 -> when (game) {
