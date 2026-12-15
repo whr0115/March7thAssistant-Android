@@ -168,7 +168,7 @@ internal enum class Tab(val label: Int, val icon: ImageVector) {
     SETTINGS(R.string.tab_settings, M7Icons.Settings),
 }
 
-internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE, MIYOUSHE }
+internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE, MIYOUSHE, MIYOUSHE_CHECKIN }
 
 /** 调试构建用模拟数据预览界面时的输入，见 debug 源集的 demoFrom。 */
 internal class Demo(
@@ -324,7 +324,8 @@ internal fun App(
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .then(if (currentPage == SubPage.MIYOUSHE || currentTab == Tab.WISH) Modifier
+                            .then(if (currentPage == SubPage.MIYOUSHE || currentPage == SubPage.MIYOUSHE_CHECKIN
+                                  || currentTab == Tab.WISH) Modifier
                                   else Modifier.adaptiveWidth(layout.maxWidthDp))
                             .fillMaxWidth()
                     ) {
@@ -348,6 +349,8 @@ internal fun App(
                         SubPage.ABOUT -> AboutScreen(actions, navigator)
                         SubPage.TIMELINE -> RunTimelineScreen(lastRun, navigator)
                         SubPage.MIYOUSHE -> MiyousheScreen(navigator, state.busy)
+                        // 任务页的「米游社签到」只开签到：祈愿簿与战绩各有自己的底部导航 Tab。
+                        SubPage.MIYOUSHE_CHECKIN -> MiyousheScreen(navigator, state.busy, checkinOnly = true)
                         null -> when (currentTab) {
                             Tab.HOME -> HomeScreen(
                                 state, latestTaskLog, actions, navigator, appearance,

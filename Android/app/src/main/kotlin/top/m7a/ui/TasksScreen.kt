@@ -116,7 +116,7 @@ internal fun TasksScreen(state: TaskState, catalog: () -> Catalog, actions: AppA
             SettingRow(
                 tr(R.string.miyoushe_checkin_start), icon = M7Icons.Daily,
                 summary = tr(R.string.miyoushe_checkin_tip),
-                onClick = { navigator.open(SubPage.MIYOUSHE) },
+                onClick = { navigator.open(SubPage.MIYOUSHE_CHECKIN) },
             )
         }
         Column {

@@ -20,7 +20,7 @@ import java.util.Locale;
  *
  * 脱敏：Cookie / authkey / stoken 的值一律不写，只记 key 名与布尔状态。
  */
-final class MgLog {
+public final class MgLog {
     private static final String FILE = "mg-diagnose.log";
     private static final long MAX = 512 * 1024;   // 超了裁掉前半段
     private static final SimpleDateFormat FMT =

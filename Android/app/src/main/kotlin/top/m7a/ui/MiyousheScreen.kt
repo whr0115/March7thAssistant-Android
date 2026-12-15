@@ -55,7 +55,7 @@ internal fun parseMiyousheResult(text: String?): Pair<String?, List<MiyousheEntr
 
 
 @Composable
-internal fun MiyousheScreen(navigator: Navigator, busy: Boolean) {
+internal fun MiyousheScreen(navigator: Navigator, busy: Boolean, checkinOnly: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val runner = remember { MiyousheRunner(context) }
@@ -63,6 +63,8 @@ internal fun MiyousheScreen(navigator: Navigator, busy: Boolean) {
     val rawResult by runner.result.collectAsStateWithLifecycle()
     val running by runner.running.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MiyousheTab.CHECKIN) }
+    // 签到专用入口锁死在 CHECKIN，不显示祈愿簿 / 战绩分段。
+    val shownTab = if (checkinOnly) MiyousheTab.CHECKIN else tab
     val (error, entries) = parseMiyousheResult(rawResult)
 
     Column(Modifier.fillMaxSize()) {
@@ -71,16 +73,18 @@ internal fun MiyousheScreen(navigator: Navigator, busy: Boolean) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Segmented(
-                options = listOf(
-                    MiyousheTab.CHECKIN to tr(R.string.miyoushe_tab_checkin),
-                    MiyousheTab.WISH to tr(R.string.miyoushe_tab_wish),
-                    MiyousheTab.RECORD to tr(R.string.miyoushe_tab_record),
-                ),
-                selected = tab,
-                onSelect = { tab = it },
-            )
-            when (tab) {
+            if (!checkinOnly) {
+                Segmented(
+                    options = listOf(
+                        MiyousheTab.CHECKIN to tr(R.string.miyoushe_tab_checkin),
+                        MiyousheTab.WISH to tr(R.string.miyoushe_tab_wish),
+                        MiyousheTab.RECORD to tr(R.string.miyoushe_tab_record),
+                    ),
+                    selected = tab,
+                    onSelect = { tab = it },
+                )
+            }
+            when (shownTab) {
                 MiyousheTab.CHECKIN -> {
                     Text(tr(R.string.miyoushe_checkin_summary), style = MaterialTheme.typography.bodyMedium)
                     TipRow(M7Icons.Shield, tr(R.string.miyoushe_checkin_tip))
