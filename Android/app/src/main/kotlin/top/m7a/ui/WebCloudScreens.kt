@@ -244,7 +244,6 @@ internal fun WebCloudSettingsScreen(navigator: Navigator, actions: AppActions) {
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Title("网页版设置")
         Section("游戏")
-        val cfg = actions.let { null } // 配置由下面 Switch 直接写回 TaskConfig
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("系统 WebView", style = MaterialTheme.typography.titleSmall)

@@ -22,9 +22,10 @@ object WebCloudTaskLauncher {
                 val workspace = prepareRuntime(app)
                 val module = Python.getInstance().getModule("webcloud_task")
                 val framesDir = File(app.filesDir, "webcloud-frames").apply { mkdirs() }
+                val settings = module.callAttr("default_settings").toString()
                 val result = module.callAttr(
                     "run", workspace.path, "", Build.VERSION.SDK_INT, Build.RELEASE, Build.MODEL,
-                    "x86_64" in Build.SUPPORTED_ABIS, task, "{}", false, true, "zh_CN",
+                    "x86_64" in Build.SUPPORTED_ABIS, task, settings, false, true, "zh_CN",
                     Bridge(app), framesDir.path, "WEBVIEW_CLOUD", null,
                 ).toString()
                 MiyousheLog.log("webcloud.task.done $task $result")

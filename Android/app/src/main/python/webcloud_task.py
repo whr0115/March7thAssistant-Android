@@ -1721,3 +1721,13 @@ def run(workdir, token, sdk, version, model, is_emulator, task, settings, panel_
                     log.logger.setLevel(original_level)
                     for output, level in existing_levels:
                         output.setLevel(level)
+
+
+def default_settings():
+    """给 Kotlin 网页版启动器：按 SETTING_KEYS 从本机配置里取一份完整默认设置 JSON。
+    build_settings 要求键集合完全一致，这里直接复用 config.example.yaml 加载后的值。"""
+    from module.config import cfg
+    values = {}
+    for key in SETTING_KEYS:
+        values[key] = cfg.get_value(key, None)
+    return json.dumps(values, ensure_ascii=False, default=str)
