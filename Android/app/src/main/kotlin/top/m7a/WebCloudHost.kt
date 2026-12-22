@@ -860,7 +860,7 @@ class WebCloudHost(
 
     internal fun diagnosticsSnapshot(
         state: TaskState? = null,
-        minVersion: Int = state?.webViewMinVersion ?: DEFAULT_MIN_WEBVIEW_VERSION,
+        minVersion: Int = DEFAULT_MIN_WEBVIEW_VERSION,
     ): WebViewDiagnostics {
         val pkg = readWebViewPackageInfo()
         val key = currentCapabilityKey()
@@ -3204,12 +3204,12 @@ class WebCloudHost(
         internal fun readDiagnosticsLightweight(
             context: Context,
             state: TaskState? = null,
-            minVersion: Int = state?.webViewMinVersion ?: DEFAULT_MIN_WEBVIEW_VERSION,
+            minVersion: Int = DEFAULT_MIN_WEBVIEW_VERSION,
         ): WebViewDiagnostics {
             val appCtx = context.applicationContext
             val pkg = runCatching { WebViewCompat.getCurrentWebViewPackage(appCtx) }.getOrNull()
-            val provider = pkg?.packageName?.takeIf { it.isNotBlank() } ?: state?.webViewProvider
-            val version = pkg?.versionName?.takeIf { it.isNotBlank() } ?: state?.webViewVersion
+            val provider = pkg?.packageName?.takeIf { it.isNotBlank() }
+            val version = pkg?.versionName?.takeIf { it.isNotBlank() }
             val cache = WebViewCapabilityCache(SharedPreferencesCapabilityStore.create(appCtx))
             val key = version?.let {
                 WebViewCapabilityKey(provider.orEmpty(), it, Build.VERSION.SDK_INT, CAPABILITY_CHECK_VERSION)
@@ -3217,9 +3217,7 @@ class WebCloudHost(
             val cachedCheck = key?.let { cache.readCheck(it) }
             val connect = key?.let { cache.readConnectOutcome(it) }
             val launch = cache.readLaunchOutcome()
-            val status = cachedCheck?.status
-                ?: state?.webViewCheck?.takeUnless { it == WebViewCheckStatus.CHECKING }
-                ?: WebViewCheckStatus.UNCHECKED
+            val status = cachedCheck?.status ?: WebViewCheckStatus.UNCHECKED
             return WebViewDiagnostics(
                 provider = provider,
                 version = version,
