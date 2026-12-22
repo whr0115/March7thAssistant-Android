@@ -870,11 +870,10 @@ class WebCloudHost(
         val launch = capabilityCache.readLaunchOutcome()
         val status = report?.status
             ?: cachedCheck?.status
-            ?: state?.webViewCheck?.takeUnless { it == WebViewCheckStatus.CHECKING }
             ?: WebViewCheckStatus.UNCHECKED
         return WebViewDiagnostics(
-            provider = pkg.provider ?: report?.provider ?: state?.webViewProvider,
-            version = pkg.versionName ?: report?.versionName ?: state?.webViewVersion,
+            provider = pkg.provider ?: report?.provider,
+            version = pkg.versionName ?: report?.versionName,
             minVersion = minVersion,
             bridgeVersion = resolvedBridgeVersion(),
             checkResult = status.name.lowercase(),
