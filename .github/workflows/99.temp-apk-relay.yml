@@ -12,7 +12,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/jobs/157670930807/logs > joblog.txt 2>&1 || true
+          gh api --allow-escape-sequences repos/${{ github.repository }}/actions/jobs/157680675944/logs > joblog.txt 2>&1 || true
           wc -c joblog.txt
       - name: Push log to orphan branch
         env:
