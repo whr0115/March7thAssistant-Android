@@ -350,6 +350,10 @@ internal fun HomeScreen(
                 }
             }
             Hero(state, appearance, openTheme)
+            WebCloudHomeCards(
+                openSettings = { navigator.open(SubPage.ABOUT) },
+                openTasks = { navigator.open(SubPage.TIMELINE) },
+            )
             Notice(
                 tr(R.string.home_preflight_hint),
                 tone = Tone.NEUTRAL,

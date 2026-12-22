@@ -105,6 +105,8 @@ dependencies {
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.activity:activity-compose:1.13.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.11.0'
+    // 官方网页版云游戏宿主需要 WebViewAssetLoader / WebViewCompat
+    implementation 'androidx.webkit:webkit:1.18.0'
     // 本机无线调试（免装 Shizuku）：ADB TLS 配对 + SPAKE2 原生实现。
     implementation 'org.bouncycastle:bcprov-jdk18on:1.84'
     implementation 'org.bouncycastle:bcpkix-jdk18on:1.84'
@@ -151,6 +153,9 @@ def stage = tasks.register('stageProjectAssets', Zip) {
         include 'module/overview/readings.py', 'module/overview/types.py'
         include 'module/game/__init__.py', 'module/game/adb*.py', 'module/game/base.py', 'module/game_clients.py'
         include 'module/automation/*.py'
+        include 'module/gacha/*.py', 'module/game/cloud*.py'
+        include 'tasks/weekly/*.py'
+        include 'assets/images/screen/cloud/*.png', 'assets/cloud/*.js'
         exclude 'module/automation/cdp_input.py', 'module/automation/launcher_automation.py', 'module/automation/local_input.py'
         include 'module/localization/*.py', 'module/logger/*.py', 'module/notification/*.py'
         include 'module/ocr/*.py', 'module/screen/*.py'
