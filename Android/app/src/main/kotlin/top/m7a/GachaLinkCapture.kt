@@ -17,7 +17,7 @@ object GachaLinkCapture {
         app.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putString(KEY, url).apply()
         // 日志只记命中事实，不打印链接本体（authkey 是只读临时凭据）
         Log.i("M7A-GACHA", "authkey 链接已捕获，等待同步")
-        MiyousheLog.write("gacha.link.captured")
+        MiyousheLog.log("gacha.link.captured")
     }
 
     fun pending(context: Context): String? =

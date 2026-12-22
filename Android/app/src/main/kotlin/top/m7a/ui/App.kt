@@ -168,7 +168,7 @@ internal enum class Tab(val label: Int, val icon: ImageVector) {
     SETTINGS(R.string.tab_settings, M7Icons.Settings),
 }
 
-internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE, MIYOUSHE, MIYOUSHE_CHECKIN }
+internal enum class SubPage { GUIDE, STATUS, POWER_PLAN, TEAM_RULES, UPDATE, FEEDBACK, PREFLIGHT, ABOUT, TIMELINE, MIYOUSHE, MIYOUSHE_CHECKIN, WEB_GAME_CHOICE, WEB_LOGIN, WEB_TASKS, WEB_SETTINGS }
 
 /** 调试构建用模拟数据预览界面时的输入，见 debug 源集的 demoFrom。 */
 internal class Demo(
@@ -351,6 +351,10 @@ internal fun App(
                         SubPage.MIYOUSHE -> MiyousheScreen(navigator, state.busy)
                         // 任务页的「米游社签到」只开签到：祈愿簿与战绩各有自己的底部导航 Tab。
                         SubPage.MIYOUSHE_CHECKIN -> MiyousheScreen(navigator, state.busy, checkinOnly = true)
+                        SubPage.WEB_GAME_CHOICE -> WebCloudGameChoiceScreen(navigator)
+                        SubPage.WEB_LOGIN -> WebCloudLoginScreen(navigator)
+                        SubPage.WEB_TASKS -> WebCloudTasksScreen(navigator)
+                        SubPage.WEB_SETTINGS -> WebCloudSettingsScreen(navigator, actions)
                         null -> when (currentTab) {
                             Tab.HOME -> HomeScreen(
                                 state, latestTaskLog, actions, navigator, appearance,

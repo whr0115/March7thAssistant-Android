@@ -73,7 +73,7 @@ object GachaLinkSync {
         }
         java.io.File(app.filesDir, "mg-wish-pending.json").writeText(uigf.toString())
         GachaLinkCapture.clear(app)
-        MiyousheLog.write("gacha.sync.done count=" + list.length())
+        MiyousheLog.log("gacha.sync.done count=" + list.length())
         return Result(true, list.length(), "已拉到 ${list.length()} 条，祈愿簿会自动接住")
     }
 }

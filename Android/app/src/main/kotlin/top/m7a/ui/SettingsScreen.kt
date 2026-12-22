@@ -154,6 +154,10 @@ internal fun SettingsScreen(
             }
         }
 
+        SettingRow("网页版云游戏设置", icon = M7Icons.Settings,
+            summary = "用哪个游戏 / 兼容模式 / 系统 WebView 检查",
+            onClick = { navigator.open(SubPage.WEB_SETTINGS) },
+        )
         SectionLabel(tr(R.string.settings_run))
         PanelCard(padding = PaddingValues(0.dp)) {
             SettingRow(

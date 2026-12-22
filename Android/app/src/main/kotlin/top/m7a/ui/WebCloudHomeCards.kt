@@ -1,5 +1,6 @@
 package top.m7a.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,13 +36,13 @@ internal fun WebCloudHomeCards(openSettings: () -> Unit, openTasks: () -> Unit) 
     var syncText by remember { mutableStateOf("") }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(modifier = Modifier.weight(1f), onClick = openSettings) {
+        Card(modifier = Modifier.weight(1f).clickable(onClick = openSettings)) {
             Column(Modifier.padding(12.dp)) {
                 Text("用哪个游戏", style = MaterialTheme.typography.labelLarge)
                 Text("网页版", style = MaterialTheme.typography.titleMedium)
             }
         }
-        Card(modifier = Modifier.weight(1f), onClick = openTasks) {
+        Card(modifier = Modifier.weight(1f).clickable(onClick = openTasks)) {
             Column(Modifier.padding(12.dp)) {
                 Text("首页任务", style = MaterialTheme.typography.labelLarge)
                 Text("日常", style = MaterialTheme.typography.titleMedium)

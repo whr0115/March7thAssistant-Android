@@ -111,6 +111,12 @@ internal fun TasksScreen(state: TaskState, catalog: () -> Catalog, actions: AppA
         } else if (plannedSteps(state.task, config, today).idle) {
             Notice(tr(R.string.tasks_idle_warning), tone = Tone.WARNING, icon = M7Icons.Warning)
         }
+        PanelCard(padding = PaddingValues(0.dp)) {
+            SettingRow("网页版每周与专项任务", icon = M7Icons.Tasks,
+                summary = "货币战争 / 差分宇宙 / 逐光捡金 / 模拟宇宙·不可知域",
+                onClick = { navigator.open(SubPage.WEB_TASKS) },
+            )
+        }
         SectionLabel(tr(R.string.tasks_miyoushe))
         PanelCard(padding = PaddingValues(0.dp)) {
             SettingRow(
