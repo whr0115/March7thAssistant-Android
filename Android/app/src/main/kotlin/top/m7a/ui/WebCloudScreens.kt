@@ -189,12 +189,12 @@ internal fun WebCloudLoginScreen(navigator: Navigator) {
 }
 
 private val WEEKLY = listOf(
-    "日常" to "每天做：清体力、领取奖励、每日实训等" to "ROUTINE",
-    "完整运行" to "日常，再加上已加入的周常、月常" to "MAIN",
-    "货币战争" to "超频博弈 · 最低职级" to "CURRENCY_WARS",
-    "差分宇宙" to "周期演算 · 难度 5" to "DIVERGENT",
-    "逐光捡金" to "混沌回忆、虚构叙事、末日幻影" to "FORGOTTEN_HALL",
-    "模拟宇宙·不可知域" to "分形档案 · 难题 0 · 通关 1 次" to "UNKNOWABLE",
+    Triple("日常", "每天做：清体力、领取奖励、每日实训等", "ROUTINE"),
+    Triple("完整运行", "日常，再加上已加入的周常、月常", "MAIN"),
+    Triple("货币战争", "超频博弈 · 最低职级", "CURRENCY_WARS"),
+    Triple("差分宇宙", "周期演算 · 难度 5", "DIVERGENT"),
+    Triple("逐光捡金", "混沌回忆、虚构叙事、末日幻影", "FORGOTTEN_HALL"),
+    Triple("模拟宇宙·不可知域", "分形档案 · 难题 0 · 通关 1 次", "UNKNOWABLE"),
 )
 
 /** 网页版任务分组页：官方任务页那四项周常/专项都在这里，点按交给网页版任务侧。 */
