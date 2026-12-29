@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="三月七小助手非官方安卓二改下载中心：云·星穹铁道代肝、旧手机省电档、付费排队通知、兑换码记忆与本机无线调试授权。" />
+<meta name="theme-color" content="#f4f4f1" />
+<meta property="og:title" content="三月七小助手 · Android 下载中心" />
+<meta property="og:description" content="基于上游 v2026.12.6 的仅安卓端二改，省电档 1fps 预览、拟人化点击、TapTap 云玩与无线调试授权。" />
+<meta property="og:type" content="website" />
+<title>三月七小助手 · Android 下载中心</title>
+<link rel="icon" type="image/png" href="assets/icon.png" />
+<link rel="stylesheet" href="styles/site.css" />
+<script>
+  (function () {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('motion-ready');
+      window.setTimeout(function () {
+        if (!document.documentElement.hasAttribute('data-motion-init')) {
+          document.documentElement.classList.add('motion-fallback');
+        }
+      }, 3500);
+    }
+  })();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="scroll-progress" data-progress aria-hidden="true"></div>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1ZM4 19a1 1 0 0 1 1-1h14a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M13.3 5.3a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4l-6 6a1 1 0 0 1-1.4-1.4l4.3-4.3H4a1 1 0 1 1 0-2h13.6l-4.3-4.3a1 1 0 0 1 0-1.4Z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.3 9.3a1 1 0 0 1 1.4 0l4.3 4.3 4.3-4.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 0 1 0-1.4Z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24"><path d="M17.6 9.5a6.6 6.6 0 0 0-11.2 0A1.5 1.5 0 0 0 5 11v6a1.5 1.5 0 0 0 3 0v-4.5h8V17a1.5 1.5 0 0 0 3 0v-6a1.5 1.5 0 0 0-1.4-1.5ZM9.3 7.4a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm5.4 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2ZM4.8 18.5H3a1 1 0 0 1 0-2h1.8v2Zm14.4 0H21a1 1 0 0 0 0-2h-1.8v2Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1 13.4-3-3a1 1 0 0 1 1.4-1.4L11 13.6l4.6-4.6a1 1 0 1 1 1.4 1.4l-5.3 5.3a1 1 0 0 1-1.7-.3Z"/></symbol>
+</svg>
+
+<header class="site-header" data-header>
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="三月七小助手下载中心">
+      <img class="brand-mark" src="assets/icon.webp" alt="" width="26" height="26" />
+      <span class="brand-name">三月七小助手</span>
+      <span class="brand-tag">Android 二改</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#download">下载</a>
+      <a href="#interface">界面</a>
+      <a href="#features">能力</a>
+      <a href="#signature">签名</a>
+      <a href="#versions">版本</a>
+      <a href="https://github.com/whr0115/March7thAssistant-Android/blob/main/README.md" target="_blank" rel="noreferrer">说明文档 <i>↗</i></a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-build"><i></i><b data-live-version>v2027.3.0</b><small>stable</small></span>
+      <a class="nav-icon" href="https://github.com/whr0115/March7thAssistant-Android" target="_blank" rel="noreferrer" aria-label="GitHub 仓库">
+        <svg><use href="#i-github"/></svg>
+      </a>
+      <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobileNav" aria-label="打开菜单">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav" data-mobile-nav aria-hidden="true">
+  <nav>
+    <a href="#download"><span>01</span>下载</a>
+    <a href="#interface"><span>02</span>界面</a>
+    <a href="#features"><span>03</span>能力</a>
+    <a href="#signature"><span>04</span>签名</a>
+    <a href="#versions"><span>05</span>版本</a>
+    <a href="https://github.com/whr0115/March7thAssistant-Android/blob/main/README.md" target="_blank" rel="noreferrer"><span>06</span>说明文档 ↗</a>
+  </nav>
+  <div class="mobile-nav-foot">
+    <span>三月七小助手 Android</span>
+    <span>非官方二改 · 风险自担</span>
+    <a href="#download">下载 ↓</a>
+  </div>
+</div>
+
+<main id="main">
+  <section class="hero" id="top" data-hero>
+    <div class="hero-bg" aria-hidden="true">
+      <div class="hero-glow g1"></div>
+      <div class="hero-glow g2"></div>
+      <div class="hero-glow g3"></div>
+      <div class="hero-ghost"><img src="assets/bg.webp" alt="" /></div>
+      <div class="ghost-line ghost-jp">三月七小助手</div>
+      <div class="ghost-line ghost-en">三月七小助手</div>
+      <div class="ghost-line ghost-cn">Android 二改</div>
+      <span class="geo triangle" style="left:8%;top:20%;--s:54px;--r:12deg;--dx:18px;--dy:-22px;--dur:16s;--delay:-3s"></span>
+      <span class="geo square" style="left:19%;top:12%;--s:48px;--r:-8deg;--dx:-14px;--dy:16px;--dur:13s;--delay:-6s"></span>
+      <span class="geo dots" style="left:31%;top:8%;--s:74px;--o:.5;--dx:12px;--dy:10px;--dur:18s;--delay:-2s"></span>
+      <span class="geo circle" style="right:12%;top:18%;--s:88px;--dx:-20px;--dy:14px;--dur:15s;--delay:-8s"></span>
+      <span class="geo triangle" style="right:5%;top:44%;--s:62px;--r:-18deg;--dx:-12px;--dy:-18px;--dur:14s;--delay:-4s"></span>
+      <span class="geo square" style="left:6%;bottom:20%;--s:58px;--r:14deg;--dx:16px;--dy:-12px;--dur:17s;--delay:-7s"></span>
+      <span class="geo dots" style="right:23%;bottom:12%;--s:64px;--o:.42;--dx:-10px;--dy:18px;--dur:19s;--delay:-1s"></span>
+    </div>
+
+    <div class="hero-inner">
+      <div class="hero-kicker"><span></span>MARCH7TH ASSISTANT · ANDROID · 2026</div>
+      <h1>三月七小助手</h1>
+      <p class="hero-sub">Honkai: Star Rail Cloud Auto-assistant for Android.</p>
+      <p class="hero-cn">云·星穹铁道代肝，旧手机也能跑的安卓二改。</p>
+
+      <div class="hero-dl">
+        <div class="hero-detect"><i></i><span data-os-matched>已识别 Android 设备</span></div>
+        <div class="hero-actions">
+          <a class="btn btn-primary dl" data-download data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 166481297, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk">
+            <span data-dl-label>下载 v2027.3.0</span>
+            <i><svg><use href="#i-download"/></svg></i>
+          </a>
+          <a class="btn btn-ghost" href="#download">所有版本 <span>↓</span></a>
+        </div>
+        <div class="hero-meta">
+          <span data-dl-file>安装包 .apk</span><i></i>
+          <span data-dl-size>158.8 MB</span><i></i>
+          <span data-dl-platform>Android aarch64 · 省电 / 均衡 / 高能</span>
+        </div>
+      </div>
+
+      <div class="hero-links">
+        <a href="#download">下载与历史版本</a><span>/</span>
+        <a href="#features">功能一览</a><span>/</span>
+        <a href="#signature">签名校验</a><span>/</span>
+        <a href="https://github.com/whr0115/March7thAssistant-Android" target="_blank" rel="noreferrer">GitHub <i>↗</i></a><span>/</span>
+        <a href="https://github.com/moesnow/March7thAssistant" target="_blank" rel="noreferrer">上游项目 <i>↗</i></a>
+      </div>
+    </div>
+
+    <a class="scroll-cue" href="#download" aria-label="向下滑动到下载区">
+      <span class="mouse"><i></i></span>
+      <span>向下滑动探索</span>
+    </a>
+    <div class="hero-foot">
+      <span>LATEST <b data-hero-version>v2027.3.0</b></span>
+      <span>ANDROID AARCH64 · 省电 / 均衡 / 高能</span>
+      <span>非官方二改 · 风险自担</span>
+    </div>
+  </section>
+
+  <section class="section download" id="download">
+    <div class="wrap">
+      <div class="section-head" data-fly="up">
+        <div class="eyebrow"><span>01</span>DOWNLOAD / 下载</div>
+        <div class="head-grid">
+          选择<br /><em>安装包</em>。
+          <div class="head-copy">
+            <p>全部发行版由 GitHub Releases 提供，使用固定发行签名密钥，可直接覆盖升级；也可以在这里回退到旧版本。</p>
+            <span>本站不托管 APK 文件，自动测速选择最快 GitHub 加速线路，也可官方直连。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="download-grid">
+        <div class="console" data-fly="left">
+          <div class="console-head">
+            <div class="console-status">
+              <div class="console-detect"><i></i><span data-os-matched>已识别 Android 设备</span></div>
+              <span class="console-sync" data-release-status>正在检查最新发行版…</span>
+            </div>
+            <div class="console-tabs" role="tablist" aria-label="版本类型">
+              <button type="button" class="is-active" data-channel-btn data-channel="stable" role="tab">正式版</button>
+              <button type="button" data-channel-btn data-channel="history" role="tab">历史版本</button>
+            </div>
+          </div>
+
+          <div class="console-body">
+            <div class="console-main">
+              <span class="field-label">当前选择 <b data-latest-note>最新 v2027.3.0</b></span>
+              <a class="download-big dl" data-download data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 166481297, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk">
+                <div>
+                  <b data-dl-title>三月七小助手 v2027.3.0</b>
+                  <small><span data-dl-file>安装包 .apk</span><span>·</span><span data-dl-size>158.8 MB</span></small>
+                </div>
+                <i><svg><use href="#i-download"/></svg></i>
+              </a>
+              <div class="console-note"><span>Android aarch64 · 省电 / 均衡 / 高能</span><span>非官方二改 · 风险自担</span></div>
+            </div>
+
+            <div class="console-options">
+              <div class="option-row">
+                <span class="option-label">版本</span>
+                <div class="ver-wrap">
+                  <button type="button" class="ver-btn" data-version-toggle aria-expanded="false">
+                    <b data-version-btn>v2027.3.0</b><svg><use href="#i-chevron"/></svg>
+                  </button>
+                  <div class="ver-menu" data-version-menu>
+                    <div class="ver-head">正式发行版</div>
+                    <div data-version-list>
+                      <button type="button" class="ver-item is-active" data-version="v2027.3.0" data-url="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk" data-size="166481297" data-note="v2027.3.0 正式版（本地源码构建，使用固定发行签名密钥签署）。
+
+SHA-256: 7e3b787032e5974ab4bfd08d44fcf1a5a17694ef4806408774500041c8e519d8
+签名证书 SHA-256: D0BBD4FD3ABA7CE5AAD30E249331638A25BFDA09F01FA6158DA23C4AD3781DF9
+包名: top.m7a | versionCode: 1 | ABI: arm64-v8a, x86_64" data-file="March7thAssistant_android.apk"><b>v2027.3.0</b><span>最新 · v2027.3.0 正式版（本地源码构建，使</span></button>
+                      <button type="button" class="ver-item" data-version="v2027.2.10" data-url="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.10/March7thAssistant_android.apk" data-size="173973405" data-note="## v2027.2.10
+
+- 任务页的「米游社签到」改成只开签到专用页：锁死在签到、不显示祈愿簿 / 战绩分段；抽卡查询与战绩仍各在底部导航自己的 Tab，不再跟签到一起带过去
+- 首页、设置页的米游社入口仍是完整的三段总页，平板横屏全宽规则同样覆盖签到专用页
+- 程序自己接风控验证：1034 / 10035 / 10041 时完整保留原请求与响应头的 x-trace-id，走官方 createVerification → 极验 → verifyVerification，拿到挑战令牌后用同一条 URL / body / DS 原样重发（官方头名 x-rpc-chellange），不再要求用户去米游社 App 里逛
+- 新增整页验证 Activity 与内置极验承接页，战绩页出现「完成验证（程序自动重发）」按钮；验证结果直接回填图卡
+- DS2 凭证同源：api-takumi-record 固定使用 (xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs, 2.75.1)，不再混用 dumpsys 读到的米游社客户端版本；角色查询的一代 DS 仍用扫描 salt + 客户端版本，两套互不混
+- 「自动获取参数」的 salt 实测挪到登录态 / device_fp / 版本都到齐之后；没登录就不再把未实测候选写成「已填」，实测全败会清空
+
+仍需你本人过一次滑块验证，但不再需要打开米游社 App；极验组件从 static.geetest.com 加载，其余请求全部只到米哈游官方域名。
+
+国内直连副本（阿里云 OSS）与本附件字节一致，对象名 March7thAssistant_android.whr。" data-file="March7thAssistant_android.apk"><b>v2027.2.10</b><span>v2027.2.10</span></button>
+                      <button type="button" class="ver-item" data-version="v2027.2.8" data-url="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.8/March7thAssistant_android.apk" data-size="173936470" data-note="## v2027.2.8
+
+- 修复「自动获取参数」在扫 APK 的 30 秒里完成登录、落盘时却仍写回登录前的空 Cookie / 空 device_fp：现在落盘前重读一次登录态与指纹；「读取登录态并关闭」也会在 DEVICEFP 变化时强制同步 device_fp，不再只在空值时填
+- 战绩请求增加兜底：配置里 device_fp 为空时直接从 Cookie 的 DEVICEFP 抽；绝区零养成计算器接口改用官方活动页 Referer/Origin 并补 Accept 头，缺指纹或写根域来源会被判登录失效
+- 报错按游戏分流：绝区零 -100 提示活动页设备指纹与重新登录步骤；原神 -1 说明只有 Web v2 登录态、缺 stoken，引导抓抽卡链接；崩铁 10035 仍是官方极验风控提示
+
+上一版的端点与 DS2 签名全部保留。
+
+国内直连副本（阿里云 OSS）与本附件字节一致，对象名 March7thAssistant_android.whr。" data-file="March7thAssistant_android.apk"><b>v2027.2.8</b><span>v2027.2.8</span></button>
+                      <button type="button" class="ver-item" data-version="v2027.2.7" data-url="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.7/March7thAssistant_android.apk" data-size="173932374" data-note="## v2027.2.7
+
+- 修复战绩页三家全部拿不到角色：上一版把 DS 签名修对了，但端点本身写错。原神官方角色列表是 POST /game_record/app/genshin/api/character（单数，body 带 character_ids/role_id/server），旧版用 GET /characters；绝区零官方走养成计算器活动接口 /event/nap_cultivate_tool/user/avatar_basic_list，参数 uid/region，旧的 /zzz/avatars 已下线 → 两者都是 HTTP 404
+- 按官方口径重接三家：原神 POST + DS2（body 一并签进 b）、崩铁 GET + DS2、绝区零 GET 且不需要 DS（只带 Cookie 与设备指纹）；参数名、Referer、Content-Type 分别对齐
+- 解析兼容绝区零的 {avatar:{...}, unlocked:true} 嵌套结构和 S/A/B 字母稀有度，只画已解锁角色的图卡
+- 崩铁 retcode=10035 是米游社官方极验风控，不是签名问题：文案改为「请先在米游社 App 打开一次战绩页完成验证，或去登录/取数重新取数」，不再显示笼统的「请求未完成」
+
+阿里云下完免校验、点更新先弹全线路测速窗由用户自选等功能全部保留。
+
+国内直连副本（阿里云 OSS）与本附件字节一致，对象名 March7thAssistant_android.whr。" data-file="March7thAssistant_android.apk"><b>v2027.2.7</b><span>v2027.2.7</span></button>
+                      <button type="button" class="ver-item" data-version="v2027.2.6" data-url="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.6/March7thAssistant_android.apk" data-size="173928278" data-note="## v2027.2.6
+
+- 修复战绩页三个游戏全部读取失败：战绩接口（api-takumi-record.mihoyo.com）要求 client_type=5 的二代 DS 签名，旧版发的是一代 DS，官方以 retcode=-10001 invalid request 拒绝；原神/绝区零则是 HTTP 非 2xx 被异常当成 URL 吐出来
+- 现按官方算法生成 DS2：md5(salt=…&amp;t=…&amp;r=…&amp;b=&amp;q=按键排序的 query)，内置跨版本稳定的 x4 盐，被拒时自动换备用 x6 盐再试一次，也支持配置覆盖
+- 补齐官方请求头：x-rpc-device_id / x-rpc-language / X-Requested-With / Origin，UA 带上 miHoYoBBS 版本；角色查询仍走一代 DS，不受影响
+- 报错改成人话：DS 被拒、触发风控验证码、登录态失效分别给可照着做的提示，HTTP 错误带状态码和响应片段，不再甩一条 URL
+
+阿里云下完免校验、点更新先弹全线路测速窗由用户自选等功能全部保留。
+
+国内直连副本（阿里云 OSS）与本附件字节一致，对象名 March7thAssistant_android.whr。" data-file="March7thAssistant_android.apk"><b>v2027.2.6</b><span>v2027.2.6</span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="option-row option-platforms">
+                <span class="option-label">平台</span>
+                <div class="platform-grid">
+                  <div class="platform-chip is-active">
+                    <svg><use href="#i-android"/></svg><b>Android</b><small>APK</small>
+                  </div>
+                  <div class="platform-chip">
+                    <svg><use href="#i-shield"/></svg><b>正式签名</b><small>V1/V2/V3</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="console-release" data-release>
+            <b data-release-version>v2027.3.0</b>
+            <p data-release-note>v2027.3.0 正式版（本地源码构建，使用固定发行签名密钥签署）。 SHA-256: 7e3b787032e5974ab4bfd08d44fcf1a5a17694ef4806408774500041c8e519d8 签名证书 SHA-256: D0BBD4FD3ABA7CE5AAD30E249331638A25BFDA09F01FA6158DA23C4AD3781DF9 包名: top.m7a | versionCode: 1 | ABI: arm64-v8a, x86_64</p>
+            <a data-changelog-link href="https://github.com/whr0115/March7thAssistant-Android/releases" target="_blank" rel="noreferrer">更新日志 <svg><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="console-foot">
+            <span><i></i>免费 · 开源 · 无广告</span>
+            <a href="#versions">历史版本 <svg><use href="#i-arrow"/></svg></a>
+          </div>
+        </div>
+
+        <aside class="download-aside" data-fly="right" style="--fly-delay:.1s">
+          <div class="aside-card aside-system">
+            <span class="aside-label">系统要求</span>
+            <ul>
+              <li><b>系统</b><span>Android aarch64（arm64-v8a）</span></li>
+              <li><b>目标游戏</b><span>云·星穹铁道 / TapTap 云玩</span></li>
+              <li><b>运行档位</b><span>省电 / 均衡（1fps）/ 高能（4fps）</span></li>
+              <li><b>授权</b><span>Axeron 或 Shizuku · 无线调试</span></li>
+              <li><b>范围</b><span>仅安卓端 · PC 源码已移除</span></li>
+            </ul>
+            <p class="aside-alt">相关链接：
+              <a href="https://github.com/whr0115/March7thAssistant-Android" target="_blank" rel="noreferrer">本仓库</a>
+              <a href="https://github.com/moesnow/March7thAssistant" target="_blank" rel="noreferrer">上游项目</a>
+            </p>
+          </div>
+          <a class="aside-card aside-lite" href="https://github.com/whr0115/March7thAssistant-Android/blob/main/README.md" target="_blank" rel="noreferrer">
+            <span class="aside-label">旧手机卡顿？先看省电档</span>
+            <b>1fps 预览 · 省电优先</b>
+            <p>省电档不渲染游戏预览卡片、跳过彩蛋动画；切档前会先提示，不会让人以为预览坏了。</p>
+            <span class="aside-link">查看二改说明 <svg><use href="#i-arrow"/></svg></span>
+          </a>
+          <a class="aside-card aside-lite" href="#signature">
+            <span class="aside-label">升级前可核对</span>
+            <b>证书 <em>SHA-256</em></b>
+            <p>使用固定发行签名密钥签署，同证书可直接覆盖升级；应用内升级只认本仓库 GitHub Release 的安卓资产。</p>
+            <span class="aside-link">查看校验信息 <svg><use href="#i-arrow"/></svg></span>
+          </a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section interface" id="interface">
+    <div class="wrap">
+      <div class="section-head" data-fly="up">
+        <div class="eyebrow"><span>02</span>INTERFACE / 界面</div>
+        <div class="head-grid">
+          <h2>旧手机优先，<br /><em>预览也流畅</em>。</h2>
+          <div class="head-copy">
+            <p>省电 / 均衡 / 高能三档按需切换，预览直传原始画面不缩放；付费排队、弹窗与通知栏提示单独处理。</p>
+            <span>MARCH7TH ANDROID · 运行界面</span>
+          </div>
+        </div>
+      </div>
+
+      <figure class="stage" data-fly="scale">
+        <div class="stage-frame">
+          <div class="stage-bar"><span>M7A://ANDROID</span><span>省电 / 均衡 / 高能</span><span>AARCH64</span></div>
+          <div class="stage-img"><img src="assets/bg.webp" alt="三月七小助手界面展示" decoding="async" /></div>
+        </div>
+        <figcaption><span>01</span> 01 三档运行 / 1fps 原始预览 / 排队通知栏。<i>V2027.3.0</i></figcaption>
+      </figure>
+
+      <div class="stage-meta" data-fly="up" style="--fly-delay:.1s">
+        <div><b>01</b><span>省电优先</span><small>默认档位，压低 CPU / IO 开销</small></div><div><b>02</b><span>三档预览</span><small>1fps 默认，高能档 4fps</small></div><div><b>03</b><span>全屏按钮</span><small>卡片放大，单路取帧连接</small></div>
+      </div>
+    </div>
+    <div class="ghost-section ghost-stage" aria-hidden="true" data-parallax="0.55">M7A</div>
+  </section>
+
+  <section class="section features" id="features">
+    <div class="wrap">
+      <div class="section-head" data-fly="up">
+        <div class="eyebrow"><span>03</span>CAPABILITIES / 能力</div>
+        <div class="head-grid">
+          <h2>代肝、排队、授权，<br /><em>都替你想好了</em>。</h2>
+          <div class="head-copy">
+            <p>基于上游 v2026.12.6 安卓实现二改，只保留安卓端；针对旧手机性能、排队弹窗和无线调试做了完整改造。</p>
+            <span>4 个核心模块 · 仅安卓端</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card" data-fly="left">
+          <span class="feature-symbol">✦</span>
+          <span class="feature-index">01 / POWER</span>
+          <h3>旧手机省电档</h3>
+          <p>默认省电档不拉 1280×720 原始帧、跳过彩蛋动画；均衡档 1fps 预览，高能档 4fps，均保留原始画质。</p>
+          <div class="feature-tags"><span>省电档</span><span>1fps</span><span>4fps</span></div>
+          <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
+        </article>
+        <article class="feature-card" data-fly="right" style="--fly-delay:0.06s">
+          <span class="feature-symbol">●</span>
+          <span class="feature-index">02 / TAP</span>
+          <h3>拟人化点击</h3>
+          <p>云游戏大厅、排队与大按钮在 OCR 文字框内随机取点，触摸注入再加 ±9px 抖动；付费排队弹窗与通知栏双提示。</p>
+          <div class="feature-tags"><span>随机取点</span><span>坐标抖动</span><span>排队通知</span></div>
+          <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
+        </article>
+        <article class="feature-card" data-fly="left" style="--fly-delay:0.12s">
+          <span class="feature-symbol">◆</span>
+          <span class="feature-index">03 / CLOUD</span>
+          <h3>双云通道</h3>
+          <p>除官方「云·星穹铁道」外新增 TapTap 云玩通道，不硬编码入口 Activity，由系统按包名解析启动。</p>
+          <div class="feature-tags"><span>官方云</span><span>TapTap 云玩</span><span>看门狗</span></div>
+          <div class="feature-visual lyric-visual" aria-hidden="true"><span class="lv-line dim">云·星穹铁道</span><span class="lv-line on">TapTap 云玩</span><span class="lv-line dim">兑换码记忆</span></div>
+        </article>
+        <article class="feature-card" data-fly="right" style="--fly-delay:0.18s">
+          <span class="feature-symbol">▲</span>
+          <span class="feature-index">04 / ADB</span>
+          <h3>本机无线调试</h3>
+          <p>权限引导与无线调试配对在 App 内完成，无需电脑与数据线；支持 Axeron / Shizuku 与 Gitee 双源更新。</p>
+          <div class="feature-tags"><span>无线调试</span><span>Axeron</span><span>免电脑</span></div>
+          <div class="feature-visual focus-visual" aria-hidden="true"><span></span><span></span><span></span><i>READY</i></div>
+        </article>
+      </div>
+
+      <div class="feature-wide" data-fly="up">
+        <div><span>30</span><p>个 APK 发行版 · 固定发行签名。<br />版本、更新公告、文件大小与 SHA-256 均由 GitHub API 提供。</p></div>
+        <a href="#versions">查看历史版本 <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section signature" id="signature">
+    <div class="wrap">
+      <div class="section-head" data-fly="up">
+        <div class="eyebrow"><span>04</span>SIGNATURE / 签名校验</div>
+        <div class="head-grid">
+          <h2>一份签名，<br /><em>可放心覆盖</em>。</h2>
+          <div class="head-copy">
+            <p>使用固定发行签名密钥签署，同证书可直接覆盖升级；应用内升级只认本仓库 GitHub Release 的安卓资产。</p>
+            <span>升级前可核对证书指纹，避免装到不同签名的同名包。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sig-grid" data-fly="up">
+        <div class="sig-card">
+          <span class="aside-label">证书指纹</span>
+          <dl>
+            <div><dt>包名</dt><dd class="mono">top.m7a</dd></div>
+            <div><dt>签名方案</dt><dd>固定发行签名密钥 · arm64-v8a</dd></div>
+            <div><dt>证书 SHA-256</dt><dd class="mono">D0:BB:D4:FD:3A:BA:7C:E5:AA:D3:0E:24:93:31:63:8A:25:BF:DA:09:F0:1F:A6:15:8D:A2:3C:4A:D3:78:1D:F9</dd></div>
+          </dl>
+        </div>
+        <div class="sig-card sig-cmd">
+          <span class="aside-label">本地校验</span>
+          <pre><code>apksigner verify --verbose \
+  --min-sdk-version 24 \
+  March7thAssistant_android.apk</code></pre>
+          <p>v1 / v2 / v3 校验状态与证书 SHA-256 应与上表一致；完整校验说明见仓库 README。</p>
+          <a class="inline-link" href="https://github.com/whr0115/March7thAssistant-Android/blob/main/README.md" target="_blank" rel="noreferrer">README 说明 <svg><use href="#i-arrow"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section versions" id="versions">
+    <div class="wrap">
+      <div class="section-head" data-fly="up">
+        <div class="eyebrow"><span>05</span>RELEASES / 历史版本</div>
+        <div class="head-grid">
+          <h2>每一次<br /><em>更新</em>。</h2>
+          <div class="head-copy">
+            <p>下方列出最近 5 个发行版的更新说明与 APK 直链，点击「下载 APK」同样会进入自动测速选线路。</p>
+            <span>仅列出修复与更新内容</span>
+          </div>
+        </div>
+      </div>
+      <div class="ver-list" data-fly="up" data-release-list>
+        <div class="ver-row is-latest">
+          <div><b>v2027.3.0</b><span>最新</span><small>2026-12-22 21:58 · 158.8 MB</small></div>
+          <p>v2027.3.0 正式版（本地源码构建，使用固定发行签名密钥签署）。 SHA-256: 7e3b787032e5974ab4bfd08d44fcf1a5a17694ef4806408774500041c8e519d8 签名证书 SHA-256: D0BBD4FD3ABA7CE5AAD30E249331638A25BFDA09F01FA6158DA23C4AD3781DF9 包名: top.m7a | versionCode: 1 | ABI: arm64-v8a, x86_64</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 166481297, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.3.0/March7thAssistant_android.apk" target="_blank" rel="noreferrer">下载 APK</a>
+        </div>
+        <div class="ver-row">
+          <div><b>v2027.2.10</b><small>2026-12-15 21:03 · 165.9 MB</small></div>
+          <p>## v2027.2.10 - 任务页的「米游社签到」改成只开签到专用页：锁死在签到、不显示祈愿簿 / 战绩分段；抽卡查询与战绩仍各在底部导航自己的 Tab，不再跟签到一起带过去 - 首页、设置页的米游社入口仍是完整的三段总页，平板横屏全宽规则同样覆盖签到专用页 - 程序自己接风控验证：1034 / 10035 / 10041 时完整保留原请求与响应头的 x-trace-id，走官方 createVerification → 极验 → verifyVerification，拿到挑战令牌后用同一条 URL / bod</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 173973405, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.10/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.10/March7thAssistant_android.apk" target="_blank" rel="noreferrer">下载 APK</a>
+        </div>
+        <div class="ver-row">
+          <div><b>v2027.2.8</b><small>2026-12-15 00:26 · 165.9 MB</small></div>
+          <p>## v2027.2.8 - 修复「自动获取参数」在扫 APK 的 30 秒里完成登录、落盘时却仍写回登录前的空 Cookie / 空 device_fp：现在落盘前重读一次登录态与指纹；「读取登录态并关闭」也会在 DEVICEFP 变化时强制同步 device_fp，不再只在空值时填 - 战绩请求增加兜底：配置里 device_fp 为空时直接从 Cookie 的 DEVICEFP 抽；绝区零养成计算器接口改用官方活动页 Referer/Origin 并补 Accept 头，缺指纹或写根域来源会被判登录失效 - </p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 173936470, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.8/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.8/March7thAssistant_android.apk" target="_blank" rel="noreferrer">下载 APK</a>
+        </div>
+        <div class="ver-row">
+          <div><b>v2027.2.7</b><small>2026-12-15 00:05 · 165.9 MB</small></div>
+          <p>## v2027.2.7 - 修复战绩页三家全部拿不到角色：上一版把 DS 签名修对了，但端点本身写错。原神官方角色列表是 POST /game_record/app/genshin/api/character（单数，body 带 character_ids/role_id/server），旧版用 GET /characters；绝区零官方走养成计算器活动接口 /event/nap_cultivate_tool/user/avatar_basic_list，参数 uid/region，旧的 /zzz/avatars</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 173932374, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.7/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.7/March7thAssistant_android.apk" target="_blank" rel="noreferrer">下载 APK</a>
+        </div>
+        <div class="ver-row">
+          <div><b>v2027.2.6</b><small>2026-12-14 23:38 · 165.9 MB</small></div>
+          <p>## v2027.2.6 - 修复战绩页三个游戏全部读取失败：战绩接口（api-takumi-record.mihoyo.com）要求 client_type=5 的二代 DS 签名，旧版发的是一代 DS，官方以 retcode=-10001 invalid request 拒绝；原神/绝区零则是 HTTP 非 2xx 被异常当成 URL 吐出来 - 现按官方算法生成 DS2：md5(salt=…&amp;t=…&amp;r=…&amp;b=&amp;q=按键排序的 query)，内置跨版本稳定的 x4 盐，被拒时自动换备用 x6 盐再试一次，也</p>
+          <a class="dl" data-route='{&quot;name&quot;: &quot;March7thAssistant_android.apk&quot;, &quot;size&quot;: 173928278, &quot;url&quot;: &quot;https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.6/March7thAssistant_android.apk&quot;}' href="https://github.com/whr0115/March7thAssistant-Android/releases/download/v2027.2.6/March7thAssistant_android.apk" target="_blank" rel="noreferrer">下载 APK</a>
+        </div>
+      </div>
+      <div class="versions-foot">
+        <a href="https://github.com/whr0115/March7thAssistant-Android/releases" target="_blank" rel="noreferrer">全部 Releases <svg><use href="#i-arrow"/></svg></a>
+      </div>
+    </div>
+    <div class="ghost-section ghost-styles" aria-hidden="true">RELEASES</div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <img src="assets/icon.webp" alt="" width="28" height="28" />
+      <div>
+        <b>三月七小助手 Android</b>
+        <span>云·星穹铁道代肝，旧手机也能跑的安卓二改。</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/whr0115/March7thAssistant-Android" target="_blank" rel="noreferrer">GitHub 仓库</a>
+      <a href="https://github.com/whr0115/March7thAssistant-Android/releases" target="_blank" rel="noreferrer">Releases</a>
+      <a href="https://github.com/whr0115/March7thAssistant-Android/blob/main/README.md" target="_blank" rel="noreferrer">README</a>
+      <a href="https://github.com/moesnow/March7thAssistant" target="_blank" rel="noreferrer">上游项目 <i>↗</i></a>
+    </div>
+  </div>
+  <div class="wrap foot-bottom">
+    <span>非官方二改 · 风险自担 · 免费、无广告</span>
+    <span>非官方安卓二改，与原作者及上游项目无任何关系，风险自担</span>
+  </div>
+</footer>
+
+<script src="assets/js/download-route.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
