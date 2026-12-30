@@ -12,7 +12,7 @@
     { id: 'ghproxy', name: 'GH Proxy', host: 'gh-proxy.org', prefix: 'https://gh-proxy.org/' },
     { id: 'ghproxynet', name: 'GHProxy.net', host: 'ghproxy.net', prefix: 'https://ghproxy.net/' },
     { id: 'ghproxycom', name: 'GH Proxy.com', host: 'gh-proxy.com', prefix: 'https://gh-proxy.com/' },
-    { id: 'myworker', name: '自建加速（我的）', host: 'gh.111240.xyz', prefix: 'https://gh.111240.xyz/' },
+    { id: 'myworker', name: '个人加速源', host: 'gh.111240.xyz', prefix: 'https://gh.111240.xyz/' },
     { id: 'official', name: 'GitHub 官方直连', host: 'github.com', prefix: '', official: true }
   ];
   var TIMEOUT = 4200;       // 单条线路测速超时，保证 10 秒内出结果
@@ -202,7 +202,7 @@
 
     var failed = ROUTES.length - ok.length;
     document.getElementById('rtHidden').textContent = state.measuring
-      ? (running ? '正在实测 ' + ROUTES.length + ' 条线路（6 条国内/自建镜像 + 官方直连）…' : '')
+      ? (running ? '正在实测 ' + ROUTES.length + ' 条线路（6 条国内加速线路 + 官方直连）…' : '')
       : (failed ? '其中 ' + failed + ' 条线路在当前网络下不可用，已标灰。' : '');
 
     var cd = document.getElementById('rtCountdown');
